@@ -1,6 +1,6 @@
-# 🌦️ Climax — Flutter Weather App
+# 🌦️ Climora — Flutter Weather App
 
-Climax is a beautifully designed weather app built with Flutter, delivering real-time weather updates using the OpenWeather API. Whether you're planning your day or chasing storms, Climax gives you accurate forecasts with a sleek, responsive interface.
+Climora is a beautifully designed weather app built with Flutter, delivering real-time weather updates using the OpenWeather API. Whether you're planning your day or chasing storms, Climora gives you accurate forecasts with a sleek, responsive interface.
 
 ## 📱 Features
 
@@ -16,10 +16,10 @@ Climax is a beautifully designed weather app built with Flutter, delivering real
 - OpenWeather API — Reliable weather data source
 
 ## 🚀 Getting Started
-To run Climax locally:
+To run Climora locally:
 <pre>```bash
-git clone https://github.com/your-username/climax.git
-cd climax
+git clone https://github.com/D0-xa/climora.git
+cd climora
 flutter pub get
 flutter run```</pre>
 
@@ -45,7 +45,7 @@ Make sure you’ve added your OpenWeather API key in the appropriate config file
       <img src="assets/cities.jpg" alt="Global weather overview with multiple saved locations" width="100%"/><hr/><em>Instantly compare conditions across global favorites. 8 Cities in one view</em>
     </td>
     <td align="center" width="33%" valign="bottom">
-      <img src="assets/change_units.png" alt="Climax app settings screen with temperature unit options" width="100%"/><hr/><em>Manage your Climax account and switch between Celsius and Fahrenheit effortlessly</em></td>
+      <img src="assets/change_units.png" alt="Climora app settings screen with temperature unit options" width="100%"/><hr/><em>Manage your Climora account and switch between Celsius and Fahrenheit effortlessly</em></td>
   </tr>
 </table>
 
