@@ -207,13 +207,13 @@ class Forecast extends StatelessWidget {
     SearchController controller,
     BuildContext ctx,
   ) async {
-    final String input = controller.value.text.trim();
+    final String input = controller.value.text.trim().replaceAll('@', '');
     final filteredCities = await getCities(input);
-
-    if (controller.value.text.trim() != input) return [];
 
     return controller.text.isEmpty && ctx.mounted
         ? getHistoryList(controller, ctx)
+        : controller.value.text.trim() != input
+        ? []
         : filteredCities.isEmpty
         ? [
           Container(
@@ -240,8 +240,8 @@ class Forecast extends StatelessWidget {
                     : TextButton(
                       onPressed: () async {
                         await saveLocation(filteredCity);
-                        if (ctx.mounted) showSnackbar(ctx, 'Location saved');
                         refreshSuggestions(controller);
+                        if (ctx.mounted) showSnackbar(ctx, 'Location saved');
                       },
                       style: darkMode ? _buttonStyleDark : _textButtonStyle,
                       child: Text('Save'),
