@@ -45,7 +45,7 @@ Make sure you’ve added your OpenWeather API key in the appropriate config file
       <img src="assets/cities.jpg" alt="Global weather overview with multiple saved locations" width="100%"/><hr/><em>Instantly compare conditions across global favorites. 8 Cities in one view</em>
     </td>
     <td align="center" width="33%" valign="bottom">
-      <img src="assets/change_units.png" alt="Climora app settings screen with temperature unit options" width="100%"/><hr/><em>Manage your Climora account and switch between Celsius and Fahrenheit effortlessly</em></td>
+      <img src="assets/change_units.jpg" alt="Climora app settings screen with temperature unit options" width="100%"/><hr/><em>Manage your Climora account and switch between Celsius and Fahrenheit effortlessly</em></td>
   </tr>
 </table>
 
