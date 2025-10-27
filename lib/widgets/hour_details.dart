@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-import 'package:climax/services/models.dart'
+import 'package:climora/services/models.dart'
     show ConditionDetails, HourlyDetails;
-import 'package:climax/services/conversions.dart'
+import 'package:climora/services/utilities.dart'
     show darkMode, formatPerRain, fontScale;
 
 const Color _color = Color(0xff012a4b);

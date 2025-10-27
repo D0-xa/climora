@@ -5,8 +5,8 @@ import 'humidity_condition.dart';
 import 'pressure_condition.dart';
 import 'uv_condition.dart';
 import 'sunrise_set_card.dart';
-import 'package:climax/services/models.dart' show Weather, Condition, TempUnits;
-import 'package:climax/services/conversions.dart'
+import 'package:climora/services/models.dart' show Weather, Condition, TempUnits;
+import 'package:climora/services/utilities.dart'
     show darkMode, deviceWidth, fontScale;
 
 class Conditions extends StatelessWidget {

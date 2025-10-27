@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 
-import 'package:climax/widgets/forecast.dart';
-import 'package:climax/widgets/day_forecast.dart';
-import 'package:climax/widgets/hour_forecast.dart';
-import 'package:climax/widgets/conditions.dart';
-import 'package:climax/widgets/hour_details.dart';
-import 'package:climax/services/weather.dart' hide getCities;
-import 'package:climax/services/location.dart' hide LocationService;
-import 'package:climax/services/conversions.dart' show darkMode;
-import 'package:climax/services/models.dart';
+import 'package:climora/widgets/forecast.dart';
+import 'package:climora/widgets/day_forecast.dart';
+import 'package:climora/widgets/hour_forecast.dart';
+import 'package:climora/widgets/conditions.dart';
+import 'package:climora/widgets/hour_details.dart';
+import 'package:climora/services/weather.dart' hide getCities;
+import 'package:climora/services/location.dart' hide LocationService;
+import 'package:climora/services/utilities.dart' show darkMode;
+import 'package:climora/services/models.dart';
 
 class WeatherScreen extends StatefulWidget {
   const WeatherScreen({required this.weatherService, super.key});
@@ -74,6 +74,18 @@ class _WeatherScreenState extends State<WeatherScreen> {
 
       if (!isRefresh && selectedCity != null && !isSaved(selectedCity)) {
         showSnackbar(city: selectedCity);
+      }
+
+      if (selectedCity != null &&
+          !isRefresh &&
+          !_weatherData.city.contains(selectedCity.name.split(', ')[0])) {
+        Future.delayed(
+          Duration(seconds: 2),
+          () => showSnackbar(
+            text:
+                'Showing weather for [${_weatherData.city.split(', ')[0].toUpperCase()}], the closest match.',
+          ),
+        );
       }
     }
 

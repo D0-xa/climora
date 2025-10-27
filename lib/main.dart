@@ -7,8 +7,8 @@ import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-import 'package:climax/screens/loading_screen.dart';
-import 'package:climax/services/conversions.dart'
+import 'package:climora/screens/loading_screen.dart';
+import 'package:climora/services/utilities.dart'
     show darkMode, deviceWidth, fontScale;
 
 void main() async {
@@ -41,7 +41,7 @@ class MyApp extends StatelessWidget {
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Climax',
+      title: 'Climora',
       theme: ThemeData().copyWith(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.blue,

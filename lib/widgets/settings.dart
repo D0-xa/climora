@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'package:hive/hive.dart';
 
-import 'package:climax/services/models.dart' show TempUnits;
-import 'package:climax/services/conversions.dart' show darkMode, deviceWidth;
+import 'package:climora/services/models.dart' show TempUnits;
+import 'package:climora/services/utilities.dart' show darkMode, deviceWidth;
 
 const Map<String, Color> colorfulWords = {
   'l': Colors.red,
   'i': Colors.yellow,
   'm': Colors.blueAccent,
-  'a': Colors.green,
-  'x': Colors.redAccent,
+  'o': Colors.green,
+  'r': Colors.deepOrangeAccent,
+  'a': Colors.orangeAccent
 };
 const TextStyle _style = TextStyle(fontSize: 12.0);
 
@@ -130,7 +131,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'emmanuelchidi@climax.com',
+                    'emmanuelchidi@climora.com',
                     style: TextStyle(fontSize: 12.0),
                   ),
                   SizedBox(height: 18.0),
@@ -145,7 +146,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       ),
                       foregroundColor: darkMode ? Colors.white : Colors.black,
                     ),
-                    child: Text('Manage your Climax Account'),
+                    child: Text('Manage your Climora Account'),
                   ),
                 ],
               ),

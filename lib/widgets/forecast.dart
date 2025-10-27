@@ -4,10 +4,10 @@ import 'package:soft_edge_blur/soft_edge_blur.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 
 import 'settings.dart';
-import 'package:climax/services/location.dart' show serviceActive;
-import 'package:climax/services/weather.dart' hide WeatherService;
-import 'package:climax/services/models.dart' show CurrentForecast, City;
-import 'package:climax/services/conversions.dart'
+import 'package:climora/services/location.dart' show serviceActive;
+import 'package:climora/services/weather.dart' hide WeatherService;
+import 'package:climora/services/models.dart' show CurrentForecast, City;
+import 'package:climora/services/utilities.dart'
     show darkMode, deviceWidth, fontScale, roundNum;
 
 bool _managing = false;
@@ -209,6 +209,8 @@ class Forecast extends StatelessWidget {
   ) async {
     final String input = controller.value.text.trim();
     final filteredCities = await getCities(input);
+
+    if (controller.value.text.trim() != input) return [];
 
     return controller.text.isEmpty && ctx.mounted
         ? getHistoryList(controller, ctx)

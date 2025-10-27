@@ -1,4 +1,4 @@
-package com.example.climax
+package com.emmanuel.climora
 
 import io.flutter.embedding.android.FlutterActivity
 

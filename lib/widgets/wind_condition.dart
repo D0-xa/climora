@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:visibility_detector/visibility_detector.dart';
 
-import 'package:climax/services/conversions.dart' show darkMode, fontScale;
+import 'package:climora/services/utilities.dart' show darkMode, fontScale;
 
 double _turns = 0.5;
 

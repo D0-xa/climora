@@ -6,7 +6,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'networking.dart';
 import 'location.dart';
-import 'conversions.dart';
+import 'utilities.dart';
 import 'models.dart';
 
 final apiKey = dotenv.env['API_KEY'];

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:climax/services/conversions.dart'
+import 'package:climora/services/utilities.dart'
     show darkMode, deviceWidth, fontScale, ratioOfDay;
 
 class SunriseSetCard extends StatelessWidget {

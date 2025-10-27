@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:climax/services/conversions.dart'
+import 'package:climora/services/utilities.dart'
     show formatPerRain, darkMode, fontScale;
-import 'package:climax/services/models.dart' show HourlyForecast;
+import 'package:climora/services/models.dart' show HourlyForecast;
 
 class HourForecast extends StatefulWidget {
   const HourForecast(this.forecasts, {this.notToday = false, super.key});

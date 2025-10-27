@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import 'custom_shapes.dart';
-import 'package:climax/services/conversions.dart'
+import 'package:climora/services/utilities.dart'
     show darkMode, deviceWidth, fontScale, pressureLevel;
 
 class PressureCondition extends StatefulWidget {

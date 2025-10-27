@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import 'package:climax/widgets/hour_forecast.dart';
-import 'package:climax/widgets/wind_condition.dart';
-import 'package:climax/widgets/humidity_condition.dart';
-import 'package:climax/widgets/uv_condition.dart';
-import 'package:climax/widgets/sunrise_set_card.dart';
-import 'package:climax/widgets/hour_details.dart';
-import 'package:climax/services/models.dart';
-import 'package:climax/services/conversions.dart'
+import 'package:climora/widgets/hour_forecast.dart';
+import 'package:climora/widgets/wind_condition.dart';
+import 'package:climora/widgets/humidity_condition.dart';
+import 'package:climora/widgets/uv_condition.dart';
+import 'package:climora/widgets/sunrise_set_card.dart';
+import 'package:climora/widgets/hour_details.dart';
+import 'package:climora/services/models.dart';
+import 'package:climora/services/utilities.dart'
     show darkMode, deviceWidth, fontScale;
 
 class ForecastScreen extends StatefulWidget {

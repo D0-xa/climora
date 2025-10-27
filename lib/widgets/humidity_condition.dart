@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:visibility_detector/visibility_detector.dart';
 
-import 'package:climax/services/conversions.dart'
+import 'package:climora/services/utilities.dart'
     show darkMode, deviceWidth, fontScale;
 
 double _frac = 0.0;

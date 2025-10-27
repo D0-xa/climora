@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 
 import 'weather_screen.dart';
-import 'package:climax/services/weather.dart' hide getCities;
-import 'package:climax/services/models.dart' show QueryState;
-import 'package:climax/services/conversions.dart' show darkMode;
+import 'package:climora/services/weather.dart' hide getCities;
+import 'package:climora/services/models.dart' show QueryState;
+import 'package:climora/services/utilities.dart' show darkMode;
 
 class LoadingScreen extends StatefulWidget {
   const LoadingScreen({super.key});

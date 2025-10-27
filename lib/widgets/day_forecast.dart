@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:climax/screens/forecast_screen.dart';
-import 'package:climax/services/models.dart';
-import 'package:climax/services/conversions.dart'
+import 'package:climora/screens/forecast_screen.dart';
+import 'package:climora/services/models.dart';
+import 'package:climora/services/utilities.dart'
     show darkMode, deviceWidth, fontScale, formatPerRain;
 
 class DayForecast extends StatelessWidget {
