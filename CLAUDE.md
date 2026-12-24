@@ -78,7 +78,7 @@ One Hive box, `climora`, read and written only by `SettingsStore`: `units`, `cit
 
 - **Colours** come from `context.colors` (`ClimoraColors`, a theme extension) and brightness from `context.isDark`. Don't hard-code a light/dark ternary for a colour used more than once.
 - **Layout** lives in `widgets/layout.dart`: `PaneLayout` (two panes from 840 dp), `CardGrid`, `Section` and `WeatherCard`. Let content set heights. Don't add fixed aspect ratios, text-size caps or screen-width checks inside widgets.
-- **Status bar:** `StatusBarStyle` wraps the whole app and sets the icon colour. `StatusBarBackdrop` fades in a background when the main screen scrolls.
+- **Status bar:** `StatusBarStyle` wraps the whole app and sets the icon colour. `StatusBarBackdrop` fades in a blur and tint when the main screen scrolls. Don't wrap it in an `Opacity`: a `BackdropFilter` inside one can't see what is behind it.
 - `CardGrid` rows use `IntrinsicHeight`, so its children can't contain a `LayoutBuilder`.
 - **`test/screens/layout_test.dart`** fails on any overflow, from 320 to 1280 dp and 0.8x to 2x text. Extend it when adding a screen.
 - `Reveal` animates a gauge from its last value to the new one, and waits until it is on screen. It keeps the last value in its state, so don't give a card a key that changes with its data. `ForecastScreen` uses one page for all days for the same reason.
