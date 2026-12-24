@@ -17,13 +17,26 @@ Climora is a beautifully designed weather app built with Flutter, delivering rea
 
 ## 🚀 Getting Started
 To run Climora locally:
-<pre>```bash
-git clone https://github.com/D0-xa/climora.git
-cd climora
-flutter pub get
-flutter run```</pre>
 
-Make sure you’ve added your OpenWeather API key in the appropriate config file.
+1. Clone the repository and install the dependencies:
+
+   ```bash
+   git clone https://github.com/D0-xa/climora.git
+   cd climora
+   flutter pub get
+   ```
+
+2. Create a file named `.env` in the project root and add your OpenWeather API key. The app won't build without this file:
+
+   ```
+   API_KEY=<your OpenWeather key>
+   ```
+
+3. Run the app:
+
+   ```bash
+   flutter run
+   ```
 
 ## 📸 Screenshots
 <table>
