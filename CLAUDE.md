@@ -65,7 +65,7 @@ A single Hive box, `weather`, stores plain maps with no type adapters:
 - `saved`: list of `{id, lat, lon}`, where `id` is the city name
 - `lastloc`: `{lat, lon}`, the fallback when geolocation fails
 
-`SettingsDialog` writes `unit` directly to the box and pops `true` to trigger a refetch.
+`SettingsDialog` writes `unit` directly to the box. When it closes, `Forecast` calls `hasUnitChanged()` to decide whether to refetch.
 
 ### UI conventions
 

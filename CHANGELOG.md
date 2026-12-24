@@ -22,6 +22,8 @@ All notable changes to Climora are listed here. The format follows
 - iOS had no location usage description, so it could not ask for permission.
 - Opening the settings dialog logged errors, and the unit options showed no tap
   ripple.
+- Changing the temperature unit did not refresh the weather unless the unit
+  section was collapsed before closing settings.
 
 ## [1.0.0] - 2025-10-27
 
