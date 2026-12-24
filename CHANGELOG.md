@@ -6,8 +6,25 @@ All notable changes to Climora are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Tablet and landscape layouts. The app is no longer locked to portrait.
+- Search results and the main screen show each place's state and country.
+- Separate messages for no connection, a slow or failing weather service, a
+  rejected API key and too many requests.
+
 ### Changed
 
+- Rebuilt the layout to fit any screen and text size. Most phones now show the
+  condition cards in two columns.
+- Changing the temperature unit is instant and works offline.
+- Saved cities load when the search list opens, so a refresh makes 2 or 3
+  requests instead of up to 13 with 8 saved cities.
+- Search waits until typing stops, and shows up to 5 places.
+- Redrew the sunrise and sunset card.
+- Saved cities and the chosen unit are stored in a new format, so they reset
+  once with this update.
+- State is now managed with Riverpod.
 - Moved from Flutter's built-in Material library to the `material_ui` package.
 - Upgraded `google_fonts` to 9.0, which uses `material_ui`.
 - Upgraded the Android build to Gradle 9.5, Android Gradle plugin 9.3 and
@@ -17,6 +34,20 @@ All notable changes to Climora are listed here. The format follows
 
 ### Fixed
 
+- One saved city failing to load made the whole refresh fail, and trying again
+  did nothing for 10 minutes.
+- Loading never finished for places without a name, without a sunrise or
+  sunset, or on a stalled connection.
+- Snow was left out of precipitation amounts.
+- Hourly forecasts were a day off when checked between 23:00 and midnight.
+- Search results without a state all showed the first result's name, some places
+  appeared twice, and characters such as `&` broke the search.
+- Saved cities with the same name were treated as one.
+- Undoing a removed city didn't bring it back until the list was reopened.
+- Hourly precipitation stayed in millimetres when using Fahrenheit.
+- Switching between light and dark while the app was open left a mix of both.
+- Gauges dropped to zero after a refresh while they were on screen.
+- Future days showed the sun's position for today.
 - The 8-day tabs showed the high temperature twice instead of high and low.
 - The location permission dialog used the app's old name, "Climax".
 - iOS had no location usage description, so it could not ask for permission.
