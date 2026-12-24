@@ -20,6 +20,8 @@ All notable changes to Climora are listed here. The format follows
 - The 8-day tabs showed the high temperature twice instead of high and low.
 - The location permission dialog used the app's old name, "Climax".
 - iOS had no location usage description, so it could not ask for permission.
+- Opening the settings dialog logged errors, and the unit options showed no tap
+  ripple.
 
 ## [1.0.0] - 2025-10-27
 
