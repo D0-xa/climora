@@ -22,8 +22,9 @@ All notable changes to Climora are listed here. The format follows
   requests instead of up to 13 with 8 saved cities.
 - Search waits until typing stops, and shows up to 5 places.
 - Redrew the sunrise and sunset card.
-- More space between hours, before the daily temperatures and between the day
-  tabs, which are also narrower.
+- More space between hours and between the day tabs, which are also smaller.
+- Icons in the 8-day forecast sit in the middle of the row, and make way for
+  long dates and large text.
 - Saved cities and the chosen unit are stored in a new format, so they reset
   once with this update.
 - State is now managed with Riverpod.

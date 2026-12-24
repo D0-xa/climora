@@ -58,8 +58,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
             tabs: [
               for (final (i, day) in days.indexed)
                 Tab(
-                  // Room for two lines of text around the icon, and the gap.
-                  height: 64 + 44 * context.textScale + _DayTab.gapBelow,
+                  height: _DayTab.heightFor(context.textScale),
                   child: _DayTab(day: day, now: now, selected: i == _index),
                 ),
             ],
@@ -87,6 +86,15 @@ class _DayTab extends ConsumerWidget {
   /// Keeps the card clear of the line that marks the selected day.
   static const gapBelow = 4.0;
 
+  static const _iconSize = 40.0;
+
+  /// The icons have wide transparent edges, which these leave out.
+  static const _visibleIcon = Size(_iconSize * 0.7, _iconSize * 0.56);
+
+  /// Room for two lines of text around the icon.
+  static double heightFor(double textScale) =>
+      52 + 38 * textScale + gapBelow;
+
   final DayWeather day;
   final DateTime now;
   final bool selected;
@@ -104,15 +112,24 @@ class _DayTab extends ConsumerWidget {
       curve: Curves.easeIn,
       margin: const EdgeInsets.only(bottom: gapBelow),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      // Keeps the cards even when some days have shorter temperatures.
+      constraints: const BoxConstraints(minWidth: 56),
       decoration: BoxDecoration(
         color: selected ? colors.selectedTab : colors.tab,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(formatDay(day.date, DayStyle.weekday, now: now), style: text),
-          Expanded(child: Image.asset(weatherIcon(day.sky.icon), scale: 2.5)),
+          SizedBox.fromSize(
+            size: _visibleIcon,
+            child: OverflowBox(
+              maxWidth: _iconSize,
+              maxHeight: _iconSize,
+              child: Image.asset(weatherIcon(day.sky.icon)),
+            ),
+          ),
           HighLow(
             max: format.temperature(day.max),
             min: format.temperature(day.min),
