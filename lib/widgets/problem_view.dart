@@ -38,8 +38,8 @@ class ProblemView extends ConsumerWidget {
             Text(
               switch (failure) {
                 null => "Please check your device's location settings",
-                WeatherFailure.offline || WeatherFailure.timeout =>
-                  'Check your connection and try again',
+                WeatherFailure.offline ||
+                WeatherFailure.timeout => 'Check your connection and try again',
                 _ => 'Weather data is currently unavailable',
               },
               textAlign: TextAlign.center,
