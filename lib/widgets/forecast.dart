@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:soft_edge_blur/soft_edge_blur.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/widgets/hour_forecast.dart';
 import 'package:climora/widgets/wind_condition.dart';
