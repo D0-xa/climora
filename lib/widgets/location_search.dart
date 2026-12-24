@@ -194,7 +194,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ElevatedButton.icon(
               onPressed: _locating ? null : _locate,
-              label: const Text('Use precise location'),
+              label: const Text('Use current location'),
               icon:
                   _locating
                       ? const SizedBox.square(
