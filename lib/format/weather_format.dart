@@ -11,7 +11,7 @@ class WeatherFormat {
   bool get _metric => units == UnitSystem.metric;
 
   String get speedUnit => _metric ? 'km/h' : 'mph';
-  String get pressureUnit => _metric ? 'mBar' : 'inHg';
+  String get pressureUnit => _metric ? 'mbar' : 'inHg';
   String get precipitationUnit => _metric ? 'mm' : 'in';
 
   String temperature(double celsius) {

@@ -123,6 +123,9 @@ class DialPainter extends CustomPainter {
     final center = size.center(Offset.zero);
     final radius = (size.shortestSide - stroke) / 2;
     final arc = Rect.fromCircle(center: center, radius: radius);
+    // The rounded end of the fill reaches past the level. Pointing halfway into
+    // it makes the hand and the fill look like they agree.
+    final hand = _start + _sweep * level + math.asin(stroke / 2 / radius) / 2;
     final line =
         Paint()
           ..style = PaintingStyle.stroke
@@ -134,7 +137,7 @@ class DialPainter extends CustomPainter {
       ..drawArc(arc, _start, _sweep * level, false, line..color = fillColor)
       ..drawLine(
         center,
-        center + Offset.fromDirection(_start + _sweep * level, radius * 0.68),
+        center + Offset.fromDirection(hand, radius * 0.68),
         Paint()
           ..color = needleColor
           ..strokeWidth = 4
