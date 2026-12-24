@@ -341,7 +341,6 @@ class SunCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final Conditions(:sunrise, :sunset) = conditions;
 
     return WeatherCard(
@@ -356,80 +355,63 @@ class SunCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 "The sun doesn't rise or set here on this day",
-                style: TextStyle(color: colors.muted),
+                style: TextStyle(color: context.colors.muted),
               ),
             )
-          else ...[
+          else
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 300),
-                child: AspectRatio(
-                  aspectRatio: 2.4,
-                  child: _path(
-                    colors,
-                    _fractionOfDay(sunrise),
-                    (sunset.difference(sunrise).inMinutes / (24 * 60)).clamp(
-                      0.01,
-                      0.99,
-                    ),
-                  ),
-                ),
+                child: _chart(context, sunrise, sunset),
               ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _time(context, 'Sunrise', sunrise, CrossAxisAlignment.start),
-                _time(context, 'Sunset', sunset, CrossAxisAlignment.end),
-              ],
-            ),
-          ],
         ],
       ),
     );
   }
 
-  Widget _path(ClimoraColors colors, double sunrise, double dayLength) =>
-      Reveal(
-        values: [now == null ? 0 : _fractionOfDay(now!), sunrise, dayLength],
-        // Only the sun or moon travels the first time, not the curve.
-        initial: [0, sunrise, dayLength],
-        builder: (context, values) {
-          final [now, sunrise, dayLength] = values;
-          return CustomPaint(
-            painter: SunPathPainter(
-              now: now,
-              sunrise: sunrise,
-              dayLength: dayLength,
-              dayColor: colors.sunlight,
-              nightColor: colors.night,
-              lineColor: colors.outline,
-              moonColor: colors.moon,
-              background: colors.card,
-            ),
-          );
-        },
-      );
+  Widget _chart(BuildContext context, DateTime sunrise, DateTime sunset) {
+    final colors = context.colors;
+    final rise = _fractionOfDay(sunrise);
+    final length = (sunset.difference(sunrise).inMinutes / (24 * 60)).clamp(
+      0.01,
+      0.99,
+    );
 
-  Widget _time(
-    BuildContext context,
-    String label,
-    DateTime time,
-    CrossAxisAlignment alignment,
-  ) => Flexible(
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Column(
-        crossAxisAlignment: alignment,
-        children: [
-          Text(
-            label,
-            style: TextStyle(fontSize: 12, color: context.colors.muted),
-          ),
-          Text(formatTime(time), style: const TextStyle(fontSize: 20)),
-        ],
-      ),
-    ),
-  );
+    return Reveal(
+      values: [now == null ? 0 : _fractionOfDay(now!), rise, length],
+      // Only the sun or moon travels the first time, not the curve.
+      initial: [0, rise, length],
+      builder: (context, values) {
+        final [now, rise, length] = values;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            AspectRatio(
+              aspectRatio: SunPath.aspectRatio,
+              child: CustomPaint(
+                painter: SunPathPainter(
+                  now: now,
+                  sunrise: rise,
+                  dayLength: length,
+                  dayColor: colors.sunlight,
+                  nightColor: colors.night,
+                  lineColor: colors.outline,
+                  moonColor: colors.moon,
+                  background: colors.card,
+                ),
+              ),
+            ),
+            SunTimes(
+              sunrise: formatTime(sunrise),
+              sunset: formatTime(sunset),
+              riseAt: rise,
+              dayLength: length,
+            ),
+          ],
+        );
+      },
+    );
+  }
 }

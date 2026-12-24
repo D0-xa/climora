@@ -22,7 +22,8 @@ All notable changes to Climora are listed here. The format follows
   requests instead of up to 13 with 8 saved cities.
 - Search waits until typing stops, and shows up to 5 places.
 - Redrew the sunrise and sunset card, with a sun by day and a moon by night.
-  Days other than today start with the moon at midnight.
+  Days other than today start with the moon at midnight. On wide cards, the
+  times sit under the points where the sun crosses the horizon.
 - Gauges animate from their last value to the new one, also when you switch
   between days, and wait until they are on screen.
 - More space between hours and between the day tabs, which are also smaller.
