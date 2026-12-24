@@ -1,0 +1,124 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:climora/data/weather_exception.dart';
+import 'package:climora/models/city.dart';
+import 'package:climora/models/forecast.dart';
+
+import 'location.dart';
+import 'services.dart';
+
+@immutable
+class ForecastState {
+  const ForecastState({
+    this.forecast,
+    this.city,
+    this.isLoading = false,
+    this.failure,
+    this.needsLocation = false,
+  });
+
+  /// What is on screen. Kept while loading and after a failure, so there is
+  /// something to look at.
+  final Forecast? forecast;
+
+  /// The city the user picked, or null when following the device.
+  final City? city;
+
+  /// Whether to show a spinner. A pull to refresh has its own.
+  final bool isLoading;
+
+  /// Why the last attempt failed.
+  final WeatherFailure? failure;
+
+  /// Whether nothing can be shown because the device was never located.
+  final bool needsLocation;
+}
+
+/// The weather on the main screen.
+final forecastProvider = NotifierProvider<ForecastNotifier, ForecastState>(
+  ForecastNotifier.new,
+);
+
+class ForecastNotifier extends Notifier<ForecastState> {
+  /// OpenWeather updates its data this often.
+  static const maxAge = Duration(minutes: 10);
+
+  /// Identifies the latest request, so a slow older one can't replace it.
+  int _latest = 0;
+
+  @override
+  ForecastState build() {
+    // A notifier can't change its own state while it is being built.
+    Future.microtask(() {
+      if (ref.mounted) showDeviceLocation();
+    });
+    return const ForecastState(isLoading: true);
+  }
+
+  Future<void> showDeviceLocation() => _load(null);
+
+  Future<void> show(City city) => _load(city);
+
+  /// Reloads the place on screen. Does nothing if its weather is still fresh.
+  Future<void> refresh() => _load(state.city, showSpinner: false);
+
+  Future<void> _load(City? city, {bool showSpinner = true}) async {
+    final request = ++_latest;
+    bool isStale() => !ref.mounted || request != _latest;
+
+    final before = state;
+    state = ForecastState(
+      forecast: before.forecast,
+      city: before.city,
+      isLoading: showSpinner,
+    );
+
+    final position =
+        city == null
+            ? await ref.read(locationProvider.notifier).locate()
+            : (lat: city.lat, lon: city.lon);
+    if (isStale()) return;
+
+    if (position == null) {
+      state = ForecastState(
+        forecast: before.forecast,
+        city: before.city,
+        needsLocation: before.forecast == null,
+      );
+      return;
+    }
+
+    final shown = before.forecast;
+    if (shown != null &&
+        _isFresh(shown) &&
+        (city == null || shown.city.isSamePlace(city)) &&
+        shown.city.isNear(position.lat, position.lon)) {
+      state = ForecastState(forecast: shown, city: city);
+      return;
+    }
+
+    try {
+      final forecast = await ref
+          .read(weatherRepositoryProvider)
+          .forecast(lat: position.lat, lon: position.lon, city: city);
+      if (isStale()) return;
+      state = ForecastState(forecast: forecast, city: city);
+    } on WeatherException catch (e) {
+      debugPrint('$e');
+      if (isStale()) return;
+      state = ForecastState(
+        forecast: before.forecast,
+        city: before.city,
+        failure: e.failure,
+      );
+    }
+  }
+
+  /// A new hour also counts as stale, because the first hour is labelled "Now".
+  bool _isFresh(Forecast forecast) {
+    final now = ref.read(nowProvider)();
+    return now.difference(forecast.fetchedAt) < maxAge &&
+        now.hour == forecast.fetchedAt.hour;
+  }
+}

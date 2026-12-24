@@ -1,0 +1,155 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+
+import 'package:climora/data/device_location.dart';
+import 'package:climora/data/weather_exception.dart';
+import 'package:climora/data/weather_repository.dart';
+import 'package:climora/models/city.dart';
+import 'package:climora/models/forecast.dart';
+import 'package:climora/state/forecast.dart';
+import 'package:climora/state/services.dart';
+
+import '../support/fake_weather.dart';
+import '../support/fakes.dart';
+
+const _paris = City(name: 'Paris', lat: 48.85, lon: 2.35);
+
+/// Lets a test decide when each forecast arrives.
+class _SlowRepository extends WeatherRepository {
+  _SlowRepository(super.api) : super(now: () => testNow);
+
+  final pending = <String, Completer<void>>{};
+
+  @override
+  Future<Forecast> forecast({
+    required double lat,
+    required double lon,
+    City? city,
+  }) async {
+    if (city != null) {
+      await (pending[city.name] = Completer<void>()).future;
+    }
+    return super.forecast(lat: lat, lon: lon, city: city);
+  }
+}
+
+void main() {
+  late FakeWorld world;
+  late ProviderContainer container;
+
+  ForecastState state() => container.read(forecastProvider);
+  ForecastNotifier notifier() => container.read(forecastProvider.notifier);
+  int oneCalls() =>
+      world.weather.paths.where((p) => p.contains('onecall')).length;
+
+  setUp(() async {
+    world = await FakeWorld.create();
+    container = ProviderContainer.test(
+      overrides: world.overrides,
+      retry: (_, _) => null,
+    );
+  });
+
+  tearDown(() => world.close());
+
+  Future<void> start() async {
+    state();
+    await pumpEventQueue();
+  }
+
+  test('starts with the device location', () async {
+    expect(state().isLoading, isTrue);
+    await start();
+    expect(state().isLoading, isFalse);
+    expect(state().forecast!.city.name, 'London');
+    expect(state().city, isNull);
+    expect(world.store.lastPosition, (lat: 51.5, lon: -0.12));
+  });
+
+  test('uses the last known position when the device is not found', () async {
+    await world.store.saveLastPosition((lat: 10, lon: 20));
+    world.location.fail(LocationProblem.serviceOff);
+    await start();
+    expect(state().forecast, isNotNull);
+    expect(world.weather.requests.first.queryParameters['lat'], '10.0');
+  });
+
+  test('asks for a location when there never was one', () async {
+    world.location.fail(LocationProblem.permissionDenied);
+    await start();
+    expect(state().needsLocation, isTrue);
+    expect(world.weather.requests, isEmpty);
+  });
+
+  test('a refresh within 10 minutes makes no requests', () async {
+    await start();
+    world.now = testNow.add(const Duration(minutes: 9));
+    world.weather.requests.clear();
+    await notifier().refresh();
+    expect(world.weather.requests, isEmpty);
+  });
+
+  test('a refresh after 10 minutes, or in a new hour, fetches', () async {
+    await start();
+    world.now = testNow.add(const Duration(minutes: 11));
+    await notifier().refresh();
+    expect(oneCalls(), 2);
+
+    world.now = DateTime.utc(2026, 12, 24, 14, 58);
+    await notifier().refresh();
+    world.now = DateTime.utc(2026, 12, 24, 15, 1);
+    await notifier().refresh();
+    expect(oneCalls(), 4);
+  });
+
+  test('a failure keeps the old weather, and a retry really retries', () async {
+    await start();
+    final london = state().forecast;
+
+    world.weather.oneCall = (_) => http.Response('{}', 500);
+    await notifier().show(_paris);
+    expect(state().failure, WeatherFailure.server);
+    expect(state().forecast, same(london));
+    expect(state().city, isNull);
+
+    world.weather.oneCall = (_) => oneCallJson();
+    await notifier().show(_paris);
+    expect(state().failure, isNull);
+    expect(state().forecast!.city, _paris);
+  });
+
+  test('refreshing keeps showing the picked city', () async {
+    await start();
+    await notifier().show(_paris);
+    world.now = testNow.add(const Duration(minutes: 20));
+    await notifier().refresh();
+    expect(state().forecast!.city, _paris);
+    expect(state().forecast!.fetchedAt, world.now);
+  });
+
+  test('a slow answer cannot replace a newer choice', () async {
+    final repository = _SlowRepository(world.weather.api);
+    container = ProviderContainer.test(
+      overrides: [
+        ...world.overrides,
+        weatherRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    await start();
+
+    const tokyo = City(name: 'Tokyo', lat: 35.7, lon: 139.7);
+    unawaited(notifier().show(_paris));
+    unawaited(notifier().show(tokyo));
+    await pumpEventQueue();
+    repository.pending['Tokyo']!.complete();
+    await pumpEventQueue();
+    repository.pending['Paris']!.complete();
+    await pumpEventQueue();
+
+    expect(state().forecast!.city, tokyo);
+    expect(state().isLoading, isFalse);
+  });
+}
