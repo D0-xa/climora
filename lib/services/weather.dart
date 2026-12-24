@@ -361,6 +361,12 @@ Future<void> saveLocation(City city) async {
   }
 }
 
+/// Whether the saved unit differs from the one the weather was fetched in.
+bool hasUnitChanged() {
+  final saved = Hive.box('weather').get('unit');
+  return saved != (kUnit == TempUnits.metric ? 'metric' : 'imperial');
+}
+
 bool isSaved(City city) {
   final List saved = _box.get('saved');
   for (var i in saved) {

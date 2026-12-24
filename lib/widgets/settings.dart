@@ -209,7 +209,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   _height = _height == 0 ? null : 0;
                 });
                 if (unit != box.get('unit')) {
-                  Navigator.pop(context, true);
+                  Navigator.pop(context);
                 }
               },
             ),

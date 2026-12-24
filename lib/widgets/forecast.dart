@@ -357,11 +357,13 @@ class Forecast extends StatelessWidget {
                     barTrailing: [
                       GestureDetector(
                         onTap: () async {
-                          final newSettings = await showAdaptiveDialog<bool>(
+                          await showAdaptiveDialog<void>(
                             context: context,
                             builder: (context) => SettingsDialog(),
                           );
-                          if (newSettings ?? false) {
+                          // Checked here, not returned by the dialog, so every
+                          // way of closing it refreshes the weather.
+                          if (hasUnitChanged()) {
                             handleSelection(selectedCity: currentCity);
                           }
                         },
