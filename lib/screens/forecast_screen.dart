@@ -64,13 +64,9 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
             ],
           ),
         ),
-        body: TabBarView(
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            for (final (i, day) in days.indexed)
-              _DayPage(day: day, now: now, isToday: i == 0),
-          ],
-        ),
+        // One page for every day, not one each, so the gauges can move from one
+        // day's values to the next.
+        body: _DayPage(day: days[_index], now: now, isToday: _index == 0),
       ),
     );
   }
@@ -156,10 +152,6 @@ class _DayPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final format = ref.watch(formatProvider);
     final conditions = day.conditions;
-    final description = [
-      day.sky.description,
-      day.summary,
-    ].where((text) => text.isNotEmpty).join('\n');
 
     return SingleChildScrollView(
       child: SafeArea(
@@ -167,41 +159,18 @@ class _DayPage extends ConsumerWidget {
         minimum: const EdgeInsets.only(top: 20, bottom: 24),
         child: PaneLayout(
           first: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
-              children: [
-                Text(
-                  formatDay(day.date, DayStyle.long, now: now),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    children: [
-                      HighLow(
-                        max: format.temperature(day.max),
-                        min: format.temperature(day.min),
-                        style: const TextStyle(
-                          fontSize: 56,
-                          fontWeight: FontWeight.w500,
-                          height: 1.2,
-                        ),
-                      ),
-                      Image.asset(weatherIcon(day.sky.icon), scale: 1.45),
-                    ],
-                  ),
-                ),
-                Text(
-                  description,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall!.copyWith(color: context.colors.summary),
-                ),
-              ],
+            _CrossFade(
+              child: Column(
+                key: ValueKey(day.date),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: sectionGap,
+                children: [
+                  _headline(context, format),
+                  if (day.hours.isNotEmpty)
+                    HourForecast(hours: day.hours, now: now, isToday: isToday),
+                ],
+              ),
             ),
-            if (day.hours.isNotEmpty)
-              HourForecast(hours: day.hours, now: now, isToday: isToday),
           ],
           second: [
             Section(
@@ -222,4 +191,67 @@ class _DayPage extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _headline(BuildContext context, WeatherFormat format) {
+    final text = Theme.of(context).textTheme.bodySmall!;
+    final description = [
+      day.sky.description,
+      day.summary,
+    ].where((text) => text.isNotEmpty).join('\n');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Text(formatDay(day.date, DayStyle.long, now: now), style: text),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            children: [
+              HighLow(
+                max: format.temperature(day.max),
+                min: format.temperature(day.min),
+                style: const TextStyle(
+                  fontSize: 56,
+                  fontWeight: FontWeight.w500,
+                  height: 1.2,
+                ),
+              ),
+              Image.asset(weatherIcon(day.sky.icon), scale: 1.45),
+            ],
+          ),
+        ),
+        Text(
+          description,
+          style: text.copyWith(color: context.colors.summary),
+        ),
+      ],
+    );
+  }
+}
+
+/// Fades between two children, while what is below slides to fit the new one.
+class _CrossFade extends StatelessWidget {
+  const _CrossFade({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+    duration: Durations.medium2,
+    curve: Curves.easeInOut,
+    alignment: Alignment.topCenter,
+    child: AnimatedSwitcher(
+      duration: Durations.medium2,
+      layoutBuilder:
+          (current, previous) => Stack(
+            children: [
+              for (final old in previous)
+                Positioned(top: 0, left: 0, right: 0, child: old),
+              if (current != null) current,
+            ],
+          ),
+      child: child,
+    ),
+  );
 }

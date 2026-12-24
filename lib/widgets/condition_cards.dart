@@ -12,6 +12,7 @@ import 'package:climora/theme/weather_art.dart';
 import 'custom_shapes.dart';
 import 'layout.dart';
 import 'reveal.dart';
+import 'sun_path.dart';
 
 const _gaugeSize = 56.0;
 
@@ -111,6 +112,7 @@ class _LevelMarker extends StatelessWidget {
   const _LevelMarker({required this.level, required this.child});
 
   static const width = 12.0;
+  static const _size = 18.0;
 
   final double level;
   final Widget child;
@@ -122,17 +124,20 @@ class _LevelMarker extends StatelessWidget {
       SizedBox(
         height: _gaugeSize,
         width: width,
-        child: Align(
-          alignment: Alignment(0, 1 - 2 * level),
-          child: OverflowBox(
-            maxHeight: 18,
-            maxWidth: 18,
-            child: Icon(
-              Icons.arrow_right_rounded,
-              size: 18,
-              color: context.colors.muted,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Centred on the surface of the fill beside it.
+            Positioned(
+              left: (width - _size) / 2,
+              top: _gaugeSize * (1 - level) - _size / 2,
+              child: Icon(
+                Icons.arrow_right_rounded,
+                size: _size,
+                color: context.colors.muted,
+              ),
             ),
-          ),
+          ],
         ),
       ),
       child,
@@ -161,10 +166,11 @@ class WindCard extends ConsumerWidget {
       gauge: _Scale(
         top: 'N',
         child: Reveal(
-          value: conditions.windDegrees,
+          values: [conditions.windDegrees],
+          period: 360,
           builder:
-              (context, degrees) => Transform.rotate(
-                angle: degrees * math.pi / 180,
+              (context, values) => Transform.rotate(
+                angle: values.single * math.pi / 180,
                 child: Image.asset(
                   windImage(speed, dark: context.isDark),
                   width: _gaugeSize,
@@ -199,20 +205,22 @@ class HumidityCard extends ConsumerWidget {
         bottom: '0',
         inset: _LevelMarker.width,
         child: Reveal(
-          value: (conditions.humidity / 100).clamp(0, 1),
-          builder:
-              (context, level) => _LevelMarker(
-                level: level,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: _Fill(
-                    width: 28,
-                    level: level,
-                    color: humidityColor(level),
-                    background: const Color(0xfffde5aa),
-                  ),
+          values: [(conditions.humidity / 100).clamp(0, 1)],
+          builder: (context, values) {
+            final level = values.single;
+            return _LevelMarker(
+              level: level,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: _Fill(
+                  width: 28,
+                  level: level,
+                  color: humidityColor(level),
+                  background: const Color(0xfffde5aa),
                 ),
               ),
+            );
+          },
         ),
       ),
     );
@@ -227,8 +235,6 @@ class UvCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = uvColor(conditions.uvi);
-
     return _ReadingCard(
       title: title,
       value: '${conditions.uvi.round()}',
@@ -238,20 +244,23 @@ class UvCard extends StatelessWidget {
         bottom: '0',
         inset: _LevelMarker.width,
         child: Reveal(
-          value: (conditions.uvi / 11).clamp(0, 1),
-          builder:
-              (context, level) => _LevelMarker(
-                level: level,
-                child: ClipPath(
-                  clipper: ScallopedClipper(),
-                  child: _Fill(
-                    width: _gaugeSize,
-                    level: level,
-                    color: color,
-                    background: color.withValues(alpha: 0.4),
-                  ),
+          values: [(conditions.uvi / 11).clamp(0, 1)],
+          builder: (context, values) {
+            final level = values.single;
+            final color = uvColor(level * 11);
+            return _LevelMarker(
+              level: level,
+              child: ClipPath(
+                clipper: ScallopedClipper(),
+                child: _Fill(
+                  width: _gaugeSize,
+                  level: level,
+                  color: color,
+                  background: color.withValues(alpha: 0.4),
                 ),
               ),
+            );
+          },
         ),
       ),
     );
@@ -299,12 +308,12 @@ class PressureCard extends ConsumerWidget {
       value: format.pressure(conditions.pressure),
       caption: format.pressureUnit,
       gauge: Reveal(
-        value: (conditions.pressure / 1800).clamp(0, 1),
+        values: [(conditions.pressure / 1800).clamp(0, 1)],
         builder:
-            (context, level) => CustomPaint(
+            (context, values) => CustomPaint(
               size: const Size.square(_gaugeSize),
               painter: DialPainter(
-                level: level,
+                level: values.single,
                 needleColor:
                     context.isDark ? context.colors.muted : Colors.black,
                 trackColor: Colors.blue.shade100,
@@ -316,13 +325,15 @@ class PressureCard extends ConsumerWidget {
   }
 }
 
-/// When the sun rises and sets, and where it is now.
+/// When the sun rises and sets, and where it is now. At night the moon takes
+/// its place.
 class SunCard extends StatelessWidget {
   const SunCard(this.conditions, {this.now, super.key});
 
   final Conditions conditions;
 
-  /// The local time there, or null for a day other than today.
+  /// The local time there. Null for a day other than today, which is shown from
+  /// its start, at midnight.
   final DateTime? now;
 
   static double _fractionOfDay(DateTime time) =>
@@ -354,17 +365,12 @@ class SunCard extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: AspectRatio(
                   aspectRatio: 2.6,
-                  child: CustomPaint(
-                    painter: SunPathPainter(
-                      sunrise: _fractionOfDay(sunrise),
-                      dayLength: (sunset.difference(sunrise).inMinutes /
-                              (24 * 60))
-                          .clamp(0.01, 0.99),
-                      now: now == null ? null : _fractionOfDay(now!),
-                      dayColor: colors.sunlight,
-                      nightColor: colors.night,
-                      lineColor: colors.outline,
-                      sunColor: Colors.orange,
+                  child: _path(
+                    colors,
+                    _fractionOfDay(sunrise),
+                    (sunset.difference(sunrise).inMinutes / (24 * 60)).clamp(
+                      0.01,
+                      0.99,
                     ),
                   ),
                 ),
@@ -383,6 +389,28 @@ class SunCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _path(ClimoraColors colors, double sunrise, double dayLength) =>
+      Reveal(
+        values: [now == null ? 0 : _fractionOfDay(now!), sunrise, dayLength],
+        // Only the sun or moon travels the first time, not the curve.
+        initial: [0, sunrise, dayLength],
+        builder: (context, values) {
+          final [now, sunrise, dayLength] = values;
+          return CustomPaint(
+            painter: SunPathPainter(
+              now: now,
+              sunrise: sunrise,
+              dayLength: dayLength,
+              dayColor: colors.sunlight,
+              nightColor: colors.night,
+              lineColor: colors.outline,
+              moonColor: colors.moon,
+              background: colors.card,
+            ),
+          );
+        },
+      );
 
   Widget _time(
     BuildContext context,
