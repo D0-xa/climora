@@ -86,7 +86,8 @@ class SunPath {
 
 /// Draws a [SunPath], filled up to [now], with the sun or moon at that point.
 ///
-/// The rest can be tinted too, for days that have no "so far".
+/// The rest can be tinted too, for days that have no "so far". The colours
+/// dissolve at both ends, like mist.
 class SunPathPainter extends CustomPainter {
   const SunPathPainter({
     required this.sunrise,
@@ -133,6 +134,23 @@ class SunPathPainter extends CustomPainter {
         : Color.lerp(duskColor, nightColor, (-height - half) / (1 - half))!;
   }
 
+  /// How much of the width it takes for the colours to dissolve, at the ends of
+  /// the curve and around the sun or moon.
+  static const _endMist = 0.14;
+  static const _mist = 0.2;
+
+  static double _ease(double t) => Curves.easeInOut.transform(t.clamp(0, 1));
+
+  /// How strong the colour is at [x], where 0 and 1 are the ends of the curve
+  /// and the sun or moon is at [body].
+  double _strengthAt(double x, double body) {
+    final ends = _ease(x / _endMist) * _ease((1 - x) / _endMist);
+    // Centred on the sun, but at midnight there is nothing to show yet.
+    final reach = math.min(_mist, body * 2);
+    final soFar = reach == 0 ? 0.0 : _ease((body - x) / reach + 0.5);
+    return ends * (tint + (1 - tint) * soFar);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final sun = SunPath(size: size, sunrise: sunrise, dayLength: dayLength);
@@ -153,29 +171,25 @@ class SunPathPainter extends CustomPainter {
           ..close();
 
     final body = sun.at(now);
-    const shades = 48;
-    final whole = Rect.fromLTRB(left, 0, right, size.height);
+    const shades = 96;
+    double across(double x) => (x - left) / (right - left);
+    final stops = [for (var i = 0; i <= shades; i++) across(sun.x(i / shades))];
     final gradient = LinearGradient(
       colors: [
-        for (var i = 0; i <= shades; i++) _colorAt(sun.heightAt(i / shades)),
+        for (final (i, stop) in stops.indexed)
+          _colorAt(
+            sun.heightAt(i / shades),
+          ).withValues(alpha: _strengthAt(stop, across(body.dx))),
       ],
-      stops: [
-        for (var i = 0; i <= shades; i++)
-          (sun.x(i / shades) - left) / (right - left),
-      ],
+      stops: stops,
     );
-    canvas
-      ..save()
-      ..clipPath(area)
-      ..drawRect(
-        whole,
-        Paint()..shader = gradient.withOpacity(tint).createShader(whole),
-      )
-      ..drawRect(
-        Rect.fromLTRB(left, 0, body.dx, size.height),
-        Paint()..shader = gradient.createShader(whole),
-      )
-      ..restore();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = gradient.createShader(
+          Rect.fromLTRB(left, 0, right, size.height),
+        ),
+    );
 
     final line =
         Paint()
@@ -190,12 +204,7 @@ class SunPathPainter extends CustomPainter {
     if (moon > 0) _paintMoon(canvas, body, sun.bodyRadius, moon);
   }
 
-  void _paintSun(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    double opacity,
-  ) {
+  void _paintSun(Canvas canvas, Offset center, double radius, double opacity) {
     const core = Color(0xffffc21a);
     const edge = Color(0xfff98a0c);
     final disc = Rect.fromCircle(center: center, radius: radius * 0.62);
@@ -232,12 +241,7 @@ class SunPathPainter extends CustomPainter {
     );
   }
 
-  void _paintMoon(
-    Canvas canvas,
-    Offset center,
-    double radius,
-    double opacity,
-  ) {
+  void _paintMoon(Canvas canvas, Offset center, double radius, double opacity) {
     final crescent = Path.combine(
       PathOperation.difference,
       Path()..addOval(Rect.fromCircle(center: center, radius: radius * 0.92)),
@@ -363,10 +367,13 @@ class _SunTimesLayout extends MultiChildLayoutDelegate {
     final limit = BoxConstraints(maxWidth: (size.width - _gap) / 2);
     final widths = {
       for (final id in _SunText.values)
-        id: layoutChild(
-          id,
-          limit.copyWith(maxHeight: _isLabel(id) ? labelHeight : timeHeight),
-        ).width,
+        id:
+            layoutChild(
+              id,
+              limit.copyWith(
+                maxHeight: _isLabel(id) ? labelHeight : timeHeight,
+              ),
+            ).width,
     };
     final riseWidth = math.max(
       widths[_SunText.sunriseLabel]!,
