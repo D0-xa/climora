@@ -13,14 +13,9 @@ void main() {
   setUp(() async => world = await FakeWorld.create());
   tearDown(() => world.close());
 
-  final bar = find.descendant(
-    of: find.byType(StatusBarBackdrop),
-    matching: find.byWidgetPredicate(
-      (w) => w is FadeTransition && w.child is ColoredBox,
-    ),
-  );
-  double opacity(WidgetTester tester) =>
-      tester.widget<FadeTransition>(bar).opacity.value;
+  final haze = find.byType(StatusBarHaze);
+  double strength(WidgetTester tester) =>
+      tester.widget<StatusBarHaze>(haze).strength;
   Brightness? icons() => SystemChrome.latestStyle?.statusBarIconBrightness;
 
   Future<void> start(WidgetTester tester, Brightness brightness) async {
@@ -29,30 +24,37 @@ void main() {
     await tester.pumpClimora(world);
   }
 
-  testWidgets('content is hidden behind the status bar only when scrolled', (
+  testWidgets('content dissolves behind the status bar only when scrolled', (
     tester,
   ) async {
     await start(tester, Brightness.light);
-    expect(tester.getRect(bar), const Rect.fromLTWH(0, 0, 411, 30));
-    expect(opacity(tester), 0);
+    final blurs = find.descendant(
+      of: haze,
+      matching: find.byType(BackdropFilter),
+    );
+    expect(strength(tester), 0);
+    // Nothing to draw, so the picture is untouched and costs nothing extra.
+    expect(blurs, findsNothing);
 
     final page = find.byType(SingleChildScrollView).first;
     await tester.drag(page, const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(opacity(tester), 1);
-    final color =
-        (tester.widget<FadeTransition>(bar).child! as ColoredBox).color;
+    expect(strength(tester), 1);
+    expect(blurs, findsWidgets);
+    expect(tester.getRect(haze).top, 0);
+    expect(tester.getRect(haze).width, 411);
+    expect(tester.getRect(haze).bottom, inInclusiveRange(30, 50));
     expect(
-      color,
+      tester.widget<StatusBarHaze>(haze).color,
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
     );
 
     await tester.drag(page, const Offset(0, 2000));
     await tester.pumpAndSettle();
-    expect(opacity(tester), 0);
+    expect(strength(tester), 0);
   });
 
-  testWidgets('scrolling the hours sideways does not show the bar', (
+  testWidgets('scrolling the hours sideways does not show the haze', (
     tester,
   ) async {
     await start(tester, Brightness.light);
@@ -61,7 +63,7 @@ void main() {
     await tester.drag(now, const Offset(-30, 0));
     await tester.pumpAndSettle();
     expect(tester.getCenter(now).dx, lessThan(before));
-    expect(opacity(tester), 0);
+    expect(strength(tester), 0);
   });
 
   for (final (theme, expected) in [
