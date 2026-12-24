@@ -48,8 +48,8 @@ State is managed with Riverpod 3, without code generation. There are no mutable 
 
 - **`ForecastNotifier`** owns what is on screen. It keeps the old forecast while loading and after a failure, ignores answers to outdated requests, and skips a refresh while the data is under 10 minutes old and from the same hour. Failures are never treated as fresh.
 - **`LocationNotifier`** only reports a `LocationProblem`; `WeatherScreen` listens and shows the dialog or snackbar.
-- **The offline screen retries by itself** (`retryQuietly`), slowing to every 30 seconds and pausing in the background. Only for `WeatherFailure.offline`: requests that get through count towards the quota. It reuses the last position, because asking again could reopen the location dialog every time.
-- **Location may be approximate,** so it can jump about 2 km without the device moving. `City.isNear` allows for that.
+- **The offline screen retries by itself** (`retryQuietly`), slowing to every 30 seconds and pausing in the background. A retry that takes over 300 ms shows a spinner (`isLoading` with `failure` still set). Only for `WeatherFailure.offline`: requests that get through count towards the quota. It reuses the last position, because asking again could reopen the location dialog every time.
+- **Location may be approximate,** so it can jump about 2 km without the device moving. `City.isNear` allows for that. Android also slows down requests for a new approximate position, often past the 15-second limit, so `DeviceLocation` uses the last known one when it is under 10 minutes old.
 - **Saved cities load only while the search list is open,** one `cityWeatherProvider` per city, kept for 10 minutes.
 - **Search waits 300 ms.** Each keystroke replaces `citySearchProvider`, which cancels the previous wait.
 - **Riverpod's automatic retry is turned off** in `main.dart`, because retries count towards the API quota. Tests must pass the same `retry`.
