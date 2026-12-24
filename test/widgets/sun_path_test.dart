@@ -94,7 +94,6 @@ void main() {
         nightColor: red,
         lineColor: clear,
         moonColor: clear,
-        background: clear,
       ).paint(Canvas(recorder), const Size(300, 125));
       final picture = recorder.endRecording();
       final data = await tester.runAsync(() async {

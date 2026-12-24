@@ -100,7 +100,6 @@ class SunPathPainter extends CustomPainter {
     required this.nightColor,
     required this.lineColor,
     required this.moonColor,
-    required this.background,
   });
 
   final double sunrise;
@@ -115,9 +114,6 @@ class SunPathPainter extends CustomPainter {
   final Color nightColor;
   final Color lineColor;
   final Color moonColor;
-
-  /// What the card is painted in. Keeps the sun clear of the fill behind it.
-  final Color background;
 
   /// Follows the height of the sun, so day and night meet in one colour.
   Color _colorAt(double height) {
@@ -278,12 +274,6 @@ class SunPathPainter extends CustomPainter {
     const core = Color(0xffffc21a);
     const edge = Color(0xfff98a0c);
     final disc = Rect.fromCircle(center: center, radius: radius * 0.62);
-    // The noon colour is close to the sun's own.
-    canvas.drawCircle(
-      center,
-      radius * 1.2,
-      Paint()..color = background.withValues(alpha: opacity),
-    );
     final rays =
         Paint()
           ..color = edge.withValues(alpha: opacity)
@@ -339,8 +329,7 @@ class SunPathPainter extends CustomPainter {
       duskColor != old.duskColor ||
       nightColor != old.nightColor ||
       lineColor != old.lineColor ||
-      moonColor != old.moonColor ||
-      background != old.background;
+      moonColor != old.moonColor;
 }
 
 /// The sunrise and sunset times below a [SunPath] of the same width.
