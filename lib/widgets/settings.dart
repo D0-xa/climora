@@ -1,9 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:hive/hive.dart';
-
-import 'package:climora/services/models.dart' show TempUnits;
-import 'package:climora/services/utilities.dart' show darkMode, deviceWidth;
+import 'package:climora/models/units.dart';
+import 'package:climora/state/settings.dart';
+import 'package:climora/theme/climora_colors.dart';
 
 const Map<String, Color> colorfulWords = {
   'l': Colors.red,
@@ -11,286 +11,211 @@ const Map<String, Color> colorfulWords = {
   'm': Colors.blueAccent,
   'o': Colors.green,
   'r': Colors.deepOrangeAccent,
-  'a': Colors.orangeAccent
+  'a': Colors.orangeAccent,
 };
 const TextStyle _style = TextStyle(fontSize: 12.0);
 
-class SettingsDialog extends StatefulWidget {
+class SettingsDialog extends ConsumerStatefulWidget {
   const SettingsDialog({super.key});
 
   @override
-  State<SettingsDialog> createState() => _SettingsDialogState();
+  ConsumerState<SettingsDialog> createState() => _SettingsDialogState();
 }
 
-class _SettingsDialogState extends State<SettingsDialog> {
-  final box = Hive.box('weather');
-  late final String unit;
-  double _turns = 0.0;
-  double? _height = 0.0;
-  TempUnits? _currentUnit;
-  bool insertNow = false;
-
-  @override
-  void initState() {
-    super.initState();
-    unit = box.get('unit');
-    _currentUnit = unit == 'metric' ? TempUnits.metric : TempUnits.imperial;
-  }
+class _SettingsDialogState extends ConsumerState<SettingsDialog> {
+  bool _choosingUnits = false;
 
   @override
   Widget build(BuildContext context) {
-    final String tempUnit =
-        _currentUnit == TempUnits.metric ? 'Celsius' : 'Fahrenheit';
+    final colors = context.colors;
+    final title = Theme.of(context).textTheme.titleSmall;
+    final units = ref.watch(unitsProvider);
 
     return AlertDialog.adaptive(
-      alignment: Alignment(0, -0.84),
-      insetPadding: EdgeInsets.all(16.0),
-      iconPadding: EdgeInsets.only(left: 10.0, top: 2.0),
-      contentPadding: EdgeInsets.fromLTRB(8.0, 6.0, 8.0, 16.0),
+      alignment: const Alignment(0, -0.84),
+      insetPadding: const EdgeInsets.all(16),
+      iconPadding: const EdgeInsets.only(left: 10, top: 2),
+      contentPadding: const EdgeInsets.fromLTRB(8, 6, 8, 16),
       clipBehavior: Clip.hardEdge,
-      backgroundColor: darkMode ? Color(0xff494d50) : null,
+      backgroundColor: colors.dialog,
+      scrollable: true,
       icon: Row(
         children: [
           IconButton(
-            icon: Icon(Icons.close),
+            tooltip: 'Close',
+            icon: const Icon(Icons.close),
             onPressed: () => Navigator.pop(context),
-            color: darkMode ? Colors.white70 : Colors.black,
-            highlightColor: Colors.blue.withValues(alpha: 0.1),
           ),
           Expanded(
-            child: Center(
-              child: RichText(
-                text: TextSpan(
-                  text: 'C',
-                  style: TextStyle(
-                    color: Colors.blue,
-                    fontSize: 24.0,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  children:
-                      colorfulWords.entries
-                          .map(
-                            (e) => TextSpan(
-                              text: e.key,
-                              style: TextStyle(color: e.value),
-                            ),
-                          )
-                          .toList(),
-                ),
+            child: Text.rich(
+              TextSpan(
+                text: 'C',
+                children: [
+                  for (final MapEntry(key: letter, value: color)
+                      in colorfulWords.entries)
+                    TextSpan(text: letter, style: TextStyle(color: color)),
+                ],
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.blue,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
-          SizedBox(width: 50.0),
+          // Balances the close button, to keep the name centred.
+          const SizedBox(width: 58),
         ],
       ),
       content: SizedBox(
-        width: MediaQuery.sizeOf(context).width,
+        width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          spacing: 2,
           children: [
-            ListTile(
-              selected: darkMode,
-              selectedTileColor: const Color(0xff343637),
-              selectedColor: Colors.white70,
-              leading: Stack(
-                alignment: AlignmentDirectional.bottomEnd,
-                children: [
-                  CircleAvatar(
-                    backgroundImage: AssetImage('assets/images/avatar.jpeg'),
-                  ),
-                  CircleAvatar(
-                    backgroundColor:
-                        darkMode ? const Color(0xff343637) : Colors.white,
-                    radius: 10.5,
-                    child: Container(
-                      padding: EdgeInsets.all(1.0),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color:
-                              darkMode
-                                  ? Colors.grey.shade700
-                                  : const Color(0xffd8d8de),
+            _Tile(
+              top: 24,
+              child: ListTile(
+                isThreeLine: true,
+                leading: const _Avatar(),
+                title: Text('Emmanuel Chidiebere', style: title),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('emmanuelchidi@climora.com', style: _style),
+                    const SizedBox(height: 18),
+                    OutlinedButton(
+                      onPressed: () {},
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        borderRadius: BorderRadius.circular(10.0),
+                        foregroundColor:
+                            Theme.of(context).colorScheme.onSurface,
                       ),
-                      child: Icon(
-                        Icons.camera_alt_rounded,
-                        size: 14.0,
-                        color: darkMode ? Colors.white : Colors.black,
-                      ),
+                      child: const Text('Manage your Climora Account'),
                     ),
+                  ],
+                ),
+              ),
+            ),
+            _Tile(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: _icon(Icons.thermostat_outlined),
+                    title: Text('Temperature units', style: title),
+                    subtitle: Text(_unitName(units), style: _style),
+                    trailing: AnimatedRotation(
+                      turns: _choosingUnits ? -0.5 : 0,
+                      duration: Durations.medium2,
+                      child: const Icon(Icons.arrow_drop_down_circle_outlined),
+                    ),
+                    onTap:
+                        () => setState(() => _choosingUnits = !_choosingUnits),
+                  ),
+                  AnimatedSize(
+                    duration: Durations.medium2,
+                    alignment: Alignment.topCenter,
+                    curve: Curves.easeInOut,
+                    child:
+                        _choosingUnits
+                            ? RadioGroup<UnitSystem>(
+                              groupValue: units,
+                              onChanged:
+                                  (value) => ref
+                                      .read(unitsProvider.notifier)
+                                      .set(value!),
+                              child: Column(
+                                children: [
+                                  for (final value in UnitSystem.values)
+                                    RadioListTile.adaptive(
+                                      title: Text(_unitName(value)),
+                                      value: value,
+                                    ),
+                                ],
+                              ),
+                            )
+                            : const SizedBox(width: double.infinity),
                   ),
                 ],
               ),
-              title: Text(
-                'Emmanuel Chidiebere',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'emmanuelchidi@climora.com',
-                    style: TextStyle(fontSize: 12.0),
-                  ),
-                  SizedBox(height: 18.0),
-                  OutlinedButton(
-                    onPressed: () {},
-                    style: OutlinedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: deviceWidth < 450 ? 14.0 : 16.0,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      foregroundColor: darkMode ? Colors.white : Colors.black,
-                    ),
-                    child: Text('Manage your Climora Account'),
-                  ),
-                ],
-              ),
-              isThreeLine: true,
-              tileColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(24.0),
-                  topRight: Radius.circular(24.0),
-                ),
+            ),
+            _Tile(
+              bottom: 24,
+              child: ListTile(
+                leading: _icon(Icons.feedback_outlined),
+                title: Text('Send feedback', style: title),
               ),
             ),
-            const SizedBox(height: 2.0),
-            ListTile(
-              selected: darkMode,
-              selectedTileColor: const Color(0xff343637),
-              selectedColor: Colors.white70,
-              leading: SizedBox(
-                width: 40.0,
-                child: Icon(
-                  Icons.thermostat_outlined,
-                  color: darkMode ? Colors.white70 : const Color(0xff575757),
-                  size: 20.0,
-                ),
-              ),
-              title: Text(
-                'Temperature units',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              subtitle: Text(
-                _turns == 0
-                    ? tempUnit
-                    : 'Changing this setting will update across all of your account settings.',
-                style: TextStyle(fontSize: 12.0),
-              ),
-              trailing: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: darkMode ? Colors.white70 : Colors.black,
-                  ),
-                  borderRadius: BorderRadius.circular(16.0),
-                ),
-                child: AnimatedRotation(
-                  turns: _turns,
-                  duration: Durations.medium2,
-                  child: Icon(
-                    Icons.arrow_drop_down,
-                    size: 22.0,
-                    color: darkMode ? Colors.white : Colors.black,
-                  ),
-                ),
-              ),
-              tileColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(2.0),
-              ),
-              onTap: () {
-                setState(() {
-                  _turns = _turns == 0 ? -0.5 : 0;
-                  _height = _height == 0 ? null : 0;
-                });
-                if (unit != box.get('unit')) {
-                  Navigator.pop(context);
-                }
-              },
-            ),
-            const SizedBox(height: 2.0),
-            AnimatedSize(
-              duration: Durations.medium2,
-              alignment: Alignment.topCenter,
-              curve: Curves.easeInOut,
-              child: SizedBox(
-                height: _height,
-                // A Material, not a colored Container: list tiles paint their
-                // ripples on the nearest Material, so a Container hides them.
-                child: Material(
-                  color: darkMode ? const Color(0xff343637) : Colors.white,
-                  borderRadius: BorderRadius.circular(2.0),
-                  child: RadioGroup<TempUnits>(
-                    groupValue: _currentUnit,
-                    onChanged: (value) {
-                      box.put(
-                        'unit',
-                        value == TempUnits.metric ? 'metric' : 'imperial',
-                      );
-                      setState(() => _currentUnit = value);
-                    },
-                    child: Column(
-                      children: [
-                        RadioListTile.adaptive(
-                          title: const Text('Celsius'),
-                          value: TempUnits.metric,
-                        ),
-                        RadioListTile.adaptive(
-                          title: const Text('Fahrenheit'),
-                          value: TempUnits.imperial,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (_height == null) const SizedBox(height: 2.0),
-            ListTile(
-              selected: darkMode,
-              selectedTileColor: const Color(0xff343637),
-              leading: SizedBox(
-                width: 38.0,
-                child: Icon(
-                  Icons.feedback_outlined,
-                  color: darkMode ? Colors.white70 : const Color(0xff575757),
-                  size: 20.0,
-                ),
-              ),
-              title: Text(
-                'Send feedback',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              tileColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(24.0),
-                  bottomRight: Radius.circular(24.0),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12.0),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                spacing: 18.0,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text('Privacy Policy', style: _style),
-                  Text('•', style: TextStyle(fontSize: 16.0, height: 0.0)),
-                  Text('Terms of Service', style: _style),
-                ],
-              ),
+            const SizedBox(height: 10),
+            const Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 18,
+              children: [
+                Text('Privacy Policy', style: _style),
+                Text('•'),
+                Text('Terms of Service', style: _style),
+              ],
             ),
           ],
         ),
       ),
-      scrollable: true,
     );
   }
+
+  Widget _icon(IconData icon) => SizedBox(
+    width: 40,
+    child: Icon(icon, size: 20, color: context.colors.dialogIcon),
+  );
+
+  static String _unitName(UnitSystem units) => switch (units) {
+    UnitSystem.metric => 'Celsius',
+    UnitSystem.imperial => 'Fahrenheit',
+  };
+}
+
+/// One block of the dialog.
+///
+/// A Material, not a coloured Container: list tiles paint their ripples on the
+/// nearest Material, so a Container would hide them.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.child, this.top = 2, this.bottom = 2});
+
+  final Widget child;
+  final double top;
+  final double bottom;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.colors.dialogTile,
+    clipBehavior: Clip.antiAlias,
+    borderRadius: BorderRadius.vertical(
+      top: Radius.circular(top),
+      bottom: Radius.circular(bottom),
+    ),
+    child: child,
+  );
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar();
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: AlignmentDirectional.bottomEnd,
+    children: [
+      const CircleAvatar(
+        backgroundImage: AssetImage('assets/images/avatar.jpeg'),
+      ),
+      CircleAvatar(
+        backgroundColor: context.colors.dialogTile,
+        radius: 9,
+        child: const Icon(Icons.camera_alt_rounded, size: 13),
+      ),
+    ],
+  );
 }

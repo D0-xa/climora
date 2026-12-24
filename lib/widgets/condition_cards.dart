@@ -1,0 +1,407 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:climora/format/weather_format.dart';
+import 'package:climora/models/forecast.dart';
+import 'package:climora/state/settings.dart';
+import 'package:climora/theme/climora_colors.dart';
+import 'package:climora/theme/weather_art.dart';
+
+import 'custom_shapes.dart';
+import 'layout.dart';
+import 'reveal.dart';
+
+const _gaugeSize = 56.0;
+
+/// A reading with its picture beside it and a description underneath.
+class _ReadingCard extends StatelessWidget {
+  const _ReadingCard({
+    required this.title,
+    required this.value,
+    required this.caption,
+    required this.gauge,
+    this.unit = '',
+  });
+
+  final String title;
+  final String value;
+  final String unit;
+  final String caption;
+  final Widget gauge;
+
+  @override
+  Widget build(BuildContext context) => WeatherCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title),
+        const SizedBox(height: 8),
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              // Shrinks a long value, such as 1,013, on a narrow card.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text.rich(
+                  TextSpan(
+                    text: value,
+                    children: [
+                      TextSpan(text: unit, style: const TextStyle(fontSize: 14)),
+                    ],
+                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ),
+            gauge,
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          caption,
+          style: TextStyle(fontSize: 12, color: context.colors.muted),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Labels the two ends of a gauge.
+class _Scale extends StatelessWidget {
+  const _Scale({
+    required this.top,
+    required this.child,
+    this.bottom,
+    this.inset = 0,
+  });
+
+  final String top;
+  final String? bottom;
+
+  /// Room taken by a [_LevelMarker], so the labels centre on the gauge itself.
+  final double inset;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget label(String text) => Padding(
+      padding: EdgeInsets.only(left: inset),
+      child: Text(text, style: Theme.of(context).textTheme.labelSmall),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 2,
+      children: [
+        label(top),
+        child,
+        if (bottom case final bottom?) label(bottom),
+      ],
+    );
+  }
+}
+
+/// Points at how full the gauge beside it is.
+class _LevelMarker extends StatelessWidget {
+  const _LevelMarker({required this.level, required this.child});
+
+  static const width = 12.0;
+
+  final double level;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SizedBox(
+        height: _gaugeSize,
+        width: width,
+        child: Align(
+          alignment: Alignment(0, 1 - 2 * level),
+          child: OverflowBox(
+            maxHeight: 18,
+            maxWidth: 18,
+            child: Icon(
+              Icons.arrow_right_rounded,
+              size: 18,
+              color: context.colors.muted,
+            ),
+          ),
+        ),
+      ),
+      child,
+    ],
+  );
+}
+
+class WindCard extends ConsumerWidget {
+  const WindCard(this.conditions, {this.title = 'Wind', super.key});
+
+  final Conditions conditions;
+  final String title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final format = ref.watch(formatProvider);
+    final speed = conditions.windSpeed;
+
+    return _ReadingCard(
+      title: title,
+      value: format.windSpeed(speed),
+      unit: ' ${format.speedUnit}',
+      caption:
+          '${describeWind(speed)} • '
+          '${describeWindDirection(conditions.windDegrees)}',
+      gauge: _Scale(
+        top: 'N',
+        child: Reveal(
+          value: conditions.windDegrees,
+          builder:
+              (context, degrees) => Transform.rotate(
+                angle: degrees * math.pi / 180,
+                child: Image.asset(
+                  windImage(speed, dark: context.isDark),
+                  width: _gaugeSize,
+                  height: _gaugeSize,
+                ),
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+class HumidityCard extends ConsumerWidget {
+  const HumidityCard(this.conditions, {this.title = 'Humidity', super.key});
+
+  final Conditions conditions;
+  final String title;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dewPoint = ref
+        .watch(formatProvider)
+        .temperature(conditions.dewPoint);
+
+    return _ReadingCard(
+      title: title,
+      value: '${conditions.humidity.round()}',
+      unit: '%',
+      caption: 'Dew point $dewPoint',
+      gauge: _Scale(
+        top: '100',
+        bottom: '0',
+        inset: _LevelMarker.width,
+        child: Reveal(
+          value: (conditions.humidity / 100).clamp(0, 1),
+          builder:
+              (context, level) => _LevelMarker(
+                level: level,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: _Fill(
+                    width: 28,
+                    level: level,
+                    color: humidityColor(level),
+                    background: const Color(0xfffde5aa),
+                  ),
+                ),
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+class UvCard extends StatelessWidget {
+  const UvCard(this.conditions, {this.title = 'UV index', super.key});
+
+  final Conditions conditions;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = uvColor(conditions.uvi);
+
+    return _ReadingCard(
+      title: title,
+      value: '${conditions.uvi.round()}',
+      caption: describeUv(conditions.uvi),
+      gauge: _Scale(
+        top: '11+',
+        bottom: '0',
+        inset: _LevelMarker.width,
+        child: Reveal(
+          value: (conditions.uvi / 11).clamp(0, 1),
+          builder:
+              (context, level) => _LevelMarker(
+                level: level,
+                child: ClipPath(
+                  clipper: ScallopedClipper(),
+                  child: _Fill(
+                    width: _gaugeSize,
+                    level: level,
+                    color: color,
+                    background: color.withValues(alpha: 0.4),
+                  ),
+                ),
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Fill extends StatelessWidget {
+  const _Fill({
+    required this.width,
+    required this.level,
+    required this.color,
+    required this.background,
+  });
+
+  final double width;
+  final double level;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: width,
+    height: _gaugeSize,
+    color: background,
+    alignment: Alignment.bottomCenter,
+    child: FractionallySizedBox(
+      heightFactor: level,
+      widthFactor: 1,
+      child: ColoredBox(color: color),
+    ),
+  );
+}
+
+class PressureCard extends ConsumerWidget {
+  const PressureCard(this.conditions, {super.key});
+
+  final Conditions conditions;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final format = ref.watch(formatProvider);
+
+    return _ReadingCard(
+      title: 'Pressure',
+      value: format.pressure(conditions.pressure),
+      caption: format.pressureUnit,
+      gauge: Reveal(
+        value: (conditions.pressure / 1800).clamp(0, 1),
+        builder:
+            (context, level) => CustomPaint(
+              size: const Size.square(_gaugeSize),
+              painter: DialPainter(
+                level: level,
+                needleColor:
+                    context.isDark ? context.colors.muted : Colors.black,
+                trackColor: Colors.blue.shade100,
+                fillColor: Colors.lightBlue,
+              ),
+            ),
+      ),
+    );
+  }
+}
+
+/// When the sun rises and sets, and where it is now.
+class SunCard extends StatelessWidget {
+  const SunCard(this.conditions, {this.now, super.key});
+
+  final Conditions conditions;
+
+  /// The local time there, or null for a day other than today.
+  final DateTime? now;
+
+  static double _fractionOfDay(DateTime time) =>
+      (time.hour * 60 + time.minute) / (24 * 60);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final Conditions(:sunrise, :sunset) = conditions;
+
+    return WeatherCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Text('Sunrise & sunset'),
+          const SizedBox(height: 8),
+          if (sunrise == null || sunset == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                "The sun doesn't rise or set here on this day",
+                style: TextStyle(color: colors.muted),
+              ),
+            )
+          else ...[
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: AspectRatio(
+                  aspectRatio: 2.6,
+                  child: CustomPaint(
+                    painter: SunPathPainter(
+                      sunrise: _fractionOfDay(sunrise),
+                      dayLength: (sunset.difference(sunrise).inMinutes /
+                              (24 * 60))
+                          .clamp(0.01, 0.99),
+                      now: now == null ? null : _fractionOfDay(now!),
+                      dayColor: colors.sunlight,
+                      nightColor: colors.night,
+                      lineColor: colors.outline,
+                      sunColor: Colors.orange,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _time(context, 'Sunrise', sunrise, CrossAxisAlignment.start),
+                _time(context, 'Sunset', sunset, CrossAxisAlignment.end),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _time(
+    BuildContext context,
+    String label,
+    DateTime time,
+    CrossAxisAlignment alignment,
+  ) => Flexible(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        crossAxisAlignment: alignment,
+        children: [
+          Text(
+            label,
+            style: TextStyle(fontSize: 12, color: context.colors.muted),
+          ),
+          Text(formatTime(time), style: const TextStyle(fontSize: 20)),
+        ],
+      ),
+    ),
+  );
+}

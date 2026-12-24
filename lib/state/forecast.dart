@@ -61,7 +61,10 @@ class ForecastNotifier extends Notifier<ForecastState> {
   Future<void> show(City city) => _load(city);
 
   /// Reloads the place on screen. Does nothing if its weather is still fresh.
-  Future<void> refresh() => _load(state.city, showSpinner: false);
+  ///
+  /// Set [retrying] when nothing is on screen yet, to show the spinner.
+  Future<void> refresh({bool retrying = false}) =>
+      _load(state.city, showSpinner: retrying);
 
   Future<void> _load(City? city, {bool showSpinner = true}) async {
     final request = ++_latest;

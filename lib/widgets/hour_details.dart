@@ -1,485 +1,249 @@
 import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:climora/services/models.dart'
-    show ConditionDetails, HourlyDetails;
-import 'package:climora/services/utilities.dart'
-    show darkMode, formatPerRain, fontScale;
+import 'package:climora/format/weather_format.dart';
+import 'package:climora/models/forecast.dart';
+import 'package:climora/state/settings.dart';
+import 'package:climora/theme/climora_colors.dart';
+import 'package:climora/theme/weather_art.dart';
 
-const Color _color = Color(0xff012a4b);
-const Color _darkColor = Color(0xffb9c9d9);
-final ButtonStyle _style = OutlinedButton.styleFrom(
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
-  side: BorderSide(color: Colors.blueGrey.shade100, width: 0.8),
-  padding: EdgeInsets.only(left: 10.0, right: 16.0),
-  foregroundColor: _color,
-);
-final ButtonStyle _styleDark = OutlinedButton.styleFrom(
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
-  side: BorderSide(color: Colors.grey.shade700, width: 0.8),
-  padding: EdgeInsets.only(left: 10.0, right: 16.0),
-  foregroundColor: _darkColor,
-);
-const TextStyle headingStyle = TextStyle(
-  fontSize: 12.0,
-  color: Color(0xff4b575c),
-);
-final TextStyle valueStyle = TextStyle(
-  fontSize: 11.0,
-  color: Colors.blueGrey.shade700,
-  height: 2.0,
-);
+import 'hour_forecast.dart' show morningOf;
+import 'hourly_strip.dart';
+import 'layout.dart';
 
-enum CurrentDetails { precipitation, wind, humidity }
+enum _Detail {
+  precipitation('Precipitation', Icons.cloudy_snowing),
+  wind('Wind', Icons.navigation),
+  humidity('Humidity', Icons.water_drop);
 
-class HourDetails extends StatefulWidget {
+  const _Detail(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// Hour by hour precipitation, wind or humidity, whichever is picked.
+class HourDetails extends ConsumerStatefulWidget {
   const HourDetails({
-    required this.hourDetails,
-    required this.pUnit,
-    required this.sUnit,
-    this.notToday = false,
+    required this.day,
+    required this.now,
+    this.isToday = true,
     super.key,
   });
 
-  final HourlyDetails hourDetails;
-  final String pUnit;
-  final String sUnit;
-  final bool notToday;
+  final DayWeather day;
+
+  /// The local time at the forecast's location.
+  final DateTime now;
+  final bool isToday;
 
   @override
-  State<HourDetails> createState() => _HourDetailsState();
+  ConsumerState<HourDetails> createState() => _HourDetailsState();
 }
 
-class _HourDetailsState extends State<HourDetails> {
-  CurrentDetails selectedButton = CurrentDetails.precipitation;
-  late final ScrollController _controller;
+class _HourDetailsState extends ConsumerState<HourDetails> {
+  _Detail _selected = _Detail.precipitation;
 
-  @override
-  void initState() {
-    super.initState();
-    _controller = ScrollController();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.notToday) {
-        _controller.jumpTo(310);
-      }
-    });
-  }
+  List<HourWeather> get _hours => widget.day.hours;
 
   @override
   Widget build(BuildContext context) {
-    final int index = darkMode ? 1 : 0;
-    final List<ConditionDetails> conditionDetails =
-        widget.hourDetails.conditionDetails;
-    final bool noPrecip = conditionDetails.every(
-      (x) => x.volume == 0 && x.pop == 0,
-    );
-    final buttonStyle = darkMode ? _styleDark : _style;
+    final format = ref.watch(formatProvider);
+    final day = widget.day;
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12.0,
-        children: [
-          Text(
-            'Hourly details',
-            style: Theme.of(context).textTheme.bodySmall!.copyWith(
-              color: darkMode ? Color(0xffcde5ff) : const Color(0xff001d33),
+    final (heading, value, unit, item) = switch (_selected) {
+      _Detail.precipitation => (
+        'amount',
+        format.precipitation(day.precipitation),
+        ' ${format.precipitationUnit}',
+        _precipitation,
+      ),
+      _Detail.wind => (
+        'high',
+        format.windSpeed(day.conditions.windSpeed),
+        ' ${format.speedUnit} • ${describeWind(day.conditions.windSpeed)}',
+        _wind,
+      ),
+      _Detail.humidity => (
+        'average',
+        '${day.conditions.humidity.round()}',
+        '%',
+        _humidity,
+      ),
+    };
+    final isDry =
+        _selected == _Detail.precipitation &&
+        _hours.every((hour) => hour.precipitation == 0 && hour.pop == 0);
+
+    return Section(
+      title: 'Hourly details',
+      child: WeatherCard(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: 8,
+                children: [
+                  for (final detail in _Detail.values) _button(context, detail),
+                ],
+              ),
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(16.0, 14.0, 16.0, 24.0),
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color:
-                  darkMode ? const Color(0xff091a2a) : const Color(0xfffcfcfe),
-              borderRadius: BorderRadius.circular(12.0),
+            const SizedBox(height: 12),
+            Text(
+              widget.isToday ? "Today's $heading" : 'Day $heading',
+              style: TextStyle(fontSize: 12, color: context.colors.muted),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12.0,
-              children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    spacing: 8.0,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          setState(() {
-                            selectedButton = CurrentDetails.precipitation;
-                          });
-                        },
-                        label: Text('Precipitation'),
-                        icon: Icon(
-                          Icons.cloudy_snowing,
-                          color: darkMode ? _darkColor : _color,
-                        ),
-                        style:
-                            selectedButton == CurrentDetails.precipitation
-                                ? buttonStyle.copyWith(
-                                  side: WidgetStatePropertyAll(BorderSide.none),
-                                  backgroundColor: WidgetStatePropertyAll(
-                                    darkMode
-                                        ? Color(0xff3b4858)
-                                        : Color(0xffe0edff),
-                                  ),
-                                )
-                                : buttonStyle,
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          setState(() {
-                            selectedButton = CurrentDetails.wind;
-                          });
-                        },
-                        label: Text('Wind'),
-                        icon: Transform.rotate(
-                          angle: math.pi / 4,
-                          child: Icon(
-                            Icons.navigation,
-                            color: darkMode ? _darkColor : _color,
-                          ),
-                        ),
-                        style:
-                            selectedButton == CurrentDetails.wind
-                                ? buttonStyle.copyWith(
-                                  side: WidgetStatePropertyAll(BorderSide.none),
-                                  backgroundColor: WidgetStatePropertyAll(
-                                    darkMode
-                                        ? Color(0xff3b4858)
-                                        : Color(0xffe0edff),
-                                  ),
-                                )
-                                : buttonStyle,
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          setState(() {
-                            selectedButton = CurrentDetails.humidity;
-                          });
-                        },
-                        label: Text('Humidity'),
-                        icon: Icon(
-                          Icons.water_drop,
-                          color: darkMode ? _darkColor : _color,
-                        ),
-                        style:
-                            selectedButton == CurrentDetails.humidity
-                                ? buttonStyle.copyWith(
-                                  side: WidgetStatePropertyAll(BorderSide.none),
-                                  backgroundColor: WidgetStatePropertyAll(
-                                    darkMode
-                                        ? Color(0xff3b4858)
-                                        : Color(0xffe0edff),
-                                  ),
-                                )
-                                : buttonStyle,
-                      ),
-                    ],
+            Text.rich(
+              TextSpan(
+                text: value,
+                style: const TextStyle(fontSize: 24),
+                children: [
+                  TextSpan(text: unit, style: const TextStyle(fontSize: 16)),
+                ],
+              ),
+            ),
+            if (isDry)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Center(
+                  child: Text(
+                    'No precipitation expected',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, color: context.colors.muted),
                   ),
                 ),
-                if (selectedButton == CurrentDetails.precipitation)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+            const SizedBox(height: 12),
+            HourlyStrip(
+              // Shared by all three, so switching keeps the scroll position.
+              key: const ValueKey('details'),
+              count: _hours.length,
+              itemWidth: 48,
+              firstVisible: widget.isToday ? 0 : morningOf(_hours),
+              itemBuilder:
+                  (context, i) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
                     children: [
-                      Text(
-                        widget.notToday ? 'Day amount' : "Today's amount",
-                        style:
-                            darkMode
-                                ? headingStyle.copyWith(color: _darkColor)
-                                : headingStyle,
-                      ),
-                      Text(
-                        '${widget.hourDetails.amount} ${widget.pUnit}',
-                        style: TextStyle(fontSize: 24),
-                      ),
-                      if (noPrecip)
-                        Center(
-                          heightFactor: 1.8,
-                          child: Text(
-                            'No precipitation expected',
-                            style: TextStyle(
-                              fontSize: 16.0,
-                              color:
-                                  darkMode
-                                      ? _darkColor
-                                      : Colors.blueGrey.shade800,
-                            ),
-                          ),
-                        ),
-                      SizedBox(
-                        height:
-                            noPrecip
-                                ? 118 * fontScale.clamp(1, 1.3)
-                                : 136 * fontScale.clamp(1, 1.48),
-                        child: ListView.builder(
-                          itemCount: conditionDetails.length,
-                          scrollDirection: Axis.horizontal,
-                          controller: _controller,
-                          itemBuilder: (context, i) {
-                            final num v = conditionDetails[i].volume;
-                            final double p = conditionDetails[i].pop.toDouble();
-
-                            return Padding(
-                              padding: EdgeInsets.only(right: 6.0, left: 6.0),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                spacing: 4.0,
-                                children: [
-                                  Text(
-                                    v < 0.25 ? '<0.25' : v.toStringAsFixed(1),
-                                    style:
-                                        v == 0
-                                            ? valueStyle.copyWith(
-                                              color: Colors.transparent,
-                                            )
-                                            : darkMode
-                                            ? valueStyle.copyWith(
-                                              color: _darkColor,
-                                            )
-                                            : valueStyle,
-                                  ),
-                                  Container(
-                                    height: 8.0 + (v.clamp(0, 8) * 6),
-                                    width: 32.0,
-                                    decoration: BoxDecoration(
-                                      color:
-                                          p <= 0.19
-                                              ? Colors.transparent
-                                              : HSVColor.lerp(
-                                                darkMode
-                                                    ? HSVColor.fromColor(
-                                                      Color(0xffecf2fe),
-                                                    )
-                                                    : null,
-                                                HSVColor.fromColor(
-                                                  const Color(0xff5c9afe),
-                                                ),
-                                                (p - 0.19).clamp(0, 1),
-                                              )?.toColor(),
-                                      border:
-                                          darkMode && p > 0.19
-                                              ? null
-                                              : Border.all(
-                                                width: p <= 0.19 ? 0.6 : 0.8,
-                                                color:
-                                                    p <= 0.19
-                                                        ? darkMode
-                                                            ? Colors.white70
-                                                            : Colors.black
-                                                        : const Color(
-                                                          0xff0362b0,
-                                                        ),
-                                              ),
-                                      borderRadius: BorderRadius.circular(
-                                        (5.0 + v * 1.5).clamp(5.0, 10.0),
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    p == 0.05 ? '5%' : formatPerRain(p),
-                                    style:
-                                        darkMode
-                                            ? valueStyle.copyWith(
-                                              color: Colors.white,
-                                            )
-                                            : valueStyle.copyWith(
-                                              color: Colors.black87,
-                                            ),
-                                  ),
-                                  Text(
-                                    conditionDetails[i].time,
-                                    style:
-                                        darkMode
-                                            ? valueStyle.copyWith(
-                                              color: _darkColor,
-                                            )
-                                            : valueStyle,
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+                      ...item(context, format, _hours[i]),
+                      _label(
+                        context,
+                        formatHour(_hours[i].time, now: widget.now),
                       ),
                     ],
                   ),
-                if (selectedButton == CurrentDetails.wind)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.notToday ? 'Day high' : "Today's high",
-                        style:
-                            darkMode
-                                ? headingStyle.copyWith(color: _darkColor)
-                                : headingStyle,
-                      ),
-                      RichText(
-                        textScaler: TextScaler.linear(fontScale),
-                        text: TextSpan(
-                          text: widget.hourDetails.high,
-                          style: DefaultTextStyle.of(
-                            context,
-                          ).style.copyWith(fontSize: 24.0),
-                          children: [
-                            TextSpan(
-                              text:
-                                  ' ${widget.sUnit} • ${widget.hourDetails.description}',
-                              style: DefaultTextStyle.of(
-                                context,
-                              ).style.copyWith(fontSize: 16.0),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        height: 136 * fontScale.clamp(1, 1.15),
-                        child: ListView.builder(
-                          itemCount: conditionDetails.length,
-                          scrollDirection: Axis.horizontal,
-                          controller: _controller,
-                          itemBuilder:
-                              (context, i) => Padding(
-                                padding: EdgeInsets.only(
-                                  top: 24.0,
-                                  right:
-                                      i == conditionDetails.length - 1
-                                          ? 4.0
-                                          : 10.0,
-                                  left: i == 0 ? 4.0 : 10.0,
-                                ),
-                                child: Column(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Transform.rotate(
-                                      angle:
-                                          (math.pi *
-                                              conditionDetails[i].degrees) /
-                                          180,
-                                      child: Image.asset(
-                                        conditionDetails[i].illustration[index],
-                                        scale: 3.2,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${conditionDetails[i].speed}\n${conditionDetails[i].time}',
-                                      style:
-                                          darkMode
-                                              ? valueStyle.copyWith(
-                                                color: _darkColor,
-                                              )
-                                              : valueStyle,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                if (selectedButton == CurrentDetails.humidity)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.notToday ? 'Day average' : "Today's average",
-                        style:
-                            darkMode
-                                ? headingStyle.copyWith(color: _darkColor)
-                                : headingStyle,
-                      ),
-                      RichText(
-                        textScaler: TextScaler.linear(fontScale),
-                        text: TextSpan(
-                          text: '${widget.hourDetails.average}',
-                          style: DefaultTextStyle.of(
-                            context,
-                          ).style.copyWith(fontSize: 24.0),
-                          children: [
-                            TextSpan(
-                              text: '%',
-                              style: DefaultTextStyle.of(
-                                context,
-                              ).style.copyWith(fontSize: 16.0),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        height: 136 * fontScale.clamp(1, 1.35),
-                        child: ListView.builder(
-                          itemCount: conditionDetails.length,
-                          scrollDirection: Axis.horizontal,
-                          controller: _controller,
-                          itemBuilder: (context, i) {
-                            final double frac =
-                                conditionDetails[i].percent / 100;
-
-                            return Padding(
-                              padding: EdgeInsets.only(right: 6.0, left: 6.0),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                spacing: 5.0,
-                                children: [
-                                  Text(
-                                    '${conditionDetails[i].percent}%',
-                                    style:
-                                        darkMode
-                                            ? valueStyle.copyWith(
-                                              color: Colors.white,
-                                            )
-                                            : valueStyle.copyWith(
-                                              color: Colors.black87,
-                                            ),
-                                  ),
-                                  Container(
-                                    width: 32.0,
-                                    height: 82.0 * frac,
-                                    decoration: BoxDecoration(
-                                      color:
-                                          HSVColor.lerp(
-                                            HSVColor.fromColor(
-                                              Colors.yellowAccent,
-                                            ),
-                                            HSVColor.fromColor(
-                                              Colors.orange.shade700,
-                                            ),
-                                            frac,
-                                          )?.toColor(),
-                                      border: Border.all(
-                                        color: Colors.orange.shade700,
-                                      ),
-                                      borderRadius: BorderRadius.circular(
-                                        24.0 * frac,
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    conditionDetails[i].time,
-                                    style:
-                                        darkMode
-                                            ? valueStyle.copyWith(
-                                              color: _darkColor,
-                                            )
-                                            : valueStyle,
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
+  }
+
+  Widget _button(BuildContext context, _Detail detail) {
+    final colors = context.colors;
+    final selected = detail == _selected;
+    final icon = Icon(detail.icon, color: colors.chipText);
+
+    return OutlinedButton.icon(
+      onPressed: () => setState(() => _selected = detail),
+      label: Text(detail.label),
+      icon:
+          detail == _Detail.wind
+              ? Transform.rotate(angle: math.pi / 4, child: icon)
+              : icon,
+      style: OutlinedButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        side:
+            selected
+                ? BorderSide.none
+                : BorderSide(color: colors.chipBorder, width: 0.8),
+        backgroundColor: selected ? colors.chip : null,
+        foregroundColor: colors.chipText,
+        padding: const EdgeInsets.only(left: 10, right: 16),
+      ),
+    );
+  }
+
+  Widget _label(BuildContext context, String text, {bool strong = false}) =>
+      Text(
+        text,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 11,
+          color: strong ? null : context.colors.muted,
+        ),
+      );
+
+  List<Widget> _precipitation(
+    BuildContext context,
+    WeatherFormat format,
+    HourWeather hour,
+  ) {
+    final likely = hour.pop > 0.19;
+    final amount = hour.precipitation;
+
+    return [
+      if (amount > 0) _label(context, format.hourlyPrecipitation(amount)),
+      Container(
+        width: 32,
+        height: 8 + amount.clamp(0, 8) * 6,
+        decoration: BoxDecoration(
+          color:
+              likely
+                  ? Color.lerp(
+                    const Color(0xffecf2fe),
+                    const Color(0xff5c9afe),
+                    hour.pop,
+                  )
+                  : null,
+          border: Border.all(
+            width: likely ? 0.8 : 0.6,
+            color: likely ? const Color(0xff0362b0) : context.colors.muted,
+          ),
+          borderRadius: BorderRadius.circular((5 + amount * 1.5).clamp(5, 10)),
+        ),
+      ),
+      _label(context, formatChance(hour.pop), strong: true),
+    ];
+  }
+
+  List<Widget> _wind(
+    BuildContext context,
+    WeatherFormat format,
+    HourWeather hour,
+  ) => [
+    Transform.rotate(
+      angle: hour.windDegrees * math.pi / 180,
+      child: Image.asset(
+        windImage(hour.windSpeed, dark: context.isDark),
+        scale: 3.2,
+      ),
+    ),
+    _label(context, format.windSpeed(hour.windSpeed), strong: true),
+  ];
+
+  List<Widget> _humidity(
+    BuildContext context,
+    WeatherFormat format,
+    HourWeather hour,
+  ) {
+    final fraction = (hour.humidity / 100).clamp(0.0, 1.0);
+    return [
+      _label(context, '${hour.humidity.round()}%', strong: true),
+      Container(
+        width: 32,
+        height: 82 * fraction,
+        decoration: BoxDecoration(
+          color: humidityColor(fraction),
+          border: Border.all(color: Colors.orange.shade700),
+          borderRadius: BorderRadius.circular(24 * fraction),
+        ),
+      ),
+    ];
   }
 }
