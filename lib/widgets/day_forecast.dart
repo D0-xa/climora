@@ -95,7 +95,7 @@ class _Columns {
   }) {
     final text = Theme.of(context).textTheme.bodyMedium!;
     double widest(Iterable<String> texts, [TextStyle? style]) => texts
-        .map((t) => _widthOf(context, t, text.merge(style)))
+        .map((t) => textWidth(context, t, text.merge(style)))
         .reduce(math.max);
 
     final chance = widest(['100%'], _DayRow.chanceStyle);
@@ -147,18 +147,6 @@ class _Columns {
 
   /// Whether the date needs a line of its own.
   final bool stacked;
-
-  static double _widthOf(BuildContext context, String text, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width.ceilToDouble();
-  }
 }
 
 class _DayRow extends StatelessWidget {

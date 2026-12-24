@@ -14,6 +14,20 @@ const pagePadding = 16.0;
 const sectionGap = 18.0;
 const cardGap = 12.0;
 
+/// How wide [text] is on one line at the user's text size, for choosing a layout
+/// by what fits.
+double textWidth(BuildContext context, String text, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width.ceilToDouble();
+}
+
 /// Centres [first] above [second], or puts them side by side when there is
 /// room.
 class PaneLayout extends StatelessWidget {

@@ -150,6 +150,31 @@ void main() {
     expect(positions().toSet(), hasLength(1));
   });
 
+  testWidgets('on its side, day tabs fill the width and get shorter', (
+    tester,
+  ) async {
+    world.weather.oneCall = (_) => oneCallJson();
+    await tester.pumpClimora(world);
+    await tester.tap(find.text('Friday 25 Dec'));
+    await tester.pumpAndSettle();
+    final tabs = find.byType(Tab);
+    final upright = tester.getSize(tabs.first).height;
+    expect(
+      tester.getCenter(find.text('Fri')).dx,
+      closeTo(tester.getCenter(tabs.at(1)).dx, 1),
+    );
+
+    tester.resize(const Size(891, 411));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(tabs.first).height, lessThan(upright - 15));
+    expect(tester.getTopRight(tabs.last).dx, closeTo(891 - 15, 1));
+    // The day has moved left, to make room for the temperatures.
+    expect(
+      tester.getCenter(find.text('Fri')).dx,
+      lessThan(tester.getCenter(tabs.at(1)).dx - 10),
+    );
+  });
+
   testWidgets('wide screens put the details beside the forecast', (
     tester,
   ) async {
