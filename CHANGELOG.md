@@ -51,6 +51,10 @@ All notable changes to Climora are listed here. The format follows
 
 ### Fixed
 
+- With only an approximate location shared, finding it often took 15 seconds and
+  then failed. The app now starts with the position the phone already has. If that
+  fails too, the search list says so.
+- When the connection came back, the weather appeared without any sign of loading.
 - Scrolled content showed through the clock and status icons. It now blurs away
   before reaching them, and the icons always suit the background.
 - One saved city failing to load made the whole refresh fail, and trying again
