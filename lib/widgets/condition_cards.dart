@@ -52,7 +52,10 @@ class _ReadingCard extends StatelessWidget {
                   TextSpan(
                     text: value,
                     children: [
-                      TextSpan(text: unit, style: const TextStyle(fontSize: 14)),
+                      TextSpan(
+                        text: unit,
+                        style: const TextStyle(fontSize: 14),
+                      ),
                     ],
                   ),
                   style: Theme.of(context).textTheme.titleMedium,
@@ -191,9 +194,7 @@ class HumidityCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dewPoint = ref
-        .watch(formatProvider)
-        .temperature(conditions.dewPoint);
+    final dewPoint = ref.watch(formatProvider).temperature(conditions.dewPoint);
 
     return _ReadingCard(
       title: title,
@@ -415,7 +416,6 @@ class SunCard extends StatelessWidget {
                   nightColor: colors.night,
                   lineColor: colors.outline,
                   moonColor: colors.moon,
-                  background: colors.card,
                 ),
               ),
             ),
