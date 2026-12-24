@@ -18,6 +18,7 @@ import 'package:climora/widgets/hour_details.dart';
 import 'package:climora/widgets/hour_forecast.dart';
 import 'package:climora/widgets/layout.dart';
 import 'package:climora/widgets/problem_view.dart';
+import 'package:climora/widgets/status_bar.dart';
 
 /// The main screen: the weather, or why there is none.
 class WeatherScreen extends ConsumerStatefulWidget {
@@ -137,16 +138,21 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       );
     }
 
+    final background = skyColor(forecast.current.sky.id, dark: context.isDark);
+
     return Scaffold(
-      backgroundColor: skyColor(forecast.current.sky.id, dark: context.isDark),
+      backgroundColor: background,
       body: Stack(
         children: [
-          RefreshIndicator.adaptive(
-            color: context.colors.accent,
-            onRefresh: ref.read(forecastProvider.notifier).refresh,
-            child: _WeatherPage(
-              forecast,
-              now: forecast.clock.local(ref.watch(nowProvider)()),
+          StatusBarBackdrop(
+            color: background,
+            child: RefreshIndicator.adaptive(
+              color: context.colors.accent,
+              onRefresh: ref.read(forecastProvider.notifier).refresh,
+              child: _WeatherPage(
+                forecast,
+                now: forecast.clock.local(ref.watch(nowProvider)()),
+              ),
             ),
           ),
           if (state.isLoading) spinner,

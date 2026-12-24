@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
@@ -10,15 +9,10 @@ import 'package:climora/data/settings_store.dart';
 import 'package:climora/screens/weather_screen.dart';
 import 'package:climora/state/services.dart';
 import 'package:climora/theme/app_theme.dart';
+import 'package:climora/widgets/status_bar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      systemStatusBarContrastEnforced: false,
-    ),
-  );
   if (!kIsWeb) Hive.init((await getApplicationDocumentsDirectory()).path);
   final box = await Hive.openBox<dynamic>(SettingsStore.boxName);
   await dotenv.load();
@@ -43,6 +37,7 @@ class MyApp extends StatelessWidget {
     title: 'Climora',
     theme: lightTheme,
     darkTheme: darkTheme,
+    builder: (context, child) => StatusBarStyle(child: child!),
     home: const WeatherScreen(),
   );
 }
