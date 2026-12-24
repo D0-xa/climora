@@ -94,6 +94,57 @@ void main() {
       expect(attempts(), loaded);
     });
 
+    testWidgets('shows a spinner once the connection is back', (tester) async {
+      final message = find.text("Can't reach the Internet");
+      final spinner = find.byType(CircularProgressIndicator);
+      world.weather.offline = true;
+      await tester.pumpClimora(world);
+      expect(spinner, findsNothing);
+
+      world.weather
+        ..offline = false
+        ..delay = const Duration(seconds: 2);
+      await tester.pump(const Duration(seconds: 5));
+      expect(message, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(message, findsNothing);
+      expect(spinner, findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
+      expect(spinner, findsNothing);
+    });
+
+    testWidgets('goes back to the message if a slow retry fails', (
+      tester,
+    ) async {
+      final message = find.text("Can't reach the Internet");
+      world.weather.offline = true;
+      await tester.pumpClimora(world);
+
+      var tries = 0;
+      world.weather
+        ..offline = false
+        ..delay = const Duration(seconds: 2)
+        ..oneCall = (uri) {
+          if (tries++ == 0) throw http.ClientException('Connection lost', uri);
+          return oneCallJson();
+        };
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 1));
+      expect(message, findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(message, findsOneWidget);
+
+      // And keeps trying.
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
+    });
+
     testWidgets('does not ask for the location on every attempt', (
       tester,
     ) async {
@@ -225,8 +276,7 @@ void main() {
     for (final (minutes, pressure, end) in [(60, 870, 0), (90, 1085, 1)]) {
       world
         ..now = testNow.add(Duration(minutes: minutes))
-        ..weather.oneCall =
-            (_) => oneCallJson(current: {'pressure': pressure});
+        ..weather.oneCall = (_) => oneCallJson(current: {'pressure': pressure});
       await container.read(forecastProvider.notifier).refresh();
       await tester.pumpAndSettle();
       expect(level(), end);
@@ -236,6 +286,33 @@ void main() {
   });
 
   group('search', () {
+    testWidgets('says so when the device cannot be found, until it is', (
+      tester,
+    ) async {
+      final button = find.text('Use current location');
+      final message = find.text("Can't find your location right now");
+      await world.store.saveLastPosition((lat: 51.5, lon: -0.12));
+      world.location.fail(LocationProblem.unavailable);
+      await tester.pumpClimora(world);
+      await openSearch(tester);
+      expect(message, findsNothing);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(message, findsOneWidget);
+      expect(button, findsOneWidget);
+
+      world.location.reading = (
+        position: (lat: 51.5, lon: -0.12),
+        problem: null,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(message, findsNothing);
+      expect(button, findsNothing);
+      expect(find.text('Current location'), findsOneWidget);
+    });
+
     testWidgets('saved cities load only once the list is open', (tester) async {
       await world.store.saveCities([_paris, _lagos]);
       await tester.pumpClimora(world);

@@ -10,10 +10,13 @@ import 'package:climora/theme/climora_colors.dart';
 
 /// Shown instead of the weather when there is nothing to show.
 class ProblemView extends ConsumerWidget {
-  const ProblemView({this.failure, super.key});
+  const ProblemView({this.failure, this.isRetrying = false, super.key});
 
   /// Null when the device's location is what is missing.
   final WeatherFailure? failure;
+
+  /// Whether to show a spinner instead, while the retries carry on.
+  final bool isRetrying;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,8 +69,23 @@ class ProblemView extends ConsumerWidget {
 
     // Only a lost connection. Requests that get through count towards the API
     // quota, so any other failure waits for the user.
-    return failure == WeatherFailure.offline ? _QuietRetry(child: view) : view;
+    final content = isRetrying ? const Spinner() : view;
+    return failure == WeatherFailure.offline
+        ? _QuietRetry(child: content)
+        : content;
   }
+}
+
+/// Shown while the weather loads.
+class Spinner extends StatelessWidget {
+  const Spinner({super.key});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: CircularProgressIndicator.adaptive(
+      valueColor: AlwaysStoppedAnimation(context.colors.accent),
+    ),
+  );
 }
 
 /// Keeps trying to load the weather while [child] is on screen.

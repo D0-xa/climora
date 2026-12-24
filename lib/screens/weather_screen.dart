@@ -120,20 +120,17 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 
     final state = ref.watch(forecastProvider);
     final forecast = state.forecast;
-    final spinner = Center(
-      child: CircularProgressIndicator.adaptive(
-        valueColor: AlwaysStoppedAnimation(context.colors.accent),
-      ),
-    );
-
     if (forecast == null) {
       return Scaffold(
         backgroundColor: context.colors.loadingBackground,
         body: SafeArea(
           child:
               state.failure != null || state.needsLocation
-                  ? ProblemView(failure: state.failure)
-                  : spinner,
+                  ? ProblemView(
+                    failure: state.failure,
+                    isRetrying: state.isLoading,
+                  )
+                  : const Spinner(),
         ),
       );
     }
@@ -155,7 +152,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
               ),
             ),
           ),
-          if (state.isLoading) spinner,
+          if (state.isLoading) const Spinner(),
         ],
       ),
     );
