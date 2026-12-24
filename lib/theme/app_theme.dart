@@ -1,4 +1,3 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'climora_colors.dart';
@@ -18,6 +17,12 @@ final darkTheme = _theme(
   snackBarAction: const Color(0xff407bab),
 );
 
+/// Bundled, so that text looks the same on every phone and needs no download.
+///
+/// Only the regular and bold weights are, so Material's medium text, such as
+/// buttons, is drawn as regular. Adding a medium file would make it heavier.
+const _font = 'Roboto';
+
 ThemeData _theme(
   ThemeData base, {
   required Color primary,
@@ -25,7 +30,7 @@ ThemeData _theme(
   required Color snackBarAction,
   Color? snackBarText,
 }) {
-  final text = GoogleFonts.robotoTextTheme(base.textTheme);
+  final text = base.textTheme.apply(fontFamily: _font);
 
   return base.copyWith(
     extensions: [colors],

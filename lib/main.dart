@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce/hive.dart';
@@ -16,6 +17,10 @@ Future<void> main() async {
   if (!kIsWeb) Hive.init((await getApplicationDocumentsDirectory()).path);
   final box = await Hive.openBox<dynamic>(SettingsStore.boxName);
   await dotenv.load();
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString('assets/fonts/OFL.txt');
+    yield LicenseEntryWithLineBreaks(const ['Roboto'], text);
+  });
 
   runApp(
     ProviderScope(
