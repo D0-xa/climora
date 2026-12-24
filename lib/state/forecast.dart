@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -66,14 +68,31 @@ class ForecastNotifier extends Notifier<ForecastState> {
   Future<void> refresh({bool retrying = false}) =>
       _load(state.city, showSpinner: retrying);
 
+  /// How long a quiet retry may take before it shows a spinner. Without a
+  /// connection it fails sooner, so the offline message stays still.
+  static const quietTime = Duration(milliseconds: 300);
+
   /// Tries again after a lost connection, without changing the screen unless
-  /// the outcome does.
+  /// the connection seems to be back.
   ///
   /// Reuses the last position, because asking for it again could bring up the
   /// location dialog on every attempt.
   Future<void> retryQuietly() async {
     if (state.isLoading || state.failure != WeatherFailure.offline) return;
-    await _load(state.city, quietly: true);
+    final attempt = _load(state.city, quietly: true);
+    final request = _latest;
+    final spinner = Timer(quietTime, () {
+      if (!ref.mounted || request != _latest) return;
+      // Still offline as far as we know, which keeps the retries going.
+      state = ForecastState(
+        forecast: state.forecast,
+        city: state.city,
+        isLoading: true,
+        failure: state.failure,
+      );
+    });
+    await attempt;
+    spinner.cancel();
   }
 
   Future<void> _load(

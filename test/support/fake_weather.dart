@@ -140,6 +140,9 @@ class FakeOpenWeather {
   /// When set, requests fail as if there were no connection.
   bool offline = false;
 
+  /// How long each answer takes.
+  Duration delay = Duration.zero;
+
   Iterable<String> get paths => requests.map((uri) => uri.path);
 
   late final api = OpenWeatherApi(
@@ -151,6 +154,7 @@ class FakeOpenWeather {
     final uri = request.url;
     requests.add(uri);
     if (offline) throw http.ClientException('No route to host', uri);
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
 
     final handler = switch (uri.path) {
       '/data/3.0/onecall' => oneCall,
