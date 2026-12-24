@@ -297,6 +297,11 @@ class _Fill extends StatelessWidget {
 class PressureCard extends ConsumerWidget {
   const PressureCard(this.conditions, {super.key});
 
+  /// The ends of the gauge, in hPa. Most weather falls between them. Beyond
+  /// them, as in a strong storm, the gauge stays at its end.
+  static const _low = 950;
+  static const _high = 1050;
+
   final Conditions conditions;
 
   @override
@@ -308,7 +313,7 @@ class PressureCard extends ConsumerWidget {
       value: format.pressure(conditions.pressure),
       caption: format.pressureUnit,
       gauge: Reveal(
-        values: [(conditions.pressure / 1800).clamp(0, 1)],
+        values: [((conditions.pressure - _low) / (_high - _low)).clamp(0, 1)],
         builder:
             (context, values) => CustomPaint(
               size: const Size.square(_gaugeSize),
@@ -395,7 +400,9 @@ class SunCard extends StatelessWidget {
                   now: now,
                   sunrise: rise,
                   dayLength: length,
-                  dayColor: colors.sunlight,
+                  noonColor: colors.noon,
+                  horizonColor: colors.horizon,
+                  duskColor: colors.dusk,
                   nightColor: colors.night,
                   lineColor: colors.outline,
                   moonColor: colors.moon,

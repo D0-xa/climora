@@ -52,14 +52,18 @@ class SunPath {
     return bodyRadius + share * (size.width - 2 * bodyRadius);
   }
 
-  Offset at(double time) {
+  /// From 1 when the sun is highest, through 0 on the horizon, to -1.
+  double heightAt(double time) {
     final sinceSunrise = (time - sunrise) % 1;
-    final height =
-        sinceSunrise <= dayLength
-            ? _dayReach * math.sin(math.pi * sinceSunrise / dayLength)
-            : -_nightReach *
-                math.sin(math.pi * (sinceSunrise - dayLength) / _nightLength);
-    return Offset(x(time), horizon - height);
+    return sinceSunrise <= dayLength
+        ? math.sin(math.pi * sinceSunrise / dayLength)
+        : -math.sin(math.pi * (sinceSunrise - dayLength) / _nightLength);
+  }
+
+  Offset at(double time) {
+    final height = heightAt(time);
+    final reach = height > 0 ? _dayReach : _nightReach;
+    return Offset(x(time), horizon - height * reach);
   }
 
   /// How far the sun has given way to the moon, from 0 to 1.
@@ -86,7 +90,9 @@ class SunPathPainter extends CustomPainter {
     required this.sunrise,
     required this.dayLength,
     required this.now,
-    required this.dayColor,
+    required this.noonColor,
+    required this.horizonColor,
+    required this.duskColor,
     required this.nightColor,
     required this.lineColor,
     required this.moonColor,
@@ -96,13 +102,31 @@ class SunPathPainter extends CustomPainter {
   final double sunrise;
   final double dayLength;
   final double now;
-  final Color dayColor;
+  final Color noonColor;
+  final Color horizonColor;
+  final Color duskColor;
   final Color nightColor;
   final Color lineColor;
   final Color moonColor;
 
-  /// What the card is painted in. Keeps the moon clear of the line behind it.
+  /// What the card is painted in. Keeps the sun and moon clear of the fill and
+  /// the line behind them.
   final Color background;
+
+  /// Follows the height of the sun, so day and night meet in one colour.
+  Color _colorAt(double height) {
+    if (height > 0) {
+      // The sun stays high for hours, so without this the colour would level
+      // off long before noon.
+      final strength = math.pow(height, 1.6).toDouble();
+      return Color.lerp(horizonColor, noonColor, strength)!;
+    }
+    // Straight from the horizon to the night would pass through grey.
+    const half = 0.45;
+    return height > -half
+        ? Color.lerp(horizonColor, duskColor, -height / half)!
+        : Color.lerp(duskColor, nightColor, (-height - half) / (1 - half))!;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -124,16 +148,23 @@ class SunPathPainter extends CustomPainter {
           ..close();
 
     final body = sun.at(now);
+    const shades = 48;
     canvas
       ..save()
       ..clipPath(area)
       ..drawRect(
-        Rect.fromLTRB(left, 0, body.dx, horizon),
-        Paint()..color = dayColor,
-      )
-      ..drawRect(
-        Rect.fromLTRB(left, horizon, body.dx, size.height),
-        Paint()..color = nightColor,
+        Rect.fromLTRB(left, 0, body.dx, size.height),
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              for (var i = 0; i <= shades; i++)
+                _colorAt(sun.heightAt(i / shades)),
+            ],
+            stops: [
+              for (var i = 0; i <= shades; i++)
+                (sun.x(i / shades) - left) / (right - left),
+            ],
+          ).createShader(Rect.fromLTRB(left, 0, right, size.height)),
       )
       ..restore();
 
@@ -145,6 +176,11 @@ class SunPathPainter extends CustomPainter {
       ..drawPath(path, line)
       ..drawLine(Offset(left, horizon), Offset(right, horizon), line);
 
+    canvas.drawCircle(
+      body,
+      sun.bodyRadius * 1.2,
+      Paint()..color = background,
+    );
     final moon = sun.moonAt(now);
     if (moon < 1) _paintSun(canvas, body, sun.bodyRadius, 1 - moon);
     if (moon > 0) _paintMoon(canvas, body, sun.bodyRadius, moon);
@@ -202,16 +238,10 @@ class SunPathPainter extends CustomPainter {
         ),
       ),
     );
-    canvas
-      ..drawCircle(
-        center,
-        radius * 1.2,
-        Paint()..color = background.withValues(alpha: opacity),
-      )
-      ..drawPath(
-        crescent,
-        Paint()..color = moonColor.withValues(alpha: opacity),
-      );
+    canvas.drawPath(
+      crescent,
+      Paint()..color = moonColor.withValues(alpha: opacity),
+    );
   }
 
   @override
@@ -219,7 +249,9 @@ class SunPathPainter extends CustomPainter {
       sunrise != old.sunrise ||
       dayLength != old.dayLength ||
       now != old.now ||
-      dayColor != old.dayColor ||
+      noonColor != old.noonColor ||
+      horizonColor != old.horizonColor ||
+      duskColor != old.duskColor ||
       nightColor != old.nightColor ||
       lineColor != old.lineColor ||
       moonColor != old.moonColor ||

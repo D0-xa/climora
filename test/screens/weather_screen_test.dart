@@ -170,14 +170,27 @@ void main() {
             .whereType<DialPainter>()
             .single
             .level;
-    expect(level(), closeTo(1013 / 1800, 0.001));
+    expect(level(), closeTo(0.63, 0.001));
 
     world
       ..now = testNow.add(const Duration(minutes: 30))
-      ..weather.oneCall = (_) => oneCallJson(current: {'pressure': 950});
+      ..weather.oneCall = (_) => oneCallJson(current: {'pressure': 970});
     await container.read(forecastProvider.notifier).refresh();
     await tester.pumpAndSettle();
-    expect(level(), closeTo(950 / 1800, 0.001));
+    expect(level(), closeTo(0.2, 0.001));
+
+    // Records are about 870 and 1085.
+    for (final (minutes, pressure, end) in [(60, 870, 0), (90, 1085, 1)]) {
+      world
+        ..now = testNow.add(Duration(minutes: minutes))
+        ..weather.oneCall =
+            (_) => oneCallJson(current: {'pressure': pressure});
+      await container.read(forecastProvider.notifier).refresh();
+      await tester.pumpAndSettle();
+      expect(level(), end);
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.text('1,085', findRichText: true), findsOneWidget);
   });
 
   group('search', () {

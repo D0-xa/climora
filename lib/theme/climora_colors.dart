@@ -18,7 +18,9 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     required this.chip,
     required this.chipBorder,
     required this.chipText,
-    required this.sunlight,
+    required this.noon,
+    required this.horizon,
+    required this.dusk,
     required this.night,
     required this.moon,
     required this.outline,
@@ -43,8 +45,10 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     chip: const Color(0xffe0edff),
     chipBorder: Colors.blueGrey.shade100,
     chipText: const Color(0xff012a4b),
-    sunlight: const Color(0xffb4d3ff),
-    night: const Color(0xff010842),
+    noon: const Color(0xffff8a1f),
+    horizon: const Color(0xffffe0bd),
+    dusk: const Color(0xffc79ac6),
+    night: const Color(0xff2b2e74),
     moon: const Color(0xff5a6aa8),
     outline: Colors.grey,
     dialog: const Color(0xffe6e8ee),
@@ -68,8 +72,10 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     chip: const Color(0xff3b4858),
     chipBorder: Colors.grey.shade700,
     chipText: const Color(0xffb9c9d9),
-    sunlight: const Color(0xffb4d3ff),
-    night: const Color(0xff00639c),
+    noon: const Color(0xffff8a1f),
+    horizon: const Color(0xffffdcb8),
+    dusk: const Color(0xffb489c2),
+    night: const Color(0xff3a4796),
     moon: const Color(0xfff6ecc4),
     outline: Colors.grey.shade600,
     dialog: const Color(0xff494d50),
@@ -94,7 +100,12 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
   final Color chip;
   final Color chipBorder;
   final Color chipText;
-  final Color sunlight;
+
+  /// The sun card runs from [night] at midnight through [dusk] to [horizon],
+  /// where the sun crosses it, and on to [noon].
+  final Color noon;
+  final Color horizon;
+  final Color dusk;
   final Color night;
   final Color moon;
   final Color outline;
