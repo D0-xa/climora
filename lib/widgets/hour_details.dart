@@ -123,8 +123,8 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
               // Shared by all three, so switching keeps the scroll position.
               key: const ValueKey('details'),
               count: _hours.length,
-              itemWidth: 36,
-              gap: 28,
+              itemWidth: 42,
+              gap: 14,
               firstVisible: widget.isToday ? 0 : morningOf(_hours),
               itemBuilder:
                   (context, i) => Column(

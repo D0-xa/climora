@@ -116,7 +116,7 @@ void main() {
     // Between centres, because the arrows are turned.
     final spacing =
         tester.getCenter(arrows.at(1)).dx - tester.getCenter(arrows.at(0)).dx;
-    expect(spacing - tester.getSize(arrows.first).width, greaterThan(16));
+    expect(spacing - tester.getSize(arrows.first).width, greaterThan(8));
   });
 
   testWidgets('wide screens put the details beside the forecast', (

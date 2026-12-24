@@ -45,11 +45,11 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
           title: Text('${days.length}-day forecast'),
           bottom: TabBar(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 5),
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             indicatorColor: context.colors.summary,
-            indicatorPadding: const EdgeInsets.symmetric(horizontal: 12),
+            indicatorPadding: const EdgeInsets.symmetric(horizontal: 11),
             dividerHeight: 0.8,
             dividerColor: context.colors.outline,
             splashFactory: NoSplash.splashFactory,
@@ -85,7 +85,7 @@ class _DayTab extends ConsumerWidget {
   });
 
   /// Keeps the card clear of the line that marks the selected day.
-  static const gapBelow = 8.0;
+  static const gapBelow = 4.0;
 
   final DayWeather day;
   final DateTime now;
@@ -103,7 +103,7 @@ class _DayTab extends ConsumerWidget {
       duration: Durations.long2,
       curve: Curves.easeIn,
       margin: const EdgeInsets.only(bottom: gapBelow),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: selected ? colors.selectedTab : colors.tab,
         borderRadius: BorderRadius.circular(12),
