@@ -45,11 +45,11 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
           title: Text('${days.length}-day forecast'),
           bottom: TabBar(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 6),
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             indicatorColor: context.colors.summary,
-            indicatorPadding: const EdgeInsets.symmetric(horizontal: 10),
+            indicatorPadding: const EdgeInsets.symmetric(horizontal: 12),
             dividerHeight: 0.8,
             dividerColor: context.colors.outline,
             splashFactory: NoSplash.splashFactory,
@@ -58,8 +58,8 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
             tabs: [
               for (final (i, day) in days.indexed)
                 Tab(
-                  // Room for two lines of text around the icon.
-                  height: 64 + 44 * context.textScale,
+                  // Room for two lines of text around the icon, and the gap.
+                  height: 64 + 44 * context.textScale + _DayTab.gapBelow,
                   child: _DayTab(day: day, now: now, selected: i == _index),
                 ),
             ],
@@ -84,6 +84,9 @@ class _DayTab extends ConsumerWidget {
     required this.selected,
   });
 
+  /// Keeps the card clear of the line that marks the selected day.
+  static const gapBelow = 8.0;
+
   final DayWeather day;
   final DateTime now;
   final bool selected;
@@ -99,7 +102,8 @@ class _DayTab extends ConsumerWidget {
     return AnimatedContainer(
       duration: Durations.long2,
       curve: Curves.easeIn,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: const EdgeInsets.only(bottom: gapBelow),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: selected ? colors.selectedTab : colors.tab,
         borderRadius: BorderRadius.circular(12),

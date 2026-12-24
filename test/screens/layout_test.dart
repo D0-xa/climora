@@ -1,5 +1,5 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/hour_details.dart';
@@ -100,6 +100,23 @@ void main() {
     tester.resize(const Size(360, 740), textScale: 2);
     await tester.pumpAndSettle();
     expect(sideBySide(), isFalse);
+  });
+
+  testWidgets('small text does not squeeze the hours together', (tester) async {
+    await tester.pumpClimora(world, textScale: 0.8);
+    final wind = find.widgetWithText(OutlinedButton, 'Wind');
+    await tester.ensureVisible(wind);
+    await tester.tap(wind);
+    await tester.pumpAndSettle();
+    await tester.loadImages();
+    final arrows = find.descendant(
+      of: find.byType(HourDetails),
+      matching: find.byType(Image),
+    );
+    // Between centres, because the arrows are turned.
+    final spacing =
+        tester.getCenter(arrows.at(1)).dx - tester.getCenter(arrows.at(0)).dx;
+    expect(spacing - tester.getSize(arrows.first).width, greaterThan(16));
   });
 
   testWidgets('wide screens put the details beside the forecast', (

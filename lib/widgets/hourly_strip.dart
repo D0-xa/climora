@@ -7,6 +7,7 @@ class HourlyStrip extends StatefulWidget {
   const HourlyStrip({
     required this.count,
     required this.itemWidth,
+    required this.gap,
     required this.itemBuilder,
     this.firstVisible = 0,
     this.padding = 0,
@@ -15,8 +16,12 @@ class HourlyStrip extends StatefulWidget {
 
   final int count;
 
-  /// At normal text size. Grows with the text.
+  /// Room for an hour's text at normal size. Grows and shrinks with the text.
   final double itemWidth;
+
+  /// Space between hours. Stays the same at every text size, because icons and
+  /// bars do too, and would otherwise nearly touch when the text is small.
+  final double gap;
   final Widget Function(BuildContext context, int index) itemBuilder;
 
   /// Which hour to start at.
@@ -32,7 +37,7 @@ class HourlyStrip extends StatefulWidget {
 class _HourlyStripState extends State<HourlyStrip> {
   ScrollController? _controller;
 
-  double get _itemWidth => widget.itemWidth * context.textScale;
+  double get _itemWidth => widget.itemWidth * context.textScale + widget.gap;
 
   @override
   void didChangeDependencies() {

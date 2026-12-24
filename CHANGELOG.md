@@ -22,6 +22,8 @@ All notable changes to Climora are listed here. The format follows
   requests instead of up to 13 with 8 saved cities.
 - Search waits until typing stops, and shows up to 5 places.
 - Redrew the sunrise and sunset card.
+- More space between hours, before the daily temperatures and between the day
+  tabs, which are also narrower.
 - Saved cities and the chosen unit are stored in a new format, so they reset
   once with this update.
 - State is now managed with Riverpod.
@@ -47,6 +49,7 @@ All notable changes to Climora are listed here. The format follows
 - Hourly precipitation stayed in millimetres when using Fahrenheit.
 - Switching between light and dark while the app was open left a mix of both.
 - Gauges dropped to zero after a refresh while they were on screen.
+- Hourly wind arrows were cut off at the top.
 - Future days showed the sun's position for today.
 - The 8-day tabs showed the high temperature twice instead of high and low.
 - The location permission dialog used the app's old name, "Climax".

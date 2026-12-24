@@ -42,7 +42,8 @@ class HourForecast extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: HourlyStrip(
           count: hours.length,
-          itemWidth: 60,
+          itemWidth: 48,
+          gap: 24,
           padding: 10,
           firstVisible: isToday ? 0 : morningOf(hours),
           itemBuilder: (context, i) {
