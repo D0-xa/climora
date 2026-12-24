@@ -1,0 +1,156 @@
+import 'package:flutter/foundation.dart';
+
+import 'city.dart';
+import 'place_clock.dart';
+
+// These models hold raw values in one set of units: °C, m/s, hPa and mm.
+// Widgets format them with `WeatherFormat`, so changing units never refetches.
+//
+// Every DateTime here is the wall-clock time at the forecast's location. See
+// [PlaceClock].
+
+/// What the sky is doing.
+@immutable
+class SkyCondition {
+  const SkyCondition({
+    required this.id,
+    required this.description,
+    required this.icon,
+  });
+
+  /// OpenWeather condition code, such as 500 for light rain.
+  final int id;
+  final String description;
+
+  /// OpenWeather icon code, such as `10d`.
+  final String icon;
+}
+
+/// The readings shown on the condition cards, for now or for a whole day.
+@immutable
+class Conditions {
+  const Conditions({
+    required this.windSpeed,
+    required this.windDegrees,
+    required this.humidity,
+    required this.dewPoint,
+    required this.uvi,
+    required this.pressure,
+    this.sunrise,
+    this.sunset,
+  });
+
+  final double windSpeed;
+
+  /// Where the wind comes from, clockwise from north.
+  final double windDegrees;
+  final double humidity;
+  final double dewPoint;
+  final double uvi;
+  final double pressure;
+
+  /// Null in polar regions while the sun stays up or down all day.
+  final DateTime? sunrise;
+  final DateTime? sunset;
+}
+
+@immutable
+class CurrentWeather {
+  const CurrentWeather({
+    required this.temp,
+    required this.feelsLike,
+    required this.sky,
+    required this.conditions,
+  });
+
+  final double temp;
+  final double feelsLike;
+  final SkyCondition sky;
+  final Conditions conditions;
+}
+
+@immutable
+class HourWeather {
+  const HourWeather({
+    required this.time,
+    required this.temp,
+    required this.pop,
+    required this.sky,
+    required this.windSpeed,
+    required this.windDegrees,
+    required this.humidity,
+    required this.precipitation,
+  });
+
+  final DateTime time;
+  final double temp;
+
+  /// Probability of precipitation, from 0 to 1.
+  final double pop;
+  final SkyCondition sky;
+  final double windSpeed;
+  final double windDegrees;
+  final double humidity;
+
+  /// Rain and snow together, in mm.
+  final double precipitation;
+}
+
+@immutable
+class DayWeather {
+  const DayWeather({
+    required this.date,
+    required this.max,
+    required this.min,
+    required this.pop,
+    required this.summary,
+    required this.sky,
+    required this.conditions,
+    required this.precipitation,
+    this.hours = const [],
+  });
+
+  final DateTime date;
+  final double max;
+  final double min;
+  final double pop;
+  final String summary;
+  final SkyCondition sky;
+  final Conditions conditions;
+
+  /// Rain and snow together, in mm.
+  final double precipitation;
+
+  /// Empty for the later days, which have no hourly forecast.
+  final List<HourWeather> hours;
+}
+
+@immutable
+class Forecast {
+  const Forecast({
+    required this.city,
+    required this.current,
+    required this.days,
+    required this.clock,
+    required this.fetchedAt,
+  });
+
+  final City city;
+  final CurrentWeather current;
+
+  /// Starts with today, whose hours are the next 24 rather than the calendar
+  /// day.
+  final List<DayWeather> days;
+  final PlaceClock clock;
+  final DateTime fetchedAt;
+}
+
+/// The short summary shown for a city in the search list.
+@immutable
+class CityWeather {
+  const CityWeather({required this.city, required this.temp, required this.sky});
+
+  final City city;
+  final double temp;
+  final SkyCondition sky;
+}
