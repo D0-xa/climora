@@ -8,7 +8,7 @@ Climora is a Flutter weather app for Android and iOS, backed by the OpenWeather 
 
 ```bash
 flutter pub get
-flutter run                                   # add --profile for profile mode (the VS Code launch config)
+flutter run                                   # debug, same as F5 in VS Code; add --profile for profile mode
 flutter analyze
 flutter test                                  # all tests
 flutter test test/services/utilities_test.dart   # one file
