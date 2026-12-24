@@ -114,6 +114,8 @@ class _DayRow extends ConsumerWidget {
                   SizedBox(width: 40 * scale, child: chance),
                   const SizedBox(width: 6),
                   icon,
+                  // Less on the narrowest phones, to keep the date on one line.
+                  SizedBox(width: room < 300 ? 6 : 16),
                   SizedBox(width: 80 * scale, child: temperatures),
                 ],
               ),

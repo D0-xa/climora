@@ -123,7 +123,8 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
               // Shared by all three, so switching keeps the scroll position.
               key: const ValueKey('details'),
               count: _hours.length,
-              itemWidth: 48,
+              itemWidth: 36,
+              gap: 28,
               firstVisible: widget.isToday ? 0 : morningOf(_hours),
               itemBuilder:
                   (context, i) => Column(
@@ -217,11 +218,16 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
     WeatherFormat format,
     HourWeather hour,
   ) => [
-    Transform.rotate(
-      angle: hour.windDegrees * math.pi / 180,
-      child: Image.asset(
-        windImage(hour.windSpeed, dark: context.isDark),
-        scale: 3.2,
+    // The strip clips its edges, and a turned arrow reaches past its own.
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Transform.rotate(
+        angle: hour.windDegrees * math.pi / 180,
+        child: Image.asset(
+          windImage(hour.windSpeed, dark: context.isDark),
+          width: 38,
+          height: 38,
+        ),
       ),
     ),
     _label(context, format.windSpeed(hour.windSpeed), strong: true),
