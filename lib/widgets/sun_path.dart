@@ -115,8 +115,7 @@ class SunPathPainter extends CustomPainter {
   final Color lineColor;
   final Color moonColor;
 
-  /// What the card is painted in. Keeps the sun and moon clear of the fill and
-  /// the line behind them.
+  /// What the card is painted in. Keeps the sun clear of the fill behind it.
   final Color background;
 
   /// Follows the height of the sun, so day and night meet in one colour.
@@ -186,17 +185,12 @@ class SunPathPainter extends CustomPainter {
       ..drawPath(path, line)
       ..drawLine(Offset(left, horizon), Offset(right, horizon), line);
 
-    canvas.drawCircle(
-      body,
-      sun.bodyRadius * 1.2,
-      Paint()..color = background,
-    );
     final moon = sun.moonAt(now);
     if (moon < 1) _paintSun(canvas, body, sun.bodyRadius, 1 - moon);
     if (moon > 0) _paintMoon(canvas, body, sun.bodyRadius, moon);
   }
 
-  static void _paintSun(
+  void _paintSun(
     Canvas canvas,
     Offset center,
     double radius,
@@ -205,6 +199,12 @@ class SunPathPainter extends CustomPainter {
     const core = Color(0xffffc21a);
     const edge = Color(0xfff98a0c);
     final disc = Rect.fromCircle(center: center, radius: radius * 0.62);
+    // The noon colour is close to the sun's own.
+    canvas.drawCircle(
+      center,
+      radius * 1.2,
+      Paint()..color = background.withValues(alpha: opacity),
+    );
     final rays =
         Paint()
           ..color = edge.withValues(alpha: opacity)
