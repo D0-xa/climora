@@ -1,0 +1,285 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+
+import 'package:climora/data/device_location.dart';
+import 'package:climora/main.dart';
+import 'package:climora/models/city.dart';
+import 'package:climora/state/forecast.dart';
+import 'package:climora/state/services.dart';
+import 'package:climora/widgets/condition_cards.dart';
+import 'package:climora/widgets/custom_shapes.dart';
+
+import '../support/fake_weather.dart';
+import '../support/fakes.dart';
+import '../support/pump_app.dart';
+
+const _paris = City(name: 'Paris', lat: 48.85, lon: 2.35, country: 'FR');
+const _lagos = City(name: 'Lagos', lat: 6.4, lon: 3.4, country: 'NG');
+
+void main() {
+  late FakeWorld world;
+
+  setUp(() async => world = await FakeWorld.create());
+  tearDown(() => world.close());
+
+  Future<void> openSearch(WidgetTester tester) async {
+    await tester.tap(find.byType(SearchBar));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> chooseUnits(WidgetTester tester, String name) async {
+    await tester.tap(find.byType(CircleAvatar).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Temperature units'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(name).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shows the weather for the device location', (tester) async {
+    await tester.pumpClimora(world);
+    expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
+    expect(find.text('Now • England, GB'), findsOneWidget);
+    expect(find.text('High: 20° • Low: 5°'), findsOneWidget);
+    expect(world.weather.requests, hasLength(3));
+  });
+
+  group('when nothing can be loaded', () {
+    testWidgets('says why, and trying again works', (tester) async {
+      world.weather.offline = true;
+      await tester.pumpClimora(world);
+      expect(find.text("Can't reach the Internet"), findsOneWidget);
+
+      world.weather.offline = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
+    });
+
+    testWidgets('a rejected key is not blamed on the connection', (
+      tester,
+    ) async {
+      world.weather.oneCall = (_) => http.Response('{}', 401);
+      await tester.pumpClimora(world);
+      expect(find.textContaining("app's key"), findsOneWidget);
+      expect(find.textContaining('Internet'), findsNothing);
+    });
+
+    testWidgets('retries by itself when the connection returns', (
+      tester,
+    ) async {
+      final online = StreamController<bool>.broadcast();
+      addTearDown(online.close);
+      world.weather.offline = true;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            for (final override in world.overrides.take(4)) override,
+            onlineProvider.overrideWith((ref) => online.stream),
+          ],
+          retry: (_, _) => null,
+          child: const MyApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Being online without ever losing the connection means the weather
+      // service is what failed, so it must not loop.
+      final requests = world.weather.requests.length;
+      online.add(true);
+      await tester.pumpAndSettle();
+      expect(world.weather.requests, hasLength(requests));
+
+      online.add(false);
+      await tester.pumpAndSettle();
+      world.weather.offline = false;
+      online.add(true);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
+    });
+
+    testWidgets('a refused permission leads to the app settings', (
+      tester,
+    ) async {
+      world.location.fail(LocationProblem.permissionDenied);
+      await tester.pumpClimora(world);
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+      expect(world.location.appSettingsOpened, 1);
+      expect(find.textContaining('Unable to show weather'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a failed refresh keeps the weather and says so', (tester) async {
+    await tester.pumpClimora(world);
+    world
+      ..now = testNow.add(const Duration(minutes: 30))
+      ..weather.offline = true;
+    await tester.fling(find.text('Hourly forecast'), const Offset(0, 500), 900);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text("Can't reach the Internet"), findsOneWidget);
+    expect(find.text('High: 20° • Low: 5°'), findsOneWidget);
+  });
+
+  testWidgets('changing units updates everything without a request', (
+    tester,
+  ) async {
+    world.weather.oneCall =
+        (_) => oneCallJson(
+          hour: {
+            'rain': {'1h': 2.54},
+          },
+        );
+    await tester.pumpClimora(world);
+    expect(find.text('2.5'), findsWidgets);
+    world.weather.requests.clear();
+
+    await chooseUnits(tester, 'Fahrenheit');
+    expect(find.text('High: 68° • Low: 41°'), findsOneWidget);
+    expect(find.text('0.10'), findsWidgets);
+    expect(find.text('2.5'), findsNothing);
+    expect(world.weather.requests, isEmpty);
+  });
+
+  testWidgets('gauges move to the new value when the weather changes', (
+    tester,
+  ) async {
+    // Tall enough to keep the card in view the whole time.
+    final container = await tester.pumpClimora(
+      world,
+      size: const Size(411, 2400),
+    );
+    double level() =>
+        tester
+            .widgetList<CustomPaint>(
+              find.descendant(
+                of: find.byType(PressureCard),
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .map((paint) => paint.painter)
+            .whereType<DialPainter>()
+            .single
+            .level;
+    expect(level(), closeTo(1013 / 1800, 0.001));
+
+    world
+      ..now = testNow.add(const Duration(minutes: 30))
+      ..weather.oneCall = (_) => oneCallJson(current: {'pressure': 950});
+    await container.read(forecastProvider.notifier).refresh();
+    await tester.pumpAndSettle();
+    expect(level(), closeTo(950 / 1800, 0.001));
+  });
+
+  group('search', () {
+    testWidgets('saved cities load only once the list is open', (tester) async {
+      await world.store.saveCities([_paris, _lagos]);
+      await tester.pumpClimora(world);
+      expect(world.weather.paths, isNot(contains('/data/2.5/weather')));
+
+      await openSearch(tester);
+      expect(find.text('Paris'), findsOneWidget);
+      expect(find.text('18° • Light rain'), findsNWidgets(3));
+    });
+
+    testWidgets('one city failing leaves the rest usable', (tester) async {
+      await world.store.saveCities([_paris, _lagos]);
+      world.weather.current =
+          (uri) =>
+              uri.queryParameters['lat'] == '6.4'
+                  ? http.Response('{}', 500)
+                  : currentJson();
+      await tester.pumpClimora(world);
+      await openSearch(tester);
+      expect(find.text('Weather unavailable'), findsOneWidget);
+      expect(find.text('18° • Light rain'), findsNWidgets(2));
+    });
+
+    testWidgets('undo brings a removed city back into the open list', (
+      tester,
+    ) async {
+      await world.store.saveCities([_paris, _lagos]);
+      await tester.pumpClimora(world);
+      await openSearch(tester);
+      await tester.tap(find.text('Manage'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove Paris'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paris'), findsNothing);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paris'), findsOneWidget);
+      expect(world.store.cities, [_paris, _lagos]);
+    });
+
+    testWidgets('picking a result shows it and offers to save it', (
+      tester,
+    ) async {
+      world.weather.direct =
+          (_) => [
+            placeJson('Lagos', lat: 6.4, lon: 3.4, country: 'NG'),
+            placeJson('Lagos', lat: 37.1, lon: -8.6, country: 'PT'),
+          ];
+      await tester.pumpClimora(world);
+      await openSearch(tester);
+      await tester.enterText(find.byType(TextField).last, 'Lagos');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('PT'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(SearchBar, 'Lagos'), findsOneWidget);
+      expect(find.text('Now • PT'), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(world.store.cities.single.country, 'PT');
+    });
+
+    testWidgets('closing it without picking keeps the city name', (
+      tester,
+    ) async {
+      await tester.pumpClimora(world);
+      await openSearch(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
+    });
+  });
+
+  testWidgets('only today shows where the sun is', (tester) async {
+    await tester.pumpClimora(world);
+    await tester.ensureVisible(find.text('Friday 25 Dec'));
+    await tester.tap(find.text('Friday 25 Dec'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<SunCard>(find.byType(SunCard)).now, isNull);
+
+    await tester.tap(find.text('Today'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<SunCard>(find.byType(SunCard)).now, isNotNull);
+  });
+
+  testWidgets('a day without hourly data still opens', (tester) async {
+    await tester.pumpClimora(world);
+    await tester.ensureVisible(find.text('Tuesday 29 Dec'));
+    await tester.tap(find.text('Tuesday 29 Dec'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tuesday 29 December'), findsOneWidget);
+    expect(find.text('Hourly forecast'), findsNothing);
+  });
+
+  testWidgets('polar places say the sun does not rise', (tester) async {
+    world.weather.oneCall =
+        (_) => oneCallJson(current: {'sunrise': 0, 'sunset': 0});
+    await tester.pumpClimora(world);
+    expect(find.textContaining("doesn't rise or set"), findsOneWidget);
+  });
+}

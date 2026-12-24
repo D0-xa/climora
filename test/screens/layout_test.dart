@@ -1,0 +1,111 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:climora/widgets/condition_cards.dart';
+import 'package:climora/widgets/hour_details.dart';
+
+import '../support/fake_weather.dart';
+import '../support/fakes.dart';
+import '../support/pump_app.dart';
+
+const _sizes = [
+  Size(320, 640),
+  Size(360, 740),
+  Size(411, 891),
+  Size(600, 960),
+  Size(840, 1100),
+  // A phone on its side.
+  Size(891, 411),
+  Size(1280, 800),
+];
+const _textScales = [0.8, 1.0, 1.3, 2.0];
+
+void main() {
+  setUpAll(loadRealFonts);
+
+  late FakeWorld world;
+
+  setUp(() async {
+    world = await FakeWorld.create();
+    // The longest text and widest numbers the cards are likely to get.
+    final sky_ = sky(522, '09d', 'heavy intensity shower rain');
+    final json = {'weather': sky_, 'wind_speed': 30, 'wind_deg': 50};
+    world.weather
+      ..reverse = ((_) => [
+        placeJson(
+          'Municipal Area Council',
+          state: 'Federal Capital Territory',
+          country: 'NG',
+        ),
+      ])
+      ..oneCall = (_) => oneCallJson(
+        current: {...json, 'temp': -18.4, 'uvi': 11},
+        hour: {
+          ...json,
+          'rain': {'1h': 12.5},
+        },
+        day: {
+          ...json,
+          'rain': 88.4,
+          'temp': {'max': -11, 'min': -28},
+          'summary': 'Expect a day of partly cloudy with rain',
+        },
+      );
+  });
+
+  tearDown(() => world.close());
+
+  /// Overflowing throws, so taking the exception is the check.
+  Future<void> expectFits(WidgetTester tester, String screen) async {
+    for (final size in _sizes) {
+      for (final scale in _textScales) {
+        tester.resize(size, textScale: scale);
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '$screen at $size with $scale text',
+        );
+      }
+    }
+  }
+
+  testWidgets('the main screen fits every size', (tester) async {
+    await tester.pumpClimora(world);
+    await tester.loadImages();
+    await expectFits(tester, 'main');
+  });
+
+  testWidgets('a day fits every size', (tester) async {
+    await tester.pumpClimora(world);
+    await tester.ensureVisible(find.text('Friday 25 Dec'));
+    await tester.tap(find.text('Friday 25 Dec'));
+    await tester.pumpAndSettle();
+    await tester.loadImages();
+    await expectFits(tester, 'day');
+  });
+
+  testWidgets('phones get two columns of cards, or one for large text', (
+    tester,
+  ) async {
+    await tester.pumpClimora(world);
+    bool sideBySide() =>
+        tester.getTopLeft(find.byType(WindCard)).dy ==
+        tester.getTopLeft(find.byType(HumidityCard)).dy;
+
+    expect(sideBySide(), isTrue);
+    tester.resize(const Size(320, 640));
+    await tester.pumpAndSettle();
+    expect(sideBySide(), isTrue);
+    tester.resize(const Size(360, 740), textScale: 2);
+    await tester.pumpAndSettle();
+    expect(sideBySide(), isFalse);
+  });
+
+  testWidgets('wide screens put the details beside the forecast', (
+    tester,
+  ) async {
+    await tester.pumpClimora(world, size: const Size(1280, 800));
+    expect(tester.getTopLeft(find.byType(HourDetails)).dx, greaterThan(640));
+  });
+}

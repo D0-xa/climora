@@ -1,118 +1,79 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:climora/services/utilities.dart'
-    show formatPerRain, darkMode, fontScale;
-import 'package:climora/services/models.dart' show HourlyForecast;
+import 'package:climora/format/weather_format.dart';
+import 'package:climora/models/forecast.dart';
+import 'package:climora/state/settings.dart';
+import 'package:climora/theme/climora_colors.dart';
+import 'package:climora/theme/weather_art.dart';
 
-class HourForecast extends StatefulWidget {
-  const HourForecast(this.forecasts, {this.notToday = false, super.key});
+import 'hourly_strip.dart';
+import 'layout.dart';
 
-  final List<HourlyForecast> forecasts;
-  final bool notToday;
-
-  @override
-  State<HourForecast> createState() => _HourForecastState();
+/// Later days start here, rather than in the middle of the night.
+int morningOf(List<HourWeather> hours) {
+  final index = hours.indexWhere((hour) => hour.time.hour >= 7);
+  return index < 0 ? 0 : index;
 }
 
-class _HourForecastState extends State<HourForecast> {
-  late final ScrollController _controller;
+/// Temperature, sky and chance of rain for each hour.
+class HourForecast extends ConsumerWidget {
+  const HourForecast({
+    required this.hours,
+    required this.now,
+    this.isToday = true,
+    super.key,
+  });
+
+  final List<HourWeather> hours;
+
+  /// The local time at the forecast's location.
+  final DateTime now;
+  final bool isToday;
 
   @override
-  void initState() {
-    super.initState();
-    _controller = ScrollController();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.notToday) {
-        _controller.jumpTo(450.5);
-      }
-    });
-  }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final format = ref.watch(formatProvider);
+    final colors = context.colors;
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12.0,
-        children: [
-          Text(
-            'Hourly forecast',
-            style: Theme.of(context).textTheme.bodySmall!.copyWith(
-              color:
-                  darkMode ? const Color(0xffcde5ff) : const Color(0xff001d33),
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color:
-                  darkMode ? const Color(0xff091a2a) : const Color(0xfffcfcfe),
-              borderRadius: BorderRadius.circular(12.0),
-            ),
-            height: 132 * fontScale.clamp(0.94, 1.2),
-            child: ListView.builder(
-              // prototypeItem: ,
-              itemCount: widget.forecasts.length,
-              scrollDirection: Axis.horizontal,
-              controller: _controller,
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: EdgeInsets.only(
-                    top: 12.0 / fontScale,
-                    bottom: 20.0,
-                    right: index == widget.forecasts.length - 1 ? 24.0 : 9.0,
-                    left: index == 0 ? 24.0 : 9.0,
+    return Section(
+      title: 'Hourly forecast',
+      child: WeatherCard(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: HourlyStrip(
+          count: hours.length,
+          itemWidth: 60,
+          padding: 10,
+          firstVisible: isToday ? 0 : morningOf(hours),
+          itemBuilder: (context, i) {
+            final hour = hours[i];
+            return Column(
+              children: [
+                Text(
+                  format.temperature(hour.temp),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 6),
+                Visibility(
+                  visible: hour.pop >= 0.1,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: Text(
+                    formatChance(hour.pop),
+                    style: TextStyle(color: colors.rain, fontSize: 12),
                   ),
-                  child: Column(
-                    spacing: fontScale > 1 ? 1.0 : 0.0,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        widget.forecasts[index].temp,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodySmall!.copyWith(height: 0.0),
-                      ),
-                      const SizedBox(height: 16.0),
-                      Text(
-                        formatPerRain(widget.forecasts[index].pop),
-                        style: TextStyle(
-                          color:
-                              widget.forecasts[index].pop >= 0.1
-                                  ? darkMode
-                                      ? const Color(0xff86c1fc)
-                                      : const Color(0xff226daa)
-                                  : Colors.transparent,
-                          fontSize: 12.0,
-                          height: -0.2,
-                        ),
-                      ),
-                      Image.asset(widget.forecasts[index].icon, scale: 2.2),
-                      SizedBox(height: 2.0),
-                      Text(
-                        widget.forecasts[index].time,
-                        style: DefaultTextStyle.of(context).style.copyWith(
-                          fontSize: 12.0,
-                          height: -0.1,
-                          color:
-                              darkMode
-                                  ? const Color(0xffb9c9d9)
-                                  : Colors.blueGrey.shade700,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+                ),
+                Image.asset(weatherIcon(hour.sky.icon), scale: 2.2),
+                const SizedBox(height: 4),
+                Text(
+                  formatHour(hour.time, now: now),
+                  style: TextStyle(color: colors.muted, fontSize: 12),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

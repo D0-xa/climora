@@ -1,288 +1,202 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:climora/widgets/hour_forecast.dart';
-import 'package:climora/widgets/wind_condition.dart';
-import 'package:climora/widgets/humidity_condition.dart';
-import 'package:climora/widgets/uv_condition.dart';
-import 'package:climora/widgets/sunrise_set_card.dart';
+import 'package:climora/format/weather_format.dart';
+import 'package:climora/models/forecast.dart';
+import 'package:climora/state/forecast.dart';
+import 'package:climora/state/services.dart';
+import 'package:climora/state/settings.dart';
+import 'package:climora/theme/climora_colors.dart';
+import 'package:climora/theme/weather_art.dart';
+import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/hour_details.dart';
-import 'package:climora/services/models.dart';
-import 'package:climora/services/utilities.dart'
-    show darkMode, deviceWidth, fontScale;
+import 'package:climora/widgets/hour_forecast.dart';
+import 'package:climora/widgets/layout.dart';
 
-class ForecastScreen extends StatefulWidget {
-  const ForecastScreen({
-    required this.weather,
-    required this.initialIndex,
-    super.key,
-  });
+/// One tab for each day of the forecast on the main screen.
+class ForecastScreen extends ConsumerStatefulWidget {
+  const ForecastScreen({required this.initialIndex, super.key});
 
   final int initialIndex;
-  final Weather weather;
 
   @override
-  State<ForecastScreen> createState() => _ForecastScreenState();
+  ConsumerState<ForecastScreen> createState() => _ForecastScreenState();
 }
 
-class _ForecastScreenState extends State<ForecastScreen> {
-  late int currentIndex;
-  late List<DailyForecast> _forecasts;
-
-  @override
-  void initState() {
-    super.initState();
-    currentIndex = widget.initialIndex;
-    _forecasts = widget.weather.dailyForecasts;
-  }
+class _ForecastScreenState extends ConsumerState<ForecastScreen> {
+  late int _index = widget.initialIndex;
 
   @override
   Widget build(BuildContext context) {
-    final int index = darkMode ? 1 : 0;
-    final ratio = deviceWidth < 380 && fontScale > 1.4 ? 2.15 : 2.2;
+    final forecast = ref.watch(forecastProvider.select((s) => s.forecast))!;
+    final now = forecast.clock.local(ref.watch(nowProvider)());
+    final days = forecast.days;
+    final background = skyColor(days[_index].sky.id, dark: context.isDark);
 
     return DefaultTabController(
-      length: _forecasts.length,
-      initialIndex: currentIndex,
+      length: days.length,
+      initialIndex: _index,
       animationDuration: Durations.long2,
       child: Scaffold(
-        backgroundColor: _forecasts[currentIndex].tempDetails.color[index],
+        backgroundColor: background,
         appBar: AppBar(
-          backgroundColor: _forecasts[currentIndex].tempDetails.color[index],
-          scrolledUnderElevation: 2.0,
-          title: Text('8-day forecast'),
+          backgroundColor: background,
+          scrolledUnderElevation: 2,
+          title: Text('${days.length}-day forecast'),
           bottom: TabBar(
-            padding: EdgeInsets.symmetric(horizontal: 10.0),
-            labelPadding: EdgeInsets.symmetric(horizontal: 4.0),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
             isScrollable: true,
-            labelColor: Colors.black,
-            unselectedLabelStyle: TextStyle(fontWeight: FontWeight.normal),
-            indicatorColor:
-                darkMode ? const Color(0xff9accff) : const Color(0xff2a5c7e),
-            indicatorPadding: EdgeInsets.symmetric(
-              horizontal: fontScale < 1.1 ? 8.0 : 12.0,
-            ),
             tabAlignment: TabAlignment.start,
-            physics: BouncingScrollPhysics(),
+            indicatorColor: context.colors.summary,
+            indicatorPadding: const EdgeInsets.symmetric(horizontal: 10),
             dividerHeight: 0.8,
-            dividerColor:
-                darkMode ? Colors.blueGrey.shade700 : Colors.grey.shade400,
+            dividerColor: context.colors.outline,
             splashFactory: NoSplash.splashFactory,
-            overlayColor: WidgetStatePropertyAll(Colors.transparent),
-            onTap: (value) {
-              setState(() {
-                currentIndex = value;
-              });
-            },
-            tabs: List.generate(
-              _forecasts.length,
-              (i) => Tab(
-                height: 120,
-                child: AnimatedContainer(
-                  duration: Durations.long2,
-                  curve: Curves.easeIn,
-                  padding: EdgeInsets.all(
-                    fontScale < 1.1 && deviceWidth > 450 ? 11.0 : 8.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color:
-                        currentIndex == i
-                            ? darkMode
-                                ? Color(0xff011d33)
-                                : Colors.white
-                            : darkMode
-                            ? Color(0x4d011d33)
-                            : Colors.white30,
-                    borderRadius: BorderRadius.circular(12.0),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _forecasts[i].day,
-                        style: darkMode ? TextStyle(color: Colors.white) : null,
-                      ),
-                      Image.asset(_forecasts[i].tempDetails.icon, scale: 2.5),
-                      RichText(
-                        textScaler: TextScaler.linear(
-                          fontScale.clamp(0.7, 1.3),
-                        ),
-                        text: TextSpan(
-                          text: _forecasts[i].tempDetails.max,
-                          style: TextStyle(
-                            fontSize: 12.0,
-                            color: darkMode ? Colors.white : Colors.black,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: '/${_forecasts[i].tempDetails.min}',
-                              style: TextStyle(
-                                color:
-                                    darkMode
-                                        ? const Color(0xffb9c9d9)
-                                        : Colors.blueGrey.shade700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            onTap: (index) => setState(() => _index = index),
+            tabs: [
+              for (final (i, day) in days.indexed)
+                Tab(
+                  // Room for two lines of text around the icon.
+                  height: 64 + 44 * context.textScale,
+                  child: _DayTab(day: day, now: now, selected: i == _index),
                 ),
-              ),
-            ),
+            ],
           ),
         ),
         body: TabBarView(
-          physics: NeverScrollableScrollPhysics(),
-          children: List.generate(
-            _forecasts.length,
-            (i) => SingleChildScrollView(
-              padding: EdgeInsets.only(top: 25.0, bottom: 16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 16.0,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (final (i, day) in days.indexed)
+              _DayPage(day: day, now: now, isToday: i == 0),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DayTab extends ConsumerWidget {
+  const _DayTab({
+    required this.day,
+    required this.now,
+    required this.selected,
+  });
+
+  final DayWeather day;
+  final DateTime now;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final format = ref.watch(formatProvider);
+    final colors = context.colors;
+    final text = DefaultTextStyle.of(
+      context,
+    ).style.copyWith(color: Theme.of(context).colorScheme.onSurface);
+
+    return AnimatedContainer(
+      duration: Durations.long2,
+      curve: Curves.easeIn,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: selected ? colors.selectedTab : colors.tab,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(formatDay(day.date, DayStyle.weekday, now: now), style: text),
+          Expanded(child: Image.asset(weatherIcon(day.sky.icon), scale: 2.5)),
+          HighLow(
+            max: format.temperature(day.max),
+            min: format.temperature(day.min),
+            style: text.copyWith(fontSize: 12, fontWeight: FontWeight.w500),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DayPage extends ConsumerWidget {
+  const _DayPage({
+    required this.day,
+    required this.now,
+    required this.isToday,
+  });
+
+  final DayWeather day;
+  final DateTime now;
+  final bool isToday;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final format = ref.watch(formatProvider);
+    final conditions = day.conditions;
+    final description = [
+      day.sky.description,
+      day.summary,
+    ].where((text) => text.isNotEmpty).join('\n');
+
+    return SingleChildScrollView(
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(top: 20, bottom: 24),
+        child: PaneLayout(
+          first: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text(
+                  formatDay(day.date, DayStyle.long, now: now),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    children: [
+                      HighLow(
+                        max: format.temperature(day.max),
+                        min: format.temperature(day.min),
+                        style: const TextStyle(
+                          fontSize: 56,
+                          fontWeight: FontWeight.w500,
+                          height: 1.2,
+                        ),
+                      ),
+                      Image.asset(weatherIcon(day.sky.icon), scale: 1.45),
+                    ],
+                  ),
+                ),
+                Text(
+                  description,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall!.copyWith(color: context.colors.summary),
+                ),
+              ],
+            ),
+            if (day.hours.isNotEmpty)
+              HourForecast(hours: day.hours, now: now, isToday: isToday),
+          ],
+          second: [
+            Section(
+              title: 'Daily conditions',
+              child: CardGrid(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _forecasts[i].date,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        Row(
-                          children: [
-                            RichText(
-                              textScaler: TextScaler.linear(
-                                fontScale.clamp(
-                                  0.7,
-                                  (1.5 * deviceWidth / 420).clamp(1.0, 2.0),
-                                ),
-                              ),
-                              text: TextSpan(
-                                text: _forecasts[i].tempDetails.max,
-                                style: TextStyle(
-                                  fontSize: 56.0,
-                                  color: darkMode ? Colors.white : Colors.black,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: '/${_forecasts[i].tempDetails.min}',
-                                    style: TextStyle(
-                                      color:
-                                          darkMode
-                                              ? const Color(0xffb9c9d9)
-                                              : Colors.blueGrey.shade700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Image.asset(
-                              _forecasts[i].tempDetails.icon,
-                              scale: fontScale > 1 ? 1.35 : 1.45,
-                            ),
-                          ],
-                        ),
-                        Text(
-                          '${_forecasts[i].tempDetails.description}\n${_forecasts[i].summary}\n',
-                          style: Theme.of(
-                            context,
-                          ).textTheme.bodySmall!.copyWith(
-                            color:
-                                darkMode
-                                    ? const Color(0xff9accff)
-                                    : const Color(0xff2e6987),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (i < 4)
-                    HourForecast(_forecasts[i].hourly!, notToday: i > 0),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 12.0,
-                      children: [
-                        Text(
-                          'Daily conditions',
-                          style: Theme.of(
-                            context,
-                          ).textTheme.bodySmall!.copyWith(
-                            color:
-                                darkMode
-                                    ? Color(0xffcde5ff)
-                                    : const Color(0xff001d33),
-                          ),
-                        ),
-                        GridView.count(
-                          crossAxisCount: deviceWidth < 450 ? 1 : 2,
-                          shrinkWrap: true,
-                          primary: false,
-                          childAspectRatio:
-                              deviceWidth < 450
-                                  ? ratio * (deviceWidth / 430)
-                                  : fontScale <= 1
-                                  ? 16 / 11
-                                  : 4 / 3,
-                          mainAxisSpacing: 12.0,
-                          crossAxisSpacing: 12.0,
-                          children: [
-                            WindCondition(
-                              parameter: 'Max wind',
-                              value: _forecasts[i].condition.windSpeed,
-                              description:
-                                  _forecasts[i].condition.speedDescription,
-                              direction: _forecasts[i].condition.windDirection,
-                              unit: widget.weather.speedUnit,
-                              degrees: _forecasts[i].condition.degrees / 360,
-                              illustration:
-                                  _forecasts[i]
-                                      .condition
-                                      .windIllustration[index],
-                              vKey: i,
-                            ),
-                            HumidityCondition(
-                              parameter: 'Average humidity',
-                              value: _forecasts[i].condition.humidity,
-                              dewPoint: _forecasts[i].condition.dewPoint,
-                              vKey: i,
-                            ),
-                            UVCondition(
-                              parameter: 'Max UV index',
-                              value: _forecasts[i].condition.uvi,
-                              description:
-                                  _forecasts[i].condition.uvDescription,
-                              color: _forecasts[i].condition.uvColor,
-                              vKey: i,
-                            ),
-                            SunriseSetCard(
-                              sunrise: _forecasts[i].condition.sunrise,
-                              sunset: _forecasts[i].condition.sunset,
-                              isGrouped: true,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (i < 4)
-                    HourDetails(
-                      hourDetails: _forecasts[i].details!,
-                      pUnit: widget.weather.precipitationUnit,
-                      sUnit: widget.weather.speedUnit,
-                      notToday: i > 0,
-                    ),
+                  WindCard(conditions, title: 'Max wind'),
+                  HumidityCard(conditions, title: 'Average humidity'),
+                  UvCard(conditions, title: 'Max UV index'),
+                  SunCard(conditions, now: isToday ? now : null),
                 ],
               ),
             ),
-          ),
+            if (day.hours.isNotEmpty)
+              HourDetails(day: day, now: now, isToday: isToday),
+          ],
         ),
       ),
     );

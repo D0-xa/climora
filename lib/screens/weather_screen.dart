@@ -1,189 +1,220 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
-
-import 'package:climora/widgets/forecast.dart';
+import 'package:climora/data/device_location.dart';
+import 'package:climora/format/failure_text.dart';
+import 'package:climora/models/city.dart';
+import 'package:climora/models/forecast.dart';
+import 'package:climora/state/cities.dart';
+import 'package:climora/state/forecast.dart';
+import 'package:climora/state/location.dart';
+import 'package:climora/state/services.dart';
+import 'package:climora/theme/climora_colors.dart';
+import 'package:climora/theme/weather_art.dart';
+import 'package:climora/widgets/condition_cards.dart';
+import 'package:climora/widgets/current_weather.dart';
 import 'package:climora/widgets/day_forecast.dart';
-import 'package:climora/widgets/hour_forecast.dart';
-import 'package:climora/widgets/conditions.dart';
 import 'package:climora/widgets/hour_details.dart';
-import 'package:climora/services/weather.dart' hide getCities;
-import 'package:climora/services/location.dart' hide LocationService;
-import 'package:climora/services/utilities.dart' show darkMode;
-import 'package:climora/services/models.dart';
+import 'package:climora/widgets/hour_forecast.dart';
+import 'package:climora/widgets/layout.dart';
+import 'package:climora/widgets/problem_view.dart';
 
-class WeatherScreen extends StatefulWidget {
-  const WeatherScreen({required this.weatherService, super.key});
-
-  final WeatherService weatherService;
+/// The main screen: the weather, or why there is none.
+class WeatherScreen extends ConsumerStatefulWidget {
+  const WeatherScreen({super.key});
 
   @override
-  State<WeatherScreen> createState() => _WeatherScreenState();
+  ConsumerState<WeatherScreen> createState() => _WeatherScreenState();
 }
 
-class _WeatherScreenState extends State<WeatherScreen> {
-  late Weather _weatherData;
-  City? _displayedLoc;
-  bool loading = false;
-  late SearchController _searchController;
+class _WeatherScreenState extends ConsumerState<WeatherScreen> {
+  bool _askingForPermission = false;
 
-  @override
-  void initState() {
-    super.initState();
-    widget.weatherService.ctx = context;
-    _weatherData = widget.weatherService.weatherData;
-    _searchController = SearchController();
-    _searchController.text = _weatherData.city;
-  }
+  void _onForecastChange(ForecastState? before, ForecastState after) {
+    if (after.forecast == null || after.isLoading) return;
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  Future<void> getWeather({City? selectedCity, bool isRefresh = false}) async {
-    if (!isRefresh) {
-      setState(() => loading = true);
-      serviceActive = await isServiceEnabled();
-    }
-
-    final isConnected = await InternetConnection().hasInternetAccess;
-    if (!isConnected) {
-      showSnackbar(text: "Can't reach the Internet");
-      if (loading) setState(() => loading = false);
+    if (after.failure case final failure?) {
+      _showMessage(describeFailure(failure));
       return;
     }
-
-    await widget.weatherService.updateWeatherData(location: selectedCity);
-    final weatherData = widget.weatherService.weatherData;
-
-    if (!mounted || weatherData.queryState == QueryState.invalid) {
-      if (loading) setState(() => loading = false);
-      return;
+    final city = after.city;
+    if (city != null &&
+        city != before?.city &&
+        !ref.read(savedCitiesProvider).any(city.isSamePlace)) {
+      _offerToSave(city);
     }
+  }
 
-    if (weatherData.queryState == QueryState.error) {
-      showSnackbar(text: "Can't reach the Internet");
-    } else {
-      setState(() {
-        _weatherData = weatherData;
-        _displayedLoc = selectedCity;
-        _searchController.text = weatherData.city;
-      });
-
-      if (!isRefresh && selectedCity != null && !isSaved(selectedCity)) {
-        showSnackbar(city: selectedCity);
-      }
-
-      if (selectedCity != null &&
-          !isRefresh &&
-          !_weatherData.city.contains(selectedCity.name.split(', ')[0])) {
-        Future.delayed(
-          Duration(seconds: 2),
-          () => showSnackbar(
-            text:
-                'Showing weather for [${_weatherData.city.split(', ')[0].toUpperCase()}], the closest match.',
-          ),
+  void _onLocationChange(LocationState? before, LocationState after) {
+    switch (after.problem) {
+      case LocationProblem.permissionDenied:
+        _askForPermission();
+      case LocationProblem.serviceOff:
+        _showMessage(
+          "Can't update your location",
+          action: 'Turn on',
+          onAction: ref.read(deviceLocationProvider).openLocationSettings,
         );
-      }
+      case LocationProblem.unavailable || null:
+        break;
     }
-
-    if (loading) setState(() => loading = false);
   }
 
-  Future<bool> updatePosition() async {
-    final bool isConnected = await InternetConnection().hasInternetAccess;
-    if (isConnected) {
-      await widget.weatherService.initializePosition();
-    } else {
-      showSnackbar(
-        text: "Can't update your location. You appear to be offline",
+  void _offerToSave(City city) => _showMessage(
+    'Save this location to your list?',
+    action: 'Save',
+    onAction: () {
+      ref.read(savedCitiesProvider.notifier).add(city);
+      _showMessage('Location saved');
+    },
+  );
+
+  void _showMessage(String text, {String? action, VoidCallback? onAction}) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          // Snackbars with an action otherwise stay until dismissed.
+          persist: false,
+          action:
+              action == null
+                  ? null
+                  : SnackBarAction(label: action, onPressed: onAction!),
+        ),
       );
-    }
-    return isConnected;
   }
 
-  void showSnackbar({String? text, City? city}) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text ?? 'Save this location to your list?'),
-        margin: EdgeInsets.all(20),
-        action:
-            text == null
-                ? SnackBarAction(
-                  label: 'Save',
-                  onPressed: () async {
-                    await saveLocation(city!);
-                    showSnackbar(text: 'Location saved');
-                  },
-                )
-                : null,
-      ),
+  Future<void> _askForPermission() async {
+    if (_askingForPermission) return;
+    _askingForPermission = true;
+    await showAdaptiveDialog<void>(
+      context: context,
+      builder:
+          (context) => AlertDialog.adaptive(
+            title: const Text('Grant "Climora" Location access'),
+            content: const Text(
+              'Your current approximate location will be displayed and used to '
+              'get weather conditions.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  ref.read(deviceLocationProvider).openAppSettings();
+                },
+                child: const Text('Turn on'),
+              ),
+            ],
+          ),
     );
+    _askingForPermission = false;
   }
 
   @override
   Widget build(BuildContext context) {
-    final color = darkMode ? const Color(0xffb9c9d9) : Colors.blueGrey;
-    final int i = darkMode ? 1 : 0;
+    ref
+      ..listen(forecastProvider, _onForecastChange)
+      ..listen(locationProvider, _onLocationChange);
+
+    final state = ref.watch(forecastProvider);
+    final forecast = state.forecast;
+    final spinner = Center(
+      child: CircularProgressIndicator.adaptive(
+        valueColor: AlwaysStoppedAnimation(context.colors.accent),
+      ),
+    );
+
+    if (forecast == null) {
+      return Scaffold(
+        backgroundColor: context.colors.loadingBackground,
+        body: SafeArea(
+          child:
+              state.failure != null || state.needsLocation
+                  ? ProblemView(failure: state.failure)
+                  : spinner,
+        ),
+      );
+    }
 
     return Scaffold(
-      backgroundColor: _weatherData.currentForecast!.color[i],
-      body: RefreshIndicator.adaptive(
-        color: darkMode ? const Color(0xff9ac4ff) : const Color(0xff2371f8),
-        backgroundColor: darkMode ? const Color(0xff3c3c3c) : null,
-        onRefresh:
-            () => getWeather(selectedCity: _displayedLoc, isRefresh: true),
-        child: Stack(
-          alignment: AlignmentDirectional.center,
-          children: [
-            SingleChildScrollView(
-              padding: EdgeInsets.only(bottom: 24.0),
-              primary: true,
-              child: Column(
-                spacing: 16.0,
-                children: [
-                  Forecast(
-                    location: _weatherData.city,
-                    forecast: _weatherData.currentForecast!,
-                    handleSelection: getWeather,
-                    currentCity: _displayedLoc,
-                    usePrecise: updatePosition,
-                    controller: _searchController,
-                  ),
-                  const SizedBox(height: 2.0),
-                  HourForecast(_weatherData.hourlyForecasts),
-                  DayForecast(_weatherData),
-                  Conditions(_weatherData),
-                  HourDetails(
-                    hourDetails: _weatherData.hourlyDetails!,
-                    pUnit: _weatherData.precipitationUnit,
-                    sUnit: _weatherData.speedUnit,
-                  ),
-                  Text(
-                    "OpenWeather",
-                    style: TextStyle(
-                      shadows: [Shadow(color: color, offset: Offset(0, -1.5))],
-                      color: Colors.transparent,
-                      fontSize: 12.0,
-                      decoration: TextDecoration.underline,
-                      decorationColor: color,
-                      decorationThickness: 1.6,
-                    ),
-                  ),
-                ],
-              ),
+      backgroundColor: skyColor(
+        forecast.current.sky.id,
+        dark: context.isDark,
+      ),
+      body: Stack(
+        children: [
+          RefreshIndicator.adaptive(
+            color: context.colors.accent,
+            onRefresh: ref.read(forecastProvider.notifier).refresh,
+            child: _WeatherPage(
+              forecast,
+              now: forecast.clock.local(ref.watch(nowProvider)()),
             ),
-            if (loading)
-              CircularProgressIndicator.adaptive(
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  darkMode ? const Color(0xffa9cdff) : const Color(0xff0050dc),
+          ),
+          if (state.isLoading) spinner,
+        ],
+      ),
+    );
+  }
+}
+
+class _WeatherPage extends StatelessWidget {
+  const _WeatherPage(this.forecast, {required this.now});
+
+  final Forecast forecast;
+
+  /// The local time at the forecast's location.
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final conditions = forecast.current.conditions;
+    final today = forecast.days.first;
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      primary: true,
+      child: Column(
+        children: [
+          CurrentWeatherHeader(forecast),
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.only(top: 12, bottom: 24),
+            child: PaneLayout(
+              first: [
+                HourForecast(hours: today.hours, now: now),
+                DayForecast(days: forecast.days, now: now),
+              ],
+              second: [
+                Section(
+                  title: 'Current conditions',
+                  child: Column(
+                    spacing: cardGap,
+                    children: [
+                      CardGrid(
+                        children: [
+                          WindCard(conditions),
+                          HumidityCard(conditions),
+                          UvCard(conditions),
+                          PressureCard(conditions),
+                        ],
+                      ),
+                      SunCard(conditions, now: now),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
+                HourDetails(day: today, now: now),
+                Center(
+                  child: Text(
+                    'OpenWeather',
+                    style: TextStyle(fontSize: 12, color: context.colors.muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
