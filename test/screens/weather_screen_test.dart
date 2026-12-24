@@ -12,6 +12,7 @@ import 'package:climora/state/forecast.dart';
 import 'package:climora/state/services.dart';
 import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/custom_shapes.dart';
+import 'package:climora/widgets/sun_path.dart';
 
 import '../support/fake_weather.dart';
 import '../support/fakes.dart';
@@ -253,6 +254,77 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
     });
+  });
+
+  testWidgets('the arrow stays level with the fill beside it', (tester) async {
+    await tester.pumpClimora(world, size: const Size(411, 2400));
+    final card = find.byType(HumidityCard);
+    final arrow = find.descendant(
+      of: card,
+      matching: find.byIcon(Icons.arrow_right_rounded),
+    );
+    final fill = find.descendant(
+      of: find.descendant(
+        of: card,
+        matching: find.byType(FractionallySizedBox),
+      ),
+      matching: find.byType(ColoredBox),
+    );
+    void expectLevel() => expect(
+      tester.getCenter(arrow).dy,
+      closeTo(tester.getTopLeft(fill).dy, 0.5),
+    );
+
+    final before = tester.getCenter(arrow).dy;
+    expectLevel();
+    world
+      ..now = testNow.add(const Duration(minutes: 30))
+      ..weather.oneCall = (_) => oneCallJson(current: {'humidity': 20});
+    await ProviderScope.containerOf(
+      tester.element(card),
+    ).read(forecastProvider.notifier).refresh();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expectLevel();
+    expect(tester.getCenter(arrow).dy, greaterThan(before));
+    await tester.pumpAndSettle();
+    expectLevel();
+  });
+
+  testWidgets('picking another day moves the gauges from the last one', (
+    tester,
+  ) async {
+    await tester.pumpClimora(world, size: const Size(411, 2400));
+    await tester.tap(find.text('Friday 25 Dec'));
+    await tester.pumpAndSettle();
+    SunPathPainter sun() =>
+        tester
+            .widgetList<CustomPaint>(
+              find.descendant(
+                of: find.byType(SunCard),
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .map((paint) => paint.painter)
+            .whereType<SunPathPainter>()
+            .single;
+    expect(sun().now, 0);
+
+    await tester.tap(find.text('Today'));
+    await tester.pump();
+    expect(sun().now, 0);
+    await tester.pump(const Duration(milliseconds: 500));
+    final halfway = sun().now;
+    expect(halfway, greaterThan(0));
+    await tester.pumpAndSettle();
+    final today = sun().now;
+    expect(today, greaterThan(halfway));
+
+    await tester.tap(find.text('Sat'));
+    await tester.pump();
+    expect(sun().now, today);
+    await tester.pumpAndSettle();
+    expect(sun().now, 0);
   });
 
   testWidgets('only today shows where the sun is', (tester) async {

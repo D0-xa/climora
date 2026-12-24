@@ -21,7 +21,10 @@ All notable changes to Climora are listed here. The format follows
 - Saved cities load when the search list opens, so a refresh makes 2 or 3
   requests instead of up to 13 with 8 saved cities.
 - Search waits until typing stops, and shows up to 5 places.
-- Redrew the sunrise and sunset card.
+- Redrew the sunrise and sunset card, with a sun by day and a moon by night.
+  Days other than today start with the moon at midnight.
+- Gauges animate from their last value to the new one, also when you switch
+  between days, and wait until they are on screen.
 - More space between hours and between the day tabs, which are also smaller.
 - Icons in the 8-day forecast line up two thirds of the way across, and make way
   for long dates and large text.
@@ -52,6 +55,7 @@ All notable changes to Climora are listed here. The format follows
 - Gauges dropped to zero after a refresh while they were on screen.
 - Hourly wind arrows were cut off at the top.
 - Future days showed the sun's position for today.
+- The arrows beside the humidity and UV gauges didn't move with the fill.
 - The 8-day tabs showed the high temperature twice instead of high and low.
 - The location permission dialog used the app's old name, "Climax".
 - iOS had no location usage description, so it could not ask for permission.

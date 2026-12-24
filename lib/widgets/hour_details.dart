@@ -120,8 +120,9 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
               ),
             const SizedBox(height: 12),
             HourlyStrip(
-              // Shared by all three, so switching keeps the scroll position.
-              key: const ValueKey('details'),
+              // Shared by all three, so switching between them keeps the scroll
+              // position. Another day starts over.
+              key: ValueKey(day.date),
               count: _hours.length,
               itemWidth: 42,
               gap: 14,

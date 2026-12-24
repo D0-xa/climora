@@ -1,36 +1,101 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
-/// Animates from zero to [value] the first time it is scrolled into view, and
-/// from the old value to the new one whenever it changes after that.
+/// Animates [values] from what was last shown to what they are now, waiting
+/// until it is on screen so that the change isn't missed.
+///
+/// The first time, it starts from [initial], or from zero.
 class Reveal extends StatefulWidget {
-  const Reveal({required this.value, required this.builder, super.key});
+  const Reveal({
+    required this.values,
+    required this.builder,
+    this.initial,
+    this.period,
+    super.key,
+  });
 
-  final double value;
-  final Widget Function(BuildContext context, double value) builder;
+  final List<double> values;
+  final Widget Function(BuildContext context, List<double> values) builder;
+  final List<double>? initial;
+
+  /// For values that wrap around, such as 360 for degrees. They then take the
+  /// short way: from 350 to 10 is a step of 20, not of 340.
+  final double? period;
 
   @override
   State<Reveal> createState() => _RevealState();
 }
 
-class _RevealState extends State<Reveal> {
+class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   /// Unique, because the same card can be on two screens at once.
   final _key = UniqueKey();
-  bool _seen = false;
+
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: Durations.extralong4,
+  );
+  late final _progress = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeInOut,
+  );
+
+  late List<double> _from =
+      widget.initial ?? List.filled(widget.values.length, 0);
+  late List<double> _to = _from;
+  bool _visible = false;
+
+  /// Whether [_to] is behind the widget's values.
+  bool _waiting = true;
+
+  List<double> get _shown => [
+    for (final (i, from) in _from.indexed)
+      from + (_to[i] - from) * _progress.value,
+  ];
+
+  @override
+  void didUpdateWidget(Reveal old) {
+    super.didUpdateWidget(old);
+    if (listEquals(widget.values, old.values)) return;
+    _waiting = true;
+    if (_visible) _start();
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _start() {
+    _waiting = false;
+    _from = _shown;
+    _to = [
+      for (final (i, value) in widget.values.indexed) _target(_from[i], value),
+    ];
+    _controller.forward(from: 0);
+  }
+
+  double _target(double from, double value) {
+    final period = widget.period;
+    if (period == null) return value;
+    return from + (value - from + period / 2) % period - period / 2;
+  }
+
+  void _onVisibilityChanged(VisibilityInfo info) {
+    if (!mounted) return;
+    _visible = info.visibleFraction >= 0.5;
+    if (_visible && _waiting) _start();
+  }
 
   @override
   Widget build(BuildContext context) => VisibilityDetector(
     key: _key,
-    onVisibilityChanged: (info) {
-      if (mounted && !_seen && info.visibleFraction > 0) {
-        setState(() => _seen = true);
-      }
-    },
-    child: TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: _seen ? widget.value : 0),
-      duration: Durations.extralong4,
-      curve: Curves.easeInOut,
-      builder: (context, value, _) => widget.builder(context, value),
+    onVisibilityChanged: _onVisibilityChanged,
+    child: AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => widget.builder(context, _shown),
     ),
   );
 }

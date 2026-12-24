@@ -20,6 +20,7 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     required this.chipText,
     required this.sunlight,
     required this.night,
+    required this.moon,
     required this.outline,
     required this.dialog,
     required this.dialogTile,
@@ -44,6 +45,7 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     chipText: const Color(0xff012a4b),
     sunlight: const Color(0xffb4d3ff),
     night: const Color(0xff010842),
+    moon: const Color(0xff5a6aa8),
     outline: Colors.grey,
     dialog: const Color(0xffe6e8ee),
     dialogTile: Colors.white,
@@ -68,6 +70,7 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     chipText: const Color(0xffb9c9d9),
     sunlight: const Color(0xffb4d3ff),
     night: const Color(0xff00639c),
+    moon: const Color(0xfff6ecc4),
     outline: Colors.grey.shade600,
     dialog: const Color(0xff494d50),
     dialogTile: const Color(0xff343637),
@@ -93,6 +96,7 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
   final Color chipText;
   final Color sunlight;
   final Color night;
+  final Color moon;
   final Color outline;
   final Color dialog;
   final Color dialogTile;

@@ -78,5 +78,5 @@ One Hive box, `climora`, read and written only by `SettingsStore`: `units`, `cit
 - **Layout** lives in `widgets/layout.dart`: `PaneLayout` (two panes from 840 dp), `CardGrid`, `Section` and `WeatherCard`. Let content set heights. Don't add fixed aspect ratios, text-size caps or screen-width checks inside widgets.
 - `CardGrid` rows use `IntrinsicHeight`, so its children can't contain a `LayoutBuilder`.
 - **`test/screens/layout_test.dart`** fails on any overflow, from 320 to 1280 dp and 0.8x to 2x text. Extend it when adding a screen.
-- `Reveal` animates a gauge the first time it is seen, and again when its value changes.
+- `Reveal` animates a gauge from its last value to the new one, and waits until it is on screen. It keeps the last value in its state, so don't give a card a key that changes with its data. `ForecastScreen` uses one page for all days for the same reason.
 - Weather icons are named by OpenWeather icon code; `weatherIcon` drops the day/night suffix for codes that have only one image.
