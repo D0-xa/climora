@@ -134,21 +134,74 @@ class SunPathPainter extends CustomPainter {
         : Color.lerp(duskColor, nightColor, (-height - half) / (1 - half))!;
   }
 
-  /// How much of the width it takes for the colours to dissolve, at the ends of
-  /// the curve and around the sun or moon.
-  static const _endMist = 0.14;
-  static const _mist = 0.2;
+  /// Half the width of the mist, as a share of the chart's.
+  static const _mist = 0.035;
 
-  static double _ease(double t) => Curves.easeInOut.transform(t.clamp(0, 1));
+  /// Where the mist drifts to: how far out of the colour it is, how far down the
+  /// chart, and how big each puff is, all from 0 to 1.
+  ///
+  /// Random, so that the edge is uneven, but the same every time, so that it
+  /// doesn't flicker as the sun moves.
+  static final _puffs = () {
+    final random = math.Random(5);
+    const count = 72;
+    return [
+      for (var i = 0; i < count; i++)
+        (
+          // Squared, because mist thins out gradually.
+          out: math.pow(random.nextDouble(), 2).toDouble(),
+          down: (i + random.nextDouble()) / count,
+          size: random.nextDouble(),
+        ),
+    ];
+  }();
 
-  /// How strong the colour is at [x], where 0 and 1 are the ends of the curve
-  /// and the sun or moon is at [body].
-  double _strengthAt(double x, double body) {
-    final ends = _ease(x / _endMist) * _ease((1 - x) / _endMist);
-    // Centred on the sun, but at midnight there is nothing to show yet.
-    final reach = math.min(_mist, body * 2);
-    final soFar = reach == 0 ? 0.0 : _ease((body - x) / reach + 0.5);
-    return ends * (tint + (1 - tint) * soFar);
+  /// Covers everything from [left] to [right], with mist at both ends.
+  void _paintMist(Canvas canvas, Size size, double left, double right) {
+    final Size(:width, :height) = size;
+    final mist = width * _mist;
+    // Builds up from nothing just after midnight.
+    final strength = ((right - left) / (4 * mist)).clamp(0.0, 1.0);
+    if (strength == 0) return;
+
+    final reach = math.min(mist, (right - left) / 2);
+    Paint blurred(double opacity, double sigma) =>
+        Paint()
+          ..color = Color.fromRGBO(0, 0, 0, opacity * strength)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, sigma);
+
+    // Wavy, or the solid part would end in a straight line behind the puffs.
+    double wave(double down) =>
+        reach * (0.65 * math.sin(down * 17) + 0.3 * math.sin(down * 41 + 2));
+    const steps = 40;
+    final solid = Path();
+    for (var i = 0; i <= steps; i++) {
+      final down = i / steps;
+      final x = right - reach + wave(down);
+      final y = height * (down * 1.4 - 0.2);
+      i == 0 ? solid.moveTo(x, y) : solid.lineTo(x, y);
+    }
+    for (var i = steps; i >= 0; i--) {
+      final down = i / steps;
+      solid.lineTo(left + reach - wave(1 - down), height * (down * 1.4 - 0.2));
+    }
+    canvas.drawPath(solid..close(), blurred(1, reach * 0.45));
+
+    for (final (end, outwards) in [(left, -1), (right, 1)]) {
+      for (final puff in _puffs) {
+        final radius =
+            height * (0.03 + 0.05 * puff.size) * (1 - 0.4 * puff.out);
+        canvas.drawCircle(
+          Offset(
+            end + outwards * reach * (puff.out * 2.6 - 1.1),
+            // Mirrored at one end, so that the two don't match.
+            height * (outwards > 0 ? puff.down : 1 - puff.down),
+          ),
+          radius,
+          blurred(0.34 * (1 - 0.55 * puff.out), radius * 0.7),
+        );
+      }
+    }
   }
 
   @override
@@ -171,25 +224,42 @@ class SunPathPainter extends CustomPainter {
           ..close();
 
     final body = sun.at(now);
-    const shades = 96;
-    double across(double x) => (x - left) / (right - left);
-    final stops = [for (var i = 0; i <= shades; i++) across(sun.x(i / shades))];
-    final gradient = LinearGradient(
+    const shades = 48;
+    final whole = Rect.fromLTRB(left, 0, right, size.height);
+    final colors = LinearGradient(
       colors: [
-        for (final (i, stop) in stops.indexed)
-          _colorAt(
-            sun.heightAt(i / shades),
-          ).withValues(alpha: _strengthAt(stop, across(body.dx))),
+        for (var i = 0; i <= shades; i++) _colorAt(sun.heightAt(i / shades)),
       ],
-      stops: stops,
+      stops: [
+        for (var i = 0; i <= shades; i++)
+          (sun.x(i / shades) - left) / (right - left),
+      ],
     );
-    canvas.drawPath(
-      area,
-      Paint()
-        ..shader = gradient.createShader(
-          Rect.fromLTRB(left, 0, right, size.height),
-        ),
-    );
+    // Far enough in for the mist to be gone at the ends of the curve.
+    final first = left + size.width * _mist * 2.2;
+    final last = right - size.width * _mist * 2.2;
+    // The mist decides where there is colour, and the gradient which.
+    canvas
+      ..save()
+      ..clipPath(area)
+      ..saveLayer(whole, Paint());
+    if (tint > 0) {
+      canvas.saveLayer(whole, Paint()..color = Color.fromRGBO(0, 0, 0, tint));
+      _paintMist(canvas, size, first, last);
+      canvas.restore();
+    }
+    if (body.dx > first) {
+      _paintMist(canvas, size, first, math.min(body.dx, last));
+    }
+    canvas
+      ..drawRect(
+        whole,
+        Paint()
+          ..blendMode = BlendMode.srcIn
+          ..shader = colors.createShader(whole),
+      )
+      ..restore()
+      ..restore();
 
     final line =
         Paint()

@@ -72,12 +72,11 @@ void main() {
   });
 
   group('the colours dissolve', () {
-    const size = Size(300, 125);
     const red = Color(0xffff0000);
     const clear = Color(0x00000000);
 
-    /// How solid the fill is beside the horizon, at each of [times].
-    Future<List<double>> solidity(
+    /// How solid the fill is from the horizon to the curve, at each of [times].
+    Future<List<List<double>>> solidity(
       WidgetTester tester,
       List<double> times, {
       required double now,
@@ -96,7 +95,7 @@ void main() {
         lineColor: clear,
         moonColor: clear,
         background: clear,
-      ).paint(Canvas(recorder), size);
+      ).paint(Canvas(recorder), const Size(300, 125));
       final picture = recorder.endRecording();
       final data = await tester.runAsync(() async {
         final image = await picture.toImage(300, 125);
@@ -110,38 +109,50 @@ void main() {
       return [
         for (final time in times)
           () {
-            final y = (sun.horizon + sun.heightAt(time).sign * -3).round();
-            final offset = (y * 300 + sun.x(time).round()) * 4;
-            return data!.getUint8(offset + 3) / 255;
+            final Offset(:dx, :dy) = sun.at(time);
+            // Clear of the edges of the fill, and of the sun on the curve.
+            final (from, to) =
+                dy < sun.horizon
+                    ? (dy + 16, sun.horizon - 2)
+                    : (sun.horizon + 2, dy - 2);
+            return [
+              for (var y = from.ceil(); y <= to; y++)
+                data!.getUint8((y * 300 + dx.round()) * 4 + 3) / 255,
+            ];
           }(),
       ];
     }
 
-    testWidgets('at the left edge and around the sun', (tester) async {
-      final [start, morning, before, after, evening] = await solidity(tester, [
-        0.01,
-        0.35,
-        0.56,
-        0.64,
-        0.72,
-      ], now: 0.6);
-      expect(start, lessThan(0.1));
-      expect(morning, 1);
-      expect(before, inExclusiveRange(0.5, 1));
-      expect(after, inExclusiveRange(0, 0.5));
-      expect(evening, 0);
+    testWidgets('unevenly, at the left edge and around the sun', (
+      tester,
+    ) async {
+      final [start, morning, inside, outside, evening] = await solidity(
+        tester,
+        [0, 0.35, 0.47, 0.53, 0.65],
+        now: 0.5,
+      );
+      expect(start, everyElement(lessThan(0.05)));
+      expect(morning, everyElement(1));
+      expect(evening, everyElement(0));
+
+      // The same all the way down would look like a band, not like mist.
+      for (final column in [inside, outside]) {
+        final sorted = [...column]..sort();
+        expect(sorted.last - sorted.first, greaterThan(0.15));
+      }
     });
 
     testWidgets('at both edges on other days', (tester) async {
+      // The moon covers the very start.
       final [start, noon, end] = await solidity(
         tester,
-        [0.01, 0.5, 0.99],
+        [0.03, 0.5, 1],
         now: 0,
         tint: 0.4,
       );
-      expect(start, lessThan(0.05));
-      expect(noon, closeTo(0.4, 0.01));
-      expect(end, lessThan(0.05));
+      expect(start, everyElement(lessThan(0.1)));
+      expect(noon, everyElement(closeTo(0.4, 0.01)));
+      expect(end, everyElement(lessThan(0.05)));
     });
   });
 }
