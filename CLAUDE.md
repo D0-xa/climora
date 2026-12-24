@@ -72,11 +72,12 @@ All requests use metric units, and `WeatherFormat` converts, so changing units n
 
 ### Persistence
 
-One Hive box, `climora`, read and written only by `SettingsStore`: `units`, `cities` (list of maps) and `lastPosition`. Versions up to 1.1.0 used a box called `weather`, which is ignored.
+One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units`, `cities` (list of maps) and `lastPosition`. Versions up to 1.1.0 used a box called `weather`, which is ignored.
 
 ### UI conventions
 
 - **Colours** come from `context.colors` (`ClimoraColors`, a theme extension) and brightness from `context.isDark`. Don't hard-code a light/dark ternary for a colour used more than once.
+- **Roboto is bundled** (`assets/fonts`) in regular and bold only. Text that asks for medium is drawn as regular, which is the intended look; adding a medium file makes buttons, tabs and settings heavier.
 - **Layout** lives in `widgets/layout.dart`: `PaneLayout` (two panes from 840 dp), `CardGrid`, `Section` and `WeatherCard`. Let content set heights. Don't add fixed aspect ratios, text-size caps or screen-width checks inside widgets.
 - **Status bar:** `StatusBarStyle` wraps the whole app and sets the icon colour. `StatusBarBackdrop` fades in a blur and tint when the main screen scrolls. Don't wrap it in an `Opacity`: a `BackdropFilter` inside one can't see what is behind it.
 - `CardGrid` rows use `IntrinsicHeight`, so its children can't contain a `LayoutBuilder`.
