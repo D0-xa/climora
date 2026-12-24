@@ -53,21 +53,18 @@ extension PumpApp on WidgetTester {
 /// Replaces the test font, whose square letters are far wider than Roboto's and
 /// would overflow where the real app does not.
 Future<void> loadRealFonts() async {
+  Future<ByteData> read(String path) async =>
+      ByteData.sublistView(await File(path).readAsBytes());
+
+  await (FontLoader('Roboto')
+        ..addFont(read('assets/fonts/Roboto-Regular.ttf'))
+        ..addFont(read('assets/fonts/Roboto-Bold.ttf')))
+      .load();
+
   final root =
       Platform.environment['FLUTTER_ROOT'] ??
       File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.path;
-  final fonts = '$root/bin/cache/artifacts/material_fonts';
-  Future<ByteData> read(String name) async =>
-      ByteData.sublistView(await File('$fonts/$name').readAsBytes());
-
-  // google_fonts registers each weight as a family of its own.
-  const families = {
-    'Roboto': 'Roboto-Regular.ttf',
-    'Roboto_regular': 'Roboto-Regular.ttf',
-    'Roboto_500': 'Roboto-Medium.ttf',
-    'MaterialIcons': 'MaterialIcons-Regular.otf',
-  };
-  for (final MapEntry(key: family, value: file) in families.entries) {
-    await (FontLoader(family)..addFont(read(file))).load();
-  }
+  await (FontLoader('MaterialIcons')..addFont(
+    read('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
+  )).load();
 }
