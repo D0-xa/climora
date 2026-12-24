@@ -17,8 +17,17 @@ flutter test --plain-name "<test name>"       # one test by name
 
 - **`.env` is required.** It is gitignored but declared as an asset in `pubspec.yaml`, so builds need it to exist at the repo root. It holds one key: `API_KEY=<OpenWeather key>`.
 - **Tests must set the globals they rely on.** Widgets and formatters read `late` globals (see below), so set them in `setUp`; `test/screens/forecast_screen_test.dart` shows how.
-- Write tests alongside each change.
-- On recent Flutter versions, `flutter analyze` reports one `deprecated_member_use` info for each `package:flutter/material.dart` import. Look for anything other than those.
+- `flutter analyze` should report no issues.
+- **Import `package:material_ui/material_ui.dart`,** never `package:flutter/material.dart`. The two define separate types, so mixing them breaks theme and `Scaffold` lookups. Check that a new dependency has migrated before adding it.
+
+## Working practices
+
+- Work on a branch and make small commits with a prefix (`feat:`, `fix:`, `build:`, `test:`, `docs:`, `chore:`).
+- Write tests alongside each change, and add user-visible changes to `CHANGELOG.md` under Unreleased.
+- Comment public classes and non-obvious logic with why, not what.
+- **Versions** are `major.minor.patch+build` in `pubspec.yaml`. Raise the build number for every release; it can never go down, or Android refuses the update.
+- **The build number must stay above 2003.** The installed 1.0.0 release was built with `--split-per-abi`, which adds 2000 to the build number on arm64. Avoid that flag, or pass `-P force-version-code-ignoring-abi=true` with it.
+- Release builds are still signed with this computer's debug key (`~/.android/debug.keystore`). An APK signed with another key cannot install over the existing app.
 
 ## Architecture
 
