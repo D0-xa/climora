@@ -218,32 +218,34 @@ class _SettingsDialogState extends State<SettingsDialog> {
               duration: Durations.medium2,
               alignment: Alignment.topCenter,
               curve: Curves.easeInOut,
-              child: Container(
+              child: SizedBox(
                 height: _height,
-                decoration: BoxDecoration(
+                // A Material, not a colored Container: list tiles paint their
+                // ripples on the nearest Material, so a Container hides them.
+                child: Material(
                   color: darkMode ? const Color(0xff343637) : Colors.white,
                   borderRadius: BorderRadius.circular(2.0),
-                ),
-                child: RadioGroup<TempUnits>(
-                  groupValue: _currentUnit,
-                  onChanged: (value) {
-                    box.put(
-                      'unit',
-                      value == TempUnits.metric ? 'metric' : 'imperial',
-                    );
-                    setState(() => _currentUnit = value);
-                  },
-                  child: Column(
-                    children: [
-                      RadioListTile.adaptive(
-                        title: const Text('Celsius'),
-                        value: TempUnits.metric,
-                      ),
-                      RadioListTile.adaptive(
-                        title: const Text('Fahrenheit'),
-                        value: TempUnits.imperial,
-                      ),
-                    ],
+                  child: RadioGroup<TempUnits>(
+                    groupValue: _currentUnit,
+                    onChanged: (value) {
+                      box.put(
+                        'unit',
+                        value == TempUnits.metric ? 'metric' : 'imperial',
+                      );
+                      setState(() => _currentUnit = value);
+                    },
+                    child: Column(
+                      children: [
+                        RadioListTile.adaptive(
+                          title: const Text('Celsius'),
+                          value: TempUnits.metric,
+                        ),
+                        RadioListTile.adaptive(
+                          title: const Text('Fahrenheit'),
+                          value: TempUnits.imperial,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
