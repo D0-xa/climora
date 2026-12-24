@@ -132,6 +132,9 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
   bool _managing = false;
   bool _locating = false;
 
+  /// Whether the last tap on the button found nothing.
+  bool _notFound = false;
+
   /// The last city removed, and where it was, until something else changes.
   (City, int)? _removed;
 
@@ -139,9 +142,16 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
   List<City> _lastResults = const [];
 
   Future<void> _locate() async {
-    setState(() => _locating = true);
+    setState(() {
+      _locating = true;
+      _notFound = false;
+    });
     await ref.read(locationProvider.notifier).locate();
-    if (mounted) setState(() => _locating = false);
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      _notFound = !ref.read(locationProvider).isLive;
+    });
   }
 
   void _save(City city) {
@@ -211,6 +221,8 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
             ),
           ),
         ),
+      // The main screen's messages are hidden behind the open list.
+      if (_notFound && !isLive) _message("Can't find your location right now"),
       if (deviceCity.value case final city?)
         _CityTile(
           city: city,
