@@ -66,21 +66,38 @@ class ForecastNotifier extends Notifier<ForecastState> {
   Future<void> refresh({bool retrying = false}) =>
       _load(state.city, showSpinner: retrying);
 
-  Future<void> _load(City? city, {bool showSpinner = true}) async {
+  /// Tries again after a lost connection, without changing the screen unless
+  /// the outcome does.
+  ///
+  /// Reuses the last position, because asking for it again could bring up the
+  /// location dialog on every attempt.
+  Future<void> retryQuietly() async {
+    if (state.isLoading || state.failure != WeatherFailure.offline) return;
+    await _load(state.city, quietly: true);
+  }
+
+  Future<void> _load(
+    City? city, {
+    bool showSpinner = true,
+    bool quietly = false,
+  }) async {
     final request = ++_latest;
     bool isStale() => !ref.mounted || request != _latest;
 
     final before = state;
-    state = ForecastState(
-      forecast: before.forecast,
-      city: before.city,
-      isLoading: showSpinner,
-    );
+    if (!quietly) {
+      state = ForecastState(
+        forecast: before.forecast,
+        city: before.city,
+        isLoading: showSpinner,
+      );
+    }
 
-    final position =
-        city == null
-            ? await ref.read(locationProvider.notifier).locate()
-            : (lat: city.lat, lon: city.lon);
+    final position = switch (city) {
+      City(:final lat, :final lon) => (lat: lat, lon: lon),
+      null when quietly => ref.read(locationProvider).position,
+      null => await ref.read(locationProvider.notifier).locate(),
+    };
     if (isStale()) return;
 
     if (position == null) {

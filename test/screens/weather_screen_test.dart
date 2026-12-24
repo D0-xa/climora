@@ -1,15 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/device_location.dart';
-import 'package:climora/main.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/state/forecast.dart';
-import 'package:climora/state/services.dart';
 import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/custom_shapes.dart';
 import 'package:climora/widgets/sun_path.dart';
@@ -72,37 +68,83 @@ void main() {
       expect(find.textContaining('Internet'), findsNothing);
     });
 
-    testWidgets('retries by itself when the connection returns', (
-      tester,
-    ) async {
-      final online = StreamController<bool>.broadcast();
-      addTearDown(online.close);
+    testWidgets('loads by itself once the connection is back', (tester) async {
       world.weather.offline = true;
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            for (final override in world.overrides.take(4)) override,
-            onlineProvider.overrideWith((ref) => online.stream),
-          ],
-          retry: (_, _) => null,
-          child: const MyApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
+      await tester.pumpClimora(world);
+      int attempts() =>
+          world.weather.paths.where((p) => p.contains('onecall')).length;
+      expect(attempts(), 1);
 
-      // Being online without ever losing the connection means the weather
-      // service is what failed, so it must not loop.
-      final requests = world.weather.requests.length;
-      online.add(true);
-      await tester.pumpAndSettle();
-      expect(world.weather.requests, hasLength(requests));
+      for (final (i, seconds) in [5, 10, 20, 30, 30].indexed) {
+        await tester.pump(Duration(seconds: seconds - 1));
+        expect(attempts(), i + 1, reason: 'before $seconds s');
+        await tester.pump(const Duration(seconds: 1));
+        expect(attempts(), i + 2, reason: 'after $seconds s');
+        // No spinner in between.
+        expect(find.text("Can't reach the Internet"), findsOneWidget);
+      }
 
-      online.add(false);
-      await tester.pumpAndSettle();
       world.weather.offline = false;
-      online.add(true);
+      await tester.pump(const Duration(seconds: 30));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
+
+      final loaded = attempts();
+      await tester.pump(const Duration(minutes: 5));
+      expect(attempts(), loaded);
+    });
+
+    testWidgets('does not ask for the location on every attempt', (
+      tester,
+    ) async {
+      await world.store.saveLastPosition((lat: 10, lon: 20));
+      world.location.fail(LocationProblem.permissionDenied);
+      world.weather.offline = true;
+      await tester.pumpClimora(world);
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(world.location.reads, 1);
+      expect(find.text('Turn on'), findsNothing);
+      expect(world.weather.requests.last.queryParameters['lat'], '10.0');
+    });
+
+    testWidgets('waits while the app is in the background', (tester) async {
+      world.weather.offline = true;
+      await tester.pumpClimora(world);
+      final requests = world.weather.requests.length;
+
+      void move(List<AppLifecycleState> states) =>
+          states.forEach(tester.binding.handleAppLifecycleStateChanged);
+      move([
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      await tester.pump(const Duration(minutes: 5));
+      expect(world.weather.requests, hasLength(requests));
+
+      world.weather.offline = false;
+      move([
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
+    });
+
+    testWidgets('only a lost connection is retried', (tester) async {
+      for (final status in [401, 429, 500]) {
+        world.weather.oneCall = (_) => http.Response('{}', status);
+        await tester.pumpClimora(world);
+        final requests = world.weather.requests.length;
+        await tester.pump(const Duration(minutes: 5));
+        expect(world.weather.requests, hasLength(requests), reason: '$status');
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('a refused permission leads to the app settings', (

@@ -11,6 +11,7 @@ import 'fake_weather.dart';
 
 class FakeLocation implements DeviceLocation {
   LocationReading reading = (position: (lat: 51.5, lon: -0.12), problem: null);
+  int reads = 0;
   int appSettingsOpened = 0;
   int locationSettingsOpened = 0;
 
@@ -18,7 +19,10 @@ class FakeLocation implements DeviceLocation {
       reading = (position: null, problem: problem);
 
   @override
-  Future<LocationReading> read() async => reading;
+  Future<LocationReading> read() async {
+    reads++;
+    return reading;
+  }
 
   @override
   Future<void> openAppSettings() async => appSettingsOpened++;
@@ -48,7 +52,6 @@ class FakeWorld {
     openWeatherApiProvider.overrideWithValue(weather.api),
     deviceLocationProvider.overrideWithValue(location),
     nowProvider.overrideWithValue(() => now),
-    onlineProvider.overrideWith((ref) => const Stream.empty()),
   ];
 
   Future<void> close() => _box.close();

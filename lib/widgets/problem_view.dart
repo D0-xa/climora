@@ -1,10 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/weather_exception.dart';
 import 'package:climora/format/failure_text.dart';
 import 'package:climora/state/forecast.dart';
-import 'package:climora/state/services.dart';
 import 'package:climora/theme/climora_colors.dart';
 
 /// Shown instead of the weather when there is nothing to show.
@@ -20,15 +21,7 @@ class ProblemView extends ConsumerWidget {
     final colors = context.colors;
     void retry() => ref.read(forecastProvider.notifier).refresh(retrying: true);
 
-    if (failure == WeatherFailure.offline) {
-      ref.listen(onlineProvider, (before, after) {
-        // Only when a lost connection returns. Otherwise a weather service that
-        // is down would be retried over and over.
-        if (before?.value == false && after.value == true) retry();
-      });
-    }
-
-    return Center(
+    final view = Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -70,5 +63,79 @@ class ProblemView extends ConsumerWidget {
         ),
       ),
     );
+
+    // Only a lost connection. Requests that get through count towards the API
+    // quota, so any other failure waits for the user.
+    return failure == WeatherFailure.offline ? _QuietRetry(child: view) : view;
   }
+}
+
+/// Keeps trying to load the weather while [child] is on screen.
+class _QuietRetry extends ConsumerStatefulWidget {
+  const _QuietRetry({required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<_QuietRetry> createState() => _QuietRetryState();
+}
+
+class _QuietRetryState extends ConsumerState<_QuietRetry> {
+  /// The last one repeats.
+  static const _delays = [
+    Duration(seconds: 5),
+    Duration(seconds: 10),
+    Duration(seconds: 20),
+    Duration(seconds: 30),
+  ];
+
+  late final AppLifecycleListener _lifecycle;
+  Timer? _timer;
+  int _attempts = 0;
+  bool _trying = false;
+  bool _inBackground = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: _pause, onShow: _resume);
+    _schedule();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _pause() {
+    _inBackground = true;
+    _timer?.cancel();
+  }
+
+  /// Tries at once, because people often come back from fixing the connection.
+  void _resume() {
+    _inBackground = false;
+    _attempts = 0;
+    _try();
+  }
+
+  void _schedule() {
+    final delay = _delays[_attempts.clamp(0, _delays.length - 1)];
+    _attempts++;
+    _timer?.cancel();
+    _timer = Timer(delay, _try);
+  }
+
+  Future<void> _try() async {
+    if (_trying) return;
+    _trying = true;
+    await ref.read(forecastProvider.notifier).retryQuietly();
+    _trying = false;
+    if (mounted && !_inBackground) _schedule();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
