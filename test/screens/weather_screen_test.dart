@@ -322,6 +322,7 @@ void main() {
             .whereType<SunPathPainter>()
             .single;
     expect(sun().now, 0);
+    expect(sun().tint, greaterThan(0));
 
     await tester.tap(find.text('Today'));
     await tester.pump();
@@ -331,6 +332,7 @@ void main() {
     expect(halfway, greaterThan(0));
     await tester.pumpAndSettle();
     final today = sun().now;
+    expect(sun().tint, 0);
     expect(today, greaterThan(halfway));
 
     await tester.tap(find.text('Sat'));

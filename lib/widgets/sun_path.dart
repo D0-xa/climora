@@ -85,11 +85,14 @@ class SunPath {
 }
 
 /// Draws a [SunPath], filled up to [now], with the sun or moon at that point.
+///
+/// The rest can be tinted too, for days that have no "so far".
 class SunPathPainter extends CustomPainter {
   const SunPathPainter({
     required this.sunrise,
     required this.dayLength,
     required this.now,
+    required this.tint,
     required this.noonColor,
     required this.horizonColor,
     required this.duskColor,
@@ -102,6 +105,9 @@ class SunPathPainter extends CustomPainter {
   final double sunrise;
   final double dayLength;
   final double now;
+
+  /// How strongly to colour what is after [now], from 0 to 1.
+  final double tint;
   final Color noonColor;
   final Color horizonColor;
   final Color duskColor;
@@ -149,22 +155,26 @@ class SunPathPainter extends CustomPainter {
 
     final body = sun.at(now);
     const shades = 48;
+    final whole = Rect.fromLTRB(left, 0, right, size.height);
+    final gradient = LinearGradient(
+      colors: [
+        for (var i = 0; i <= shades; i++) _colorAt(sun.heightAt(i / shades)),
+      ],
+      stops: [
+        for (var i = 0; i <= shades; i++)
+          (sun.x(i / shades) - left) / (right - left),
+      ],
+    );
     canvas
       ..save()
       ..clipPath(area)
       ..drawRect(
+        whole,
+        Paint()..shader = gradient.withOpacity(tint).createShader(whole),
+      )
+      ..drawRect(
         Rect.fromLTRB(left, 0, body.dx, size.height),
-        Paint()
-          ..shader = LinearGradient(
-            colors: [
-              for (var i = 0; i <= shades; i++)
-                _colorAt(sun.heightAt(i / shades)),
-            ],
-            stops: [
-              for (var i = 0; i <= shades; i++)
-                (sun.x(i / shades) - left) / (right - left),
-            ],
-          ).createShader(Rect.fromLTRB(left, 0, right, size.height)),
+        Paint()..shader = gradient.createShader(whole),
       )
       ..restore();
 
@@ -249,6 +259,7 @@ class SunPathPainter extends CustomPainter {
       sunrise != old.sunrise ||
       dayLength != old.dayLength ||
       now != old.now ||
+      tint != old.tint ||
       noonColor != old.noonColor ||
       horizonColor != old.horizonColor ||
       duskColor != old.duskColor ||

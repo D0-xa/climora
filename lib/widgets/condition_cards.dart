@@ -341,6 +341,9 @@ class SunCard extends StatelessWidget {
   /// its start, at midnight.
   final DateTime? now;
 
+  /// Other days have nothing filled in yet, so they show all of it faintly.
+  static const _otherDayTint = 0.35;
+
   static double _fractionOfDay(DateTime time) =>
       (time.hour * 60 + time.minute) / (24 * 60);
 
@@ -384,11 +387,16 @@ class SunCard extends StatelessWidget {
     );
 
     return Reveal(
-      values: [now == null ? 0 : _fractionOfDay(now!), rise, length],
+      values: [
+        now == null ? 0 : _fractionOfDay(now!),
+        rise,
+        length,
+        now == null ? _otherDayTint : 0,
+      ],
       // Only the sun or moon travels the first time, not the curve.
-      initial: [0, rise, length],
+      initial: [0, rise, length, 0],
       builder: (context, values) {
-        final [now, rise, length] = values;
+        final [now, rise, length, tint] = values;
         return Column(
           mainAxisSize: MainAxisSize.min,
           spacing: 8,
@@ -398,6 +406,7 @@ class SunCard extends StatelessWidget {
               child: CustomPaint(
                 painter: SunPathPainter(
                   now: now,
+                  tint: tint,
                   sunrise: rise,
                   dayLength: length,
                   noonColor: colors.noon,

@@ -24,7 +24,8 @@ All notable changes to Climora are listed here. The format follows
 - Redrew the sunrise and sunset card, with a sun by day and a moon by night.
   Days other than today start with the moon at midnight. On wide cards, the
   times sit under the points where the sun crosses the horizon. Its colours
-  run from indigo at midnight through peach at the horizon to orange at noon.
+  run from indigo at midnight through peach at the horizon to orange at noon,
+  and other days show them faintly.
 - The pressure gauge covers 950 to 1050 mbar, so everyday changes show.
 - Gauges animate from their last value to the new one, also when you switch
   between days, and wait until they are on screen.
