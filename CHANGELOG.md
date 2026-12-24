@@ -40,7 +40,10 @@ All notable changes to Climora are listed here. The format follows
   once with this update.
 - State is now managed with Riverpod.
 - Moved from Flutter's built-in Material library to the `material_ui` package.
-- Upgraded `google_fonts` to 9.0, which uses `material_ui`.
+- The Roboto font ships with the app instead of being downloaded on the first
+  launch.
+- Replaced the abandoned `hive` package with `hive_ce`, which reads the same files.
+- The profile picture takes far less memory.
 - Upgraded the Android build to Gradle 9.5, Android Gradle plugin 9.3 and
   Kotlin 2.4.
 - Weather data now comes from the OpenWeather Pro API host.
