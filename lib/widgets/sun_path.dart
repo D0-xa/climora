@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/theme/climora_colors.dart';
+
 /// The path of the sun over one day, from midnight to midnight.
 ///
 /// It is one smooth wave: a tall arc for the day, and a shallower one for the
@@ -16,6 +18,8 @@ class SunPath {
     required this.sunrise,
     required this.dayLength,
   });
+
+  static const aspectRatio = 2.4;
 
   final Size size;
   final double sunrise;
@@ -220,4 +224,151 @@ class SunPathPainter extends CustomPainter {
       lineColor != old.lineColor ||
       moonColor != old.moonColor ||
       background != old.background;
+}
+
+/// The sunrise and sunset times below a [SunPath] of the same width.
+///
+/// Each sits under the point where the sun crosses the horizon. On a small card
+/// that is too close to the edge to notice, so there they line up with the
+/// edges instead.
+class SunTimes extends StatelessWidget {
+  const SunTimes({
+    required this.sunrise,
+    required this.sunset,
+    required this.riseAt,
+    required this.dayLength,
+    super.key,
+  });
+
+  final String sunrise;
+  final String sunset;
+
+  /// As in [SunPath].
+  final double riseAt;
+  final double dayLength;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = DefaultTextStyle.of(context).style;
+    final label = base.copyWith(fontSize: 12, color: context.colors.muted);
+    final time = base.copyWith(fontSize: 20);
+    final scaler = MediaQuery.textScalerOf(context);
+
+    Widget text(Object id, String text, TextStyle style) => LayoutId(
+      id: id,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, style: style, maxLines: 1),
+      ),
+    );
+
+    return CustomMultiChildLayout(
+      delegate: _SunTimesLayout(
+        riseAt: riseAt,
+        dayLength: dayLength,
+        labelHeight: _heightOf(label, scaler),
+        timeHeight: _heightOf(time, scaler),
+      ),
+      children: [
+        text(_SunText.sunriseLabel, 'Sunrise', label),
+        text(_SunText.sunriseTime, sunrise, time),
+        text(_SunText.sunsetLabel, 'Sunset', label),
+        text(_SunText.sunsetTime, sunset, time),
+      ],
+    );
+  }
+
+  static double _heightOf(TextStyle style, TextScaler scaler) {
+    final painter = TextPainter(
+      text: TextSpan(text: '0', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+}
+
+enum _SunText { sunriseLabel, sunriseTime, sunsetLabel, sunsetTime }
+
+/// A delegate rather than a `LayoutBuilder`, which can't be used in a
+/// `CardGrid`.
+class _SunTimesLayout extends MultiChildLayoutDelegate {
+  _SunTimesLayout({
+    required this.riseAt,
+    required this.dayLength,
+    required this.labelHeight,
+    required this.timeHeight,
+  });
+
+  /// The narrowest width at which the crossings are clearly off the edges.
+  static const _minWidth = 220.0;
+  static const _gap = 12.0;
+
+  final double riseAt;
+  final double dayLength;
+  final double labelHeight;
+  final double timeHeight;
+
+  @override
+  Size getSize(BoxConstraints constraints) =>
+      Size(constraints.maxWidth, labelHeight + timeHeight);
+
+  @override
+  void performLayout(Size size) {
+    final limit = BoxConstraints(maxWidth: (size.width - _gap) / 2);
+    final widths = {
+      for (final id in _SunText.values)
+        id: layoutChild(
+          id,
+          limit.copyWith(maxHeight: _isLabel(id) ? labelHeight : timeHeight),
+        ).width,
+    };
+    final riseWidth = math.max(
+      widths[_SunText.sunriseLabel]!,
+      widths[_SunText.sunriseTime]!,
+    );
+    final setWidth = math.max(
+      widths[_SunText.sunsetLabel]!,
+      widths[_SunText.sunsetTime]!,
+    );
+
+    final path = SunPath(
+      size: Size(size.width, size.width / SunPath.aspectRatio),
+      sunrise: riseAt,
+      dayLength: dayLength,
+    );
+    final rise = path.x(riseAt);
+    // The sun may set after midnight, which is back at the left.
+    final set = path.x((riseAt + dayLength) % 1);
+    final underCrossings =
+        size.width >= _minWidth &&
+        rise - riseWidth / 2 >= 0 &&
+        set + setWidth / 2 <= size.width &&
+        set - setWidth / 2 - (rise + riseWidth / 2) >= _gap;
+
+    for (final id in _SunText.values) {
+      final width = widths[id]!;
+      final isSunrise =
+          id == _SunText.sunriseLabel || id == _SunText.sunriseTime;
+      final left =
+          underCrossings
+              ? (isSunrise ? rise : set) - width / 2
+              : isSunrise
+              ? 0.0
+              : size.width - width;
+      positionChild(id, Offset(left, _isLabel(id) ? 0 : labelHeight));
+    }
+  }
+
+  static bool _isLabel(_SunText id) =>
+      id == _SunText.sunriseLabel || id == _SunText.sunsetLabel;
+
+  @override
+  bool shouldRelayout(_SunTimesLayout old) =>
+      riseAt != old.riseAt ||
+      dayLength != old.dayLength ||
+      labelHeight != old.labelHeight ||
+      timeHeight != old.timeHeight;
 }

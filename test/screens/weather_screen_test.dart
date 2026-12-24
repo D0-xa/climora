@@ -327,6 +327,30 @@ void main() {
     expect(sun().now, 0);
   });
 
+  testWidgets('sun times sit under the crossings when there is room', (
+    tester,
+  ) async {
+    await tester.pumpClimora(world, size: const Size(411, 2400));
+    final card = find.byType(SunCard);
+    Finder inCard(String text) =>
+        find.descendant(of: card, matching: find.text(text));
+    double left(String text) =>
+        tester.getTopLeft(inCard(text)).dx - tester.getTopLeft(card).dx;
+    double centre(String text) => tester.getCenter(inCard(text)).dx;
+    // Symmetrical, because this sun is up from 8 to 16.
+    expect(centre('08:00'), closeTo(centre('Sunrise'), 0.1));
+    expect(
+      centre('08:00') + centre('16:00'),
+      closeTo(2 * tester.getCenter(card).dx, 0.1),
+    );
+    expect(left('08:00'), greaterThan(40));
+
+    // The card is half as wide on the day screen.
+    await tester.tap(find.text('Friday 25 Dec'));
+    await tester.pumpAndSettle();
+    expect(left('08:00'), 14);
+  });
+
   testWidgets('only today shows where the sun is', (tester) async {
     await tester.pumpClimora(world);
     await tester.ensureVisible(find.text('Friday 25 Dec'));
