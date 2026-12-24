@@ -18,9 +18,7 @@ final darkTheme = _theme(
 );
 
 /// Bundled, so that text looks the same on every phone and needs no download.
-///
-/// Only the regular and bold weights are, so Material's medium text, such as
-/// buttons, is drawn as regular. Adding a medium file would make it heavier.
+/// Only the regular, medium and bold weights are.
 const _font = 'Roboto';
 
 ThemeData _theme(

@@ -58,6 +58,7 @@ Future<void> loadRealFonts() async {
 
   await (FontLoader('Roboto')
         ..addFont(read('assets/fonts/Roboto-Regular.ttf'))
+        ..addFont(read('assets/fonts/Roboto-Medium.ttf'))
         ..addFont(read('assets/fonts/Roboto-Bold.ttf')))
       .load();
 

@@ -43,7 +43,7 @@ void main() {
       for (final font in roboto['fonts'] as List)
         (font as Map<String, dynamic>)['asset'] as String,
     ];
-    expect(files, hasLength(2));
+    expect(files, hasLength(3));
     for (final file in files) {
       expect((await rootBundle.load(file)).lengthInBytes, greaterThan(50000));
     }

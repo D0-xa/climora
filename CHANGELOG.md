@@ -41,7 +41,7 @@ All notable changes to Climora are listed here. The format follows
 - State is now managed with Riverpod.
 - Moved from Flutter's built-in Material library to the `material_ui` package.
 - The Roboto font ships with the app instead of being downloaded on the first
-  launch.
+  launch. Buttons, day tabs and the large temperatures are now slightly bolder.
 - Replaced the abandoned `hive` package with `hive_ce`, which reads the same files.
 - The profile picture takes far less memory.
 - Upgraded the Android build to Gradle 9.5, Android Gradle plugin 9.3 and
