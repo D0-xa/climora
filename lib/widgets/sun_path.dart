@@ -4,6 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// The path of the sun over one day, from midnight to midnight.
 ///
+/// It is one smooth wave: a tall arc for the day, and a shallower one for the
+/// night. The day gets more of the width than its share of the hours, because
+/// the night arcs would otherwise have to bend sharply to fit.
+///
 /// Times are fractions of a day, where 0 is midnight and 0.5 is noon.
 @immutable
 class SunPath {
@@ -19,52 +23,56 @@ class SunPath {
 
   double get bodyRadius => (size.height * 0.11).clamp(6.5, 10);
 
-  double get horizon => size.height * 0.66;
+  double get horizon => size.height * 0.6;
 
   double get _nightLength => 1 - dayLength;
 
-  double x(double time) =>
-      bodyRadius + time * (size.width - 2 * bodyRadius);
+  double get _dayReach => horizon - bodyRadius * 1.3;
 
-  Offset at(double time) {
-    final dayReach = horizon - bodyRadius * 1.3;
-    final nightReach = size.height - horizon - bodyRadius * 1.1;
-    final sinceSunrise = (time - sunrise) % 1;
+  /// The day's share of the width. Never so little that a night arc of
+  /// matching slope would be too deep to fit below the horizon.
+  double get _dayShare => 0.61 + 0.39 * math.pow(dayLength, 3);
 
-    if (sinceSunrise <= dayLength) {
-      final rise = math.sin(math.pi * sinceSunrise / dayLength);
-      return Offset(x(time), horizon - dayReach * rise);
-    }
-    // Leaves the horizon at the slope the day curve arrives with, so the two
-    // join smoothly, then levels off because there is less room below.
-    final steepness =
-        dayReach * math.pi * _nightLength / (dayLength * nightReach);
-    final night = (sinceSunrise - dayLength) / _nightLength;
-    return Offset(
-      x(time),
-      horizon +
-          nightReach * _tanh(steepness * math.sin(math.pi * night) / math.pi),
-    );
+  /// Arcs meet at the same slope when their heights match their widths.
+  double get _nightReach => _dayReach * (1 - _dayShare) / _dayShare;
+
+  double x(double time) {
+    final sunset = sunrise + dayLength;
+    // Where the sun sets after midnight, the end of the day before counts too.
+    final daylight =
+        (math.min(time, sunset) - sunrise).clamp(0.0, dayLength) +
+        math.min(time, math.max(0.0, sunset - 1));
+    final share =
+        daylight / dayLength * _dayShare +
+        (time - daylight) / _nightLength * (1 - _dayShare);
+    return bodyRadius + share * (size.width - 2 * bodyRadius);
   }
 
-  static double _tanh(double x) {
-    final e = math.exp(-2 * x);
-    return (1 - e) / (1 + e);
+  Offset at(double time) {
+    final sinceSunrise = (time - sunrise) % 1;
+    final height =
+        sinceSunrise <= dayLength
+            ? _dayReach * math.sin(math.pi * sinceSunrise / dayLength)
+            : -_nightReach *
+                math.sin(math.pi * (sinceSunrise - dayLength) / _nightLength);
+    return Offset(x(time), horizon - height);
   }
 
   /// How far the sun has given way to the moon, from 0 to 1.
   ///
-  /// It is still light for a while after sunset and before sunrise, so they
-  /// swap 30 minutes from either, or sooner when the night is short. The swap
-  /// is brief, so that the app rarely opens on something in between.
+  /// The moon is out from 2 hours after sunset until 1 hour before sunrise.
+  /// Short nights scale that down, so that it always gets a third of the night.
+  /// The swap is brief, so that the app rarely opens on something in between.
   double moonAt(double time) {
-    final sinceSunrise = (time - sunrise) % 1;
-    if (sinceSunrise <= dayLength) return 0;
+    final sinceSunset = (time - sunrise) % 1 - dayLength;
+    if (sinceSunset <= 0) return 0;
 
-    const minute = 1 / (24 * 60);
-    final fromSun = math.min(sinceSunrise - dayLength, 1 - sinceSunrise);
-    final swap = math.min(30 * minute, _nightLength / 3);
-    return ((fromSun - swap) / (4 * minute) + 0.5).clamp(0, 1);
+    const hour = 1 / 24;
+    final scale = math.min(1, _nightLength * 2 / 3 / (3 * hour));
+    final afterStart = sinceSunset - 2 * hour * scale;
+    final beforeEnd = _nightLength - hour * scale - sinceSunset;
+    const swap = hour / 15;
+    return (math.min(afterStart, beforeEnd) / swap + 0.5).clamp(0, 1);
   }
 }
 
@@ -153,16 +161,11 @@ class SunPathPainter extends CustomPainter {
           ..strokeWidth = radius * 0.2
           ..strokeCap = StrokeCap.round;
 
-    canvas.drawCircle(
-      center,
-      radius * 1.45,
-      Paint()..color = core.withValues(alpha: 0.28 * opacity),
-    );
     for (var i = 0; i < 8; i++) {
       final direction = Offset.fromDirection(i * math.pi / 4);
       canvas.drawLine(
         center + direction * radius * 0.88,
-        center + direction * radius * 1.15,
+        center + direction * radius * 1.015,
         rays,
       );
     }

@@ -364,7 +364,7 @@ class SunCard extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: AspectRatio(
-                  aspectRatio: 2.6,
+                  aspectRatio: 2.4,
                   child: _path(
                     colors,
                     _fractionOfDay(sunrise),
