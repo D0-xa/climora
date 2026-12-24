@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,6 +34,12 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
     final now = forecast.clock.local(ref.watch(nowProvider)());
     final days = forecast.days;
     final background = skyColor(days[_index].sky.id, dark: context.isDark);
+    final tabs = _TabSizes.fit(
+      context,
+      days: days,
+      now: now,
+      format: ref.watch(formatProvider),
+    );
 
     return DefaultTabController(
       length: days.length,
@@ -44,12 +52,18 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
           scrolledUnderElevation: 2,
           title: Text('${days.length}-day forecast'),
           bottom: TabBar(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            labelPadding: const EdgeInsets.symmetric(horizontal: 5),
+            padding: const EdgeInsets.symmetric(
+              horizontal: _TabSizes.barPadding,
+            ),
+            labelPadding: const EdgeInsets.symmetric(
+              horizontal: _TabSizes.gap / 2,
+            ),
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             indicatorColor: context.colors.summary,
-            indicatorPadding: const EdgeInsets.symmetric(horizontal: 11),
+            indicatorPadding: EdgeInsets.symmetric(
+              horizontal: _TabSizes.gap / 2 + tabs.widths[_index] * 0.12,
+            ),
             dividerHeight: 0.8,
             dividerColor: context.colors.outline,
             splashFactory: NoSplash.splashFactory,
@@ -58,8 +72,16 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
             tabs: [
               for (final (i, day) in days.indexed)
                 Tab(
-                  height: _DayTab.heightFor(context.textScale),
-                  child: _DayTab(day: day, now: now, selected: i == _index),
+                  height: tabs.height,
+                  child: SizedBox(
+                    width: tabs.widths[i],
+                    child: _DayTab(
+                      day: day,
+                      now: now,
+                      selected: i == _index,
+                      compact: tabs.compact,
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -72,66 +94,178 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
   }
 }
 
+/// How the day tabs share the width of the screen.
+///
+/// With room for it, as on a phone on its side, a tab has its text on one line
+/// with the icon below. That is wider but shorter, so more of the page shows.
+/// Otherwise the text goes above and below the icon.
+///
+/// Tabs that all fit are stretched to fill the bar. If they don't, it scrolls.
+class _TabSizes {
+  const _TabSizes({
+    required this.compact,
+    required this.height,
+    required this.widths,
+  });
+
+  factory _TabSizes.fit(
+    BuildContext context, {
+    required List<DayWeather> days,
+    required DateTime now,
+    required WeatherFormat format,
+  }) {
+    final media = MediaQuery.of(context);
+    final room =
+        media.size.width -
+        media.padding.horizontal -
+        2 * barPadding -
+        days.length * gap;
+    final scale = context.textScale;
+
+    final texts = [
+      for (final day in days)
+        (
+          day: textWidth(
+            context,
+            formatDay(day.date, DayStyle.weekday, now: now),
+            _DayTab.dayStyle(context),
+          ),
+          temperatures: textWidth(
+            context,
+            '${format.temperature(day.max)}/${format.temperature(day.min)}',
+            _DayTab.temperatureStyle(context),
+          ),
+        ),
+    ];
+
+    final oneLine = [
+      for (final text in texts)
+        text.day + _DayTab.textGap + text.temperatures + 16,
+    ];
+    if (oneLine.sum <= room) {
+      return _TabSizes(
+        compact: true,
+        height: 40 + 20 * scale + _DayTab.gapBelow,
+        widths: _stretch(oneLine, room),
+      );
+    }
+
+    final stacked = [
+      for (final text in texts)
+        // The least keeps cards even when some days have shorter temperatures.
+        math.max(56.0, math.max(text.day, text.temperatures) + 20),
+    ];
+    return _TabSizes(
+      compact: false,
+      height: 52 + 38 * scale + _DayTab.gapBelow,
+      widths: stacked.sum <= room ? _stretch(stacked, room) : stacked,
+    );
+  }
+
+  static const barPadding = 10.0;
+  static const gap = 10.0;
+
+  final bool compact;
+  final double height;
+
+  /// Of each card, without the gaps between them.
+  final List<double> widths;
+
+  /// Makes them equal if the widest allows it, or else adds the same to each.
+  static List<double> _stretch(List<double> widths, double room) {
+    final equal = room / widths.length;
+    if (widths.reduce(math.max) <= equal) {
+      return List.filled(widths.length, equal);
+    }
+    final extra = (room - widths.sum) / widths.length;
+    return [for (final width in widths) width + extra];
+  }
+}
+
+extension on List<double> {
+  double get sum => fold(0, (total, value) => total + value);
+}
+
 class _DayTab extends ConsumerWidget {
   const _DayTab({
     required this.day,
     required this.now,
     required this.selected,
+    required this.compact,
   });
 
   /// Keeps the card clear of the line that marks the selected day.
   static const gapBelow = 4.0;
+
+  /// Between the day and the temperatures, when they share a line.
+  static const textGap = 8.0;
 
   static const _iconSize = 40.0;
 
   /// The icons have wide transparent edges, which these leave out.
   static const _visibleIcon = Size(_iconSize * 0.7, _iconSize * 0.56);
 
-  /// Room for two lines of text around the icon.
-  static double heightFor(double textScale) =>
-      52 + 38 * textScale + gapBelow;
+  static TextStyle dayStyle(BuildContext context) => Theme.of(context)
+      .textTheme
+      .titleSmall!
+      .copyWith(color: Theme.of(context).colorScheme.onSurface);
+
+  static TextStyle temperatureStyle(BuildContext context) =>
+      dayStyle(context).copyWith(fontSize: 12, fontWeight: FontWeight.w500);
 
   final DayWeather day;
   final DateTime now;
   final bool selected;
 
+  /// Whether the day and the temperatures share a line, above the icon.
+  final bool compact;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final format = ref.watch(formatProvider);
     final colors = context.colors;
-    final text = DefaultTextStyle.of(
-      context,
-    ).style.copyWith(color: Theme.of(context).colorScheme.onSurface);
+
+    final name = Text(
+      formatDay(day.date, DayStyle.weekday, now: now),
+      style: dayStyle(context),
+      maxLines: 1,
+    );
+    final icon = SizedBox.fromSize(
+      size: _visibleIcon,
+      child: OverflowBox(
+        maxWidth: _iconSize,
+        maxHeight: _iconSize,
+        child: Image.asset(weatherIcon(day.sky.icon)),
+      ),
+    );
+    final temperatures = HighLow(
+      max: format.temperature(day.max),
+      min: format.temperature(day.min),
+      style: temperatureStyle(context),
+    );
 
     return AnimatedContainer(
       duration: Durations.long2,
       curve: Curves.easeIn,
       margin: const EdgeInsets.only(bottom: gapBelow),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      // Keeps the cards even when some days have shorter temperatures.
-      constraints: const BoxConstraints(minWidth: 56),
+      padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
       decoration: BoxDecoration(
         color: selected ? colors.selectedTab : colors.tab,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(formatDay(day.date, DayStyle.weekday, now: now), style: text),
-          SizedBox.fromSize(
-            size: _visibleIcon,
-            child: OverflowBox(
-              maxWidth: _iconSize,
-              maxHeight: _iconSize,
-              child: Image.asset(weatherIcon(day.sky.icon)),
-            ),
-          ),
-          HighLow(
-            max: format.temperature(day.max),
-            min: format.temperature(day.min),
-            style: text.copyWith(fontSize: 12, fontWeight: FontWeight.w500),
-          ),
-        ],
+        children:
+            compact
+                ? [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: textGap,
+                    children: [name, temperatures],
+                  ),
+                  icon,
+                ]
+                : [name, icon, temperatures],
       ),
     );
   }

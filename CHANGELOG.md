@@ -30,6 +30,7 @@ All notable changes to Climora are listed here. The format follows
 - Gauges animate from their last value to the new one, also when you switch
   between days, and wait until they are on screen.
 - More space between hours and between the day tabs, which are also smaller.
+  In landscape the tabs fill the width and take up less height.
 - Icons in the 8-day forecast line up two thirds of the way across, and make way
   for long dates and large text.
 - Saved cities and the chosen unit are stored in a new format, so they reset
