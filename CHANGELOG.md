@@ -15,6 +15,9 @@ All notable changes to Climora are listed here. The format follows
 
 ### Changed
 
+- Android lets you share an approximate location instead of a precise one. The app
+  no longer declares background location, which it never used.
+- While offline, the app retries by itself without contacting unrelated websites.
 - Rebuilt the layout to fit any screen and text size. Most phones now show the
   condition cards in two columns.
 - Changing the temperature unit is instant and works offline.
@@ -45,6 +48,8 @@ All notable changes to Climora are listed here. The format follows
 
 ### Fixed
 
+- Scrolled content showed through the clock and status icons, which could also be
+  hard to read against the background.
 - One saved city failing to load made the whole refresh fail, and trying again
   did nothing for 10 minutes.
 - Loading never finished for places without a name, without a sunrise or

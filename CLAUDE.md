@@ -48,6 +48,8 @@ State is managed with Riverpod 3, without code generation. There are no mutable 
 
 - **`ForecastNotifier`** owns what is on screen. It keeps the old forecast while loading and after a failure, ignores answers to outdated requests, and skips a refresh while the data is under 10 minutes old and from the same hour. Failures are never treated as fresh.
 - **`LocationNotifier`** only reports a `LocationProblem`; `WeatherScreen` listens and shows the dialog or snackbar.
+- **The offline screen retries by itself** (`retryQuietly`), slowing to every 30 seconds and pausing in the background. Only for `WeatherFailure.offline`: requests that get through count towards the quota. It reuses the last position, because asking again could reopen the location dialog every time.
+- **Location may be approximate,** so it can jump about 2 km without the device moving. `City.isNear` allows for that.
 - **Saved cities load only while the search list is open,** one `cityWeatherProvider` per city, kept for 10 minutes.
 - **Search waits 300 ms.** Each keystroke replaces `citySearchProvider`, which cancels the previous wait.
 - **Riverpod's automatic retry is turned off** in `main.dart`, because retries count towards the API quota. Tests must pass the same `retry`.
@@ -76,6 +78,7 @@ One Hive box, `climora`, read and written only by `SettingsStore`: `units`, `cit
 
 - **Colours** come from `context.colors` (`ClimoraColors`, a theme extension) and brightness from `context.isDark`. Don't hard-code a light/dark ternary for a colour used more than once.
 - **Layout** lives in `widgets/layout.dart`: `PaneLayout` (two panes from 840 dp), `CardGrid`, `Section` and `WeatherCard`. Let content set heights. Don't add fixed aspect ratios, text-size caps or screen-width checks inside widgets.
+- **Status bar:** `StatusBarStyle` wraps the whole app and sets the icon colour. `StatusBarBackdrop` fades in a background when the main screen scrolls.
 - `CardGrid` rows use `IntrinsicHeight`, so its children can't contain a `LayoutBuilder`.
 - **`test/screens/layout_test.dart`** fails on any overflow, from 320 to 1280 dp and 0.8x to 2x text. Extend it when adding a screen.
 - `Reveal` animates a gauge from its last value to the new one, and waits until it is on screen. It keeps the last value in its state, so don't give a card a key that changes with its data. `ForecastScreen` uses one page for all days for the same reason.
