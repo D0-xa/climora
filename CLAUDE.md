@@ -11,12 +11,13 @@ flutter pub get
 flutter run                                   # debug, same as F5 in VS Code; add --profile for profile mode
 flutter analyze
 flutter test                                  # all tests
-flutter test test/services/utilities_test.dart   # one file
+flutter test test/state/forecast_test.dart    # one file
 flutter test --plain-name "<test name>"       # one test by name
 ```
 
 - **`.env` is required.** It is gitignored but declared as an asset in `pubspec.yaml`, so builds need it to exist at the repo root. It holds one key: `API_KEY=<OpenWeather key>`.
-- **Tests must set the globals they rely on.** Widgets and formatters read `late` globals (see below), so set them in `setUp`; `test/screens/forecast_screen_test.dart` shows how.
+- **Tests fake the outside world with `FakeWorld`** (`test/support/fakes.dart`): API, location, storage and clock. `tester.pumpClimora(world)` starts the real app against it. Never call the real API from a test.
+- GitHub Actions runs the analyzer and tests on pushes to `main` and on pull requests.
 - `flutter analyze` should report no issues.
 - **Import `package:material_ui/material_ui.dart`,** never `package:flutter/material.dart`. The two define separate types, so mixing them breaks theme and `Scaffold` lookups. Check that a new dependency has migrated before adding it.
 
@@ -31,45 +32,51 @@ flutter test --plain-name "<test name>"       # one test by name
 
 ## Architecture
 
+State is managed with Riverpod 3, without code generation. There are no mutable globals; keep it that way.
+
+### Layers
+
+- `lib/data/`: the outside world. `OpenWeatherApi` (HTTP) → `weather_parser.dart` (JSON to models) → `WeatherRepository`. Also `DeviceLocation` (geolocator) and `SettingsStore` (Hive).
+- `lib/models/`: immutable models holding **raw metric values** (°C, m/s, hPa, mm).
+- `lib/state/`: the providers. `services.dart` holds everything tests override.
+- `lib/format/`: raw values to text. `lib/theme/`: colours and weather pictures.
+- `lib/screens/` and `lib/widgets/`: UI. These never call `lib/data/` directly, except for its enums and exceptions.
+
 ### Flow
 
-`main.dart` (Hive and dotenv setup, themes) → `LoadingScreen` → `WeatherScreen` → `ForecastScreen` (8-day tabs, opened from `DayForecast`).
+`main.dart` opens the Hive box, loads `.env` and overrides `settingsStoreProvider`. `WeatherScreen` watches `forecastProvider` and shows a spinner, `ProblemView` or the weather. `ForecastScreen` (one tab per day) reads the same provider, so it only takes an index.
 
-`LoadingScreen` listens for connectivity, creates the single `WeatherService`, runs the first fetch and passes the service to `WeatherScreen`. `WeatherScreen` then assigns `weatherService.ctx`, because `LocationService` needs a live context to show its dialog and snackbar.
+- **`ForecastNotifier`** owns what is on screen. It keeps the old forecast while loading and after a failure, ignores answers to outdated requests, and skips a refresh while the data is under 10 minutes old and from the same hour. Failures are never treated as fresh.
+- **`LocationNotifier`** only reports a `LocationProblem`; `WeatherScreen` listens and shows the dialog or snackbar.
+- **Saved cities load only while the search list is open,** one `cityWeatherProvider` per city, kept for 10 minutes.
+- **Search waits 300 ms.** Each keystroke replaces `citySearchProvider`, which cancels the previous wait.
+- **Riverpod's automatic retry is turned off** in `main.dart`, because retries count towards the API quota. Tests must pass the same `retry`.
 
-### State is library-level globals
+### OpenWeather details
 
-There is no state management package. Shared state lives in top-level mutable variables, many of them `late`, so initialization order matters:
+All requests use metric units, and `WeatherFormat` converts, so changing units never refetches. Things the docs don't make obvious, checked against the live API on 2026-12-24:
 
-- `services/utilities.dart`: `darkMode`, `fontScale` and `deviceWidth` are set in `MyApp.build`. `kTimezone`, `kOffset` and `kUnit` are set during a weather fetch, and the formatters depend on them. `pressureLevel` is a side effect of `formatPressure` and is read by `PressureCondition`.
-- `services/weather.dart`: `savedWeather`, `myLocWeather`, the undo-delete slots (`dIndex`, `dLoc`, `dCity`) and `nullify`, which forces the next update to refetch.
-- `services/location.dart`: `serviceActive`.
+- Anything that isn't happening is left out of a response (rain, snow, gusts), so read fields as optional.
+- In polar day or night, `current` has no `sunrise` or `sunset`, but `daily` sends `0`.
+- Rain and snow are always in mm, whatever the units. `daily.rain` is a number, but hourly is `{"1h": x}`.
+- One Call `hourly` starts at the current hour (48 hours). `forecast/hourly` starts at the **next** hour (96 hours). They are merged by timestamp and grouped by local date, never by position.
+- Only One Call has to succeed. Without the hourly endpoint, later days have empty `hours`, which the UI checks.
+- Geocoding returns `[]` for remote places, and lists some places twice.
+- `WeatherException.detail` must never include the request URL, because it holds the API key.
 
-Changing a global does not rebuild anything. In the search view, `Forecast.refreshSuggestions` forces a rebuild by appending and removing `@` in the search text.
+### Time
 
-### Data pipeline (`services/weather.dart`)
-
-`WeatherService.updateWeatherData` fetches, then builds one immutable `Weather` object (`services/models.dart`).
-
-- **Values are formatted at fetch time.** Models mostly hold display strings, asset paths and colors rather than raw numbers. Changing units therefore means refetching, not reformatting in widgets.
-- **Refetching is throttled.** The method returns with the old `weatherData` unless the coordinates changed (to 4 decimals), the unit changed, `nullify` is set, more than 10 minutes have passed, or it is within the first 5 minutes of the hour.
-- **Two forecast sources are merged.** One Call (`data/3.0/onecall`) supplies current, daily and today's hourly data. The hourly endpoint (`data/2.5/forecast/hourly`) supplies hourly data for the first 4 days only, so `DailyForecast.hourly` and `.details` are null from index 4 on. `ForecastScreen` guards this with `i < 4`.
-- **`NetworkingService.fetchData` never throws.** It returns `{'error': ...}` on failure. Geocoding endpoints return a `List` on success, so callers check the runtime type.
-- **Outcomes are reported through `Weather.queryState`:** `invalid` (no coordinates), `error` (a request failed, including any saved city) or `success`. The nullable `Weather` fields are only populated on `success`.
+`PlaceClock` converts to the wall-clock time at the forecast's location. The resulting `DateTime`s are flagged as UTC but hold local time, so compare them only with `forecast.clock.local(now)`, never with `DateTime.now()`.
 
 ### Persistence
 
-A single Hive box, `weather`, stores plain maps with no type adapters:
-
-- `unit`: `'metric'` or `'imperial'`
-- `saved`: list of `{id, lat, lon}`, where `id` is the city name
-- `lastloc`: `{lat, lon}`, the fallback when geolocation fails
-
-`SettingsDialog` writes `unit` directly to the box. When it closes, `Forecast` calls `hasUnitChanged()` to decide whether to refetch.
+One Hive box, `climora`, read and written only by `SettingsStore`: `units`, `cities` (list of maps) and `lastPosition`. Versions up to 1.1.0 used a box called `weather`, which is ignored.
 
 ### UI conventions
 
-- **Light and dark variants are `[light, dark]` pairs** for background colors, header images and wind illustrations, indexed with `darkMode ? 1 : 0`. Other colors are inline `darkMode ? ... : ...` ternaries.
-- Layouts adapt using the `deviceWidth` and `fontScale` globals. Check changes at large font scales and narrow widths.
-- Weather icons are named by OpenWeather icon code; `getIconImage` drops the day/night suffix for codes that have only one image.
-- The wind, humidity and UV cards (`*_condition.dart`) are shared by `WeatherScreen` and `ForecastScreen`; the pressure card is only on `WeatherScreen`. The shared cards animate on first visibility and use `vKey` to keep `VisibilityDetector` keys unique: `-1` means the main screen, otherwise it is the day index.
+- **Colours** come from `context.colors` (`ClimoraColors`, a theme extension) and brightness from `context.isDark`. Don't hard-code a light/dark ternary for a colour used more than once.
+- **Layout** lives in `widgets/layout.dart`: `PaneLayout` (two panes from 840 dp), `CardGrid`, `Section` and `WeatherCard`. Let content set heights. Don't add fixed aspect ratios, text-size caps or screen-width checks inside widgets.
+- `CardGrid` rows use `IntrinsicHeight`, so its children can't contain a `LayoutBuilder`.
+- **`test/screens/layout_test.dart`** fails on any overflow, from 320 to 1280 dp and 0.8x to 2x text. Extend it when adding a screen.
+- `Reveal` animates a gauge the first time it is seen, and again when its value changes.
+- Weather icons are named by OpenWeather icon code; `weatherIcon` drops the day/night suffix for codes that have only one image.
