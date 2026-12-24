@@ -40,10 +40,7 @@ class CurrentWeatherHeader extends StatelessWidget {
                 tintColor: skyColor(sky, dark: dark),
                 controlPoints: [
                   ControlPoint(position: 0.1, type: ControlPointType.visible),
-                  ControlPoint(
-                    position: 1,
-                    type: ControlPointType.transparent,
-                  ),
+                  ControlPoint(position: 1, type: ControlPointType.transparent),
                 ],
               ),
             ],
@@ -118,6 +115,8 @@ class _CurrentWeather extends ConsumerWidget {
                 style: TextStyle(
                   color: colors.heading,
                   fontSize: 72,
+                  // Matches the high and low on the day screen.
+                  fontWeight: FontWeight.w500,
                   height: 1.1,
                 ),
               ),
