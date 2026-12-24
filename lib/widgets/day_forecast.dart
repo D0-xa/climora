@@ -76,8 +76,8 @@ class DayForecast extends ConsumerWidget {
 
 /// Where things go in a row. Shared by all rows, so the icons line up.
 ///
-/// The icons sit in the middle of the row, and move right only as far as the
-/// longest date needs them to.
+/// The icons sit two thirds of the way across the card, and move only as far as
+/// the longest date or the temperatures need them to.
 class _Columns {
   const _Columns({
     required this.dayStyle,
@@ -104,13 +104,18 @@ class _Columns {
         '${format.temperature(day.max)}/${format.temperature(day.min)}',
     ]);
     final beforeIcon = chance + _DayRow.iconGap;
-    final centred = (width - _DayRow.iconSize) / 2 - beforeIcon;
+    final cardWidth = width + 2 * _DayRow.padding;
+    final preferred =
+        cardWidth * 2 / 3 -
+        _DayRow.padding -
+        _DayRow.iconSize / 2 -
+        beforeIcon;
     final most =
         width - temperatures - _gap - _DayRow.iconSize - beforeIcon;
 
     for (final (style, limit) in [
       // Full day names are worth moving the icons for, but only a little.
-      (DayStyle.medium, math.min(most, centred + 24)),
+      (DayStyle.medium, math.min(most, preferred + 24)),
       (DayStyle.short, most),
     ]) {
       final needed =
@@ -118,7 +123,7 @@ class _Columns {
       if (needed <= limit) {
         return _Columns(
           dayStyle: style,
-          date: math.min(most, math.max(centred, needed)),
+          date: math.min(most, math.max(preferred, needed)),
           chance: chance,
         );
       }

@@ -120,14 +120,14 @@ void main() {
     expect(spacing - tester.getSize(arrows.first).width, greaterThan(8));
   });
 
-  testWidgets('daily icons sit mid-row, and make way for long dates', (
+  testWidgets('daily icons sit two thirds across, and make way for text', (
     tester,
   ) async {
     await tester.pumpClimora(world);
     await tester.loadImages();
 
-    // How far each icon is from the middle of its row, to the right.
-    List<double> offsets() => [
+    // How far across the card each icon is, from 0 to 1.
+    List<double> positions() => [
       for (final icon
           in find
               .descendant(
@@ -135,18 +135,19 @@ void main() {
                 matching: find.byType(Image),
               )
               .evaluate())
-        tester.getCenter(find.byWidget(icon.widget)).dx -
-            tester.getCenter(find.byType(DayForecast)).dx,
+        (tester.getCenter(find.byWidget(icon.widget)).dx -
+                tester.getTopLeft(find.byType(DayForecast)).dx) /
+            tester.getSize(find.byType(DayForecast)).width,
     ];
 
     tester.resize(const Size(411, 891), textScale: 0.8);
     await tester.pumpAndSettle();
-    expect(offsets(), everyElement(closeTo(0, 1)));
+    expect(positions(), everyElement(closeTo(2 / 3, 0.005)));
 
     tester.resize(const Size(360, 740), textScale: 1.3);
     await tester.pumpAndSettle();
-    expect(offsets(), everyElement(greaterThan(1)));
-    expect(offsets().toSet(), hasLength(1));
+    expect(positions(), everyElement(lessThan(0.66)));
+    expect(positions().toSet(), hasLength(1));
   });
 
   testWidgets('wide screens put the details beside the forecast', (
