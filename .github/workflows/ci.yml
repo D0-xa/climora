@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: true
+      # The app bundles .env as an asset, so it has to exist. Tests never call
+      # the real API, so the key can be anything.
+      - run: echo "API_KEY=test" > .env
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
