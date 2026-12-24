@@ -49,7 +49,7 @@ class LocationService {
       context: context,
       builder: (BuildContext ctx) {
         return AlertDialog.adaptive(
-          title: Text('Grant "Climax" Location access'),
+          title: Text('Grant "Climora" Location access'),
           content: Text(
             'Your current approximate location will be displayed and used to get weather conditions.',
           ),
