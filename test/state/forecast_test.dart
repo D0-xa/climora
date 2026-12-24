@@ -92,6 +92,24 @@ void main() {
     expect(world.weather.requests, isEmpty);
   });
 
+  test('only a real move makes a fresh forecast stale', () async {
+    await start();
+    // About 2 km, which an approximate location can jump by itself.
+    world.location.reading = (
+      position: (lat: 51.518, lon: -0.12),
+      problem: null,
+    );
+    await notifier().refresh();
+    expect(oneCalls(), 1);
+
+    world.location.reading = (
+      position: (lat: 51.55, lon: -0.12),
+      problem: null,
+    );
+    await notifier().refresh();
+    expect(oneCalls(), 2);
+  });
+
   test('a refresh after 10 minutes, or in a new hour, fetches', () async {
     await start();
     world.now = testNow.add(const Duration(minutes: 11));

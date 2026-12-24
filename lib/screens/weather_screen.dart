@@ -94,8 +94,8 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
           (context) => AlertDialog.adaptive(
             title: const Text('Grant "Climora" Location access'),
             content: const Text(
-              'Your current approximate location will be displayed and used to '
-              'get weather conditions.',
+              'Your current location will be displayed and used to get weather '
+              'conditions.',
             ),
             actions: [
               TextButton(
@@ -138,10 +138,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     }
 
     return Scaffold(
-      backgroundColor: skyColor(
-        forecast.current.sky.id,
-        dark: context.isDark,
-      ),
+      backgroundColor: skyColor(forecast.current.sky.id, dark: context.isDark),
       body: Stack(
         children: [
           RefreshIndicator.adaptive(

@@ -28,8 +28,7 @@ class City {
   final String? country;
 
   /// The state and country, for telling apart places that share a name.
-  String get region =>
-      [if (state != name) state, country].nonNulls.join(', ');
+  String get region => [if (state != name) state, country].nonNulls.join(', ');
 
   /// Whether both are the same place, even if the coordinates differ slightly.
   ///
@@ -41,7 +40,9 @@ class City {
       country == other.country &&
       isNear(other.lat, other.lon, degrees: 0.1);
 
-  bool isNear(double otherLat, double otherLon, {double degrees = 0.01}) =>
+  /// The default is about 3 km. An approximate location is only accurate to
+  /// about 2 km, so it can jump that far without the device moving.
+  bool isNear(double otherLat, double otherLon, {double degrees = 0.03}) =>
       (lat - otherLat).abs() < degrees && (lon - otherLon).abs() < degrees;
 
   Map<String, Object?> toMap() => {
