@@ -1,7 +1,6 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 
 import 'package:climora/data/device_location.dart';
 import 'package:climora/data/open_weather_api.dart';
@@ -29,15 +28,5 @@ final weatherRepositoryProvider = Provider(
   (ref) => WeatherRepository(
     ref.watch(openWeatherApiProvider),
     now: ref.watch(nowProvider),
-  ),
-);
-
-/// Whether the internet can be reached.
-///
-/// Checks by contacting several sites every few seconds, so only watch this
-/// while waiting for a connection to come back.
-final onlineProvider = StreamProvider.autoDispose<bool>(
-  (ref) => InternetConnection().onStatusChange.map(
-    (status) => status == InternetStatus.connected,
   ),
 );
