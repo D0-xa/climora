@@ -115,7 +115,7 @@ class _ForecastScreenState extends State<ForecastScreen> {
                           ),
                           children: [
                             TextSpan(
-                              text: '/${_forecasts[i].tempDetails.max}',
+                              text: '/${_forecasts[i].tempDetails.min}',
                               style: TextStyle(
                                 color:
                                     darkMode
