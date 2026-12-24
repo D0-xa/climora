@@ -10,7 +10,7 @@ import 'utilities.dart';
 import 'models.dart';
 
 final apiKey = dotenv.env['API_KEY'];
-const baseUrl = 'https://api.openweathermap.org/';
+const baseUrl = 'https://pro.openweathermap.org/';
 const NetworkingService networkingService = NetworkingService(baseUrl);
 late Box _box;
 late String _unit;
