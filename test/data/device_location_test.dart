@@ -74,17 +74,25 @@ void main() {
 
   Future<LocationReading> read({bool ask = false}) =>
       const DeviceLocation().read(ask: ask);
-  LocationReading at(double lat) => (
-    position: (lat: lat, lon: 3),
-    problem: null,
+  Matcher at(double lat, {int minutesAgo = 0}) => isA<LocationReading>()
+      .having((r) => r.position, 'position', (lat: lat, lon: 3))
+      .having((r) => r.problem, 'problem', isNull)
+      .having(
+        (r) => DateTime.now().difference(r.measuredAt!).inMinutes,
+        'age',
+        minutesAgo,
+      );
+  const nowhere = (
+    position: null,
+    measuredAt: null,
+    problem: LocationProblem.unavailable,
   );
-  const nowhere = (position: null, problem: LocationProblem.unavailable);
 
   test('uses a recent position without asking for a new one', () async {
     phone
       ..known = _position(6, age: const Duration(minutes: 9))
       ..current = _position(7);
-    expect(await read(), at(6));
+    expect(await read(), at(6, minutesAgo: 9));
     expect(phone.requests, 0);
   });
 
@@ -100,7 +108,7 @@ void main() {
 
   test('falls back to one from the last hour when that is too slow', () async {
     phone.known = _position(6, age: const Duration(minutes: 50));
-    expect(await read(), at(6));
+    expect(await read(), at(6, minutesAgo: 50));
 
     phone.known = _position(6, age: const Duration(hours: 2));
     expect(await read(), nowhere);
