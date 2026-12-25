@@ -117,6 +117,43 @@ void main() {
     expect(find.text('These alerts are over.'), findsOneWidget);
   });
 
+  testWidgets('links in the text open, or say that they cannot', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    send([
+      {...flood, 'description': 'See www.weather.gov/seattle, or ask a@b.org.'},
+    ]);
+    await tester.pumpClimora(world);
+    await tester.tap(find.byType(AlertCard));
+    await tester.pumpAndSettle();
+    expect(world.links, isEmpty);
+
+    final site = find.textRange.ofSubstring('www.weather.gov/seattle');
+    await tester.tapOnText(site);
+    await tester.tapOnText(find.textRange.ofSubstring('a@b.org'));
+    await tester.pumpAndSettle();
+    expect(world.links.map((link) => '$link'), [
+      'https://www.weather.gov/seattle',
+      'mailto:a@b.org',
+    ]);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(
+      find.semantics.byPredicate(
+        (node) =>
+            node.label == 'www.weather.gov/seattle' &&
+            node.flagsCollection.isLink,
+      ),
+      findsOne,
+    );
+
+    world.canOpenLinks = false;
+    await tester.tapOnText(site);
+    await tester.pump();
+    expect(find.text("Can't open this link"), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('times follow the place and the chosen clock', (tester) async {
     world.weather.oneCall =
         (_) => oneCallJson(

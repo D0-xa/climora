@@ -31,6 +31,7 @@ void main() {
           ('summary', c.summary, skies),
           ('chip', c.chipText, [c.chip, c.card]),
           ('alert', c.onAlert, [c.alert]),
+          ('link', c.link, [c.dialogTile]),
           ('button', c.onAccent, [c.accent, c.link]),
         ])
           for (final background in backgrounds)
