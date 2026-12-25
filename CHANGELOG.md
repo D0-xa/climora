@@ -67,6 +67,8 @@ All notable changes to Climora are listed here. The format follows
 - Without access to your location, the app was stuck on "Try again".
 - The message about location access could not be dismissed without opening the
   settings.
+- After opening the settings from the search list, the bottom of the page could stay
+  blank, as if the keyboard were still open.
 - When the connection came back, the weather appeared without any sign of loading.
 - Scrolled content showed through the clock and status icons. It now blurs away
   before reaching them, and the icons always suit the background.

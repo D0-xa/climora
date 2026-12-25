@@ -145,6 +145,10 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
   List<City> _lastResults = const [];
 
   Future<void> _locate() async {
+    // Otherwise the keyboard comes back when a dialog about the location closes.
+    // If that is to open the settings, Android can lose track of it, and the app
+    // goes on leaving room for a keyboard that isn't there.
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _locating = true;
       _problem = null;
