@@ -163,6 +163,10 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
     setState(() {
       _locating = false;
       _problem = ref.read(locationProvider).problem;
+      // All the phone had was an old position, so the button stays.
+      if (!ref.read(isLocationCurrentProvider)) {
+        _problem ??= LocationProblem.unavailable;
+      }
     });
   }
 
@@ -193,12 +197,12 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
 
   List<Widget> _places() {
     final colors = context.colors;
-    final isLive = ref.watch(locationProvider.select((s) => s.isLive));
+    final isCurrent = ref.watch(isLocationCurrentProvider);
     final deviceCity = ref.watch(deviceCityProvider);
     final saved = ref.watch(savedCitiesProvider);
 
     return [
-      if (isLive)
+      if (isCurrent)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
@@ -234,7 +238,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
           ),
         ),
       // The main screen's messages are hidden behind the open list.
-      if (_problem case final problem? when !isLive)
+      if (_problem case final problem? when !isCurrent)
         _message(describeLocationProblem(problem)),
       if (deviceCity.value case final city?)
         _CityTile(
@@ -290,7 +294,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
           textAlign: TextAlign.center,
         ),
         Text(
-          isLive ? 'From your device' : 'Based on your past activity',
+          isCurrent ? 'From your device' : 'Based on your past activity',
           textAlign: TextAlign.center,
           style: TextStyle(color: colors.link),
         ),

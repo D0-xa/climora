@@ -19,7 +19,10 @@ enum LocationProblem {
   unavailable,
 }
 
-typedef LocationReading = ({Coordinates? position, LocationProblem? problem});
+/// The position may be one that the phone already had, so it says when that was
+/// measured.
+typedef LocationReading =
+    ({Coordinates? position, DateTime? measuredAt, LocationProblem? problem});
 
 /// Wraps the location plugin, so the rest of the app can be tested without it.
 ///
@@ -48,25 +51,23 @@ class DeviceLocation {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.deniedForever) {
-        return (position: null, problem: LocationProblem.permissionBlocked);
+        return _failed(LocationProblem.permissionBlocked);
       }
       if (permission == LocationPermission.denied) {
-        return (
-          position: null,
-          problem:
-              ask
-                  ? LocationProblem.permissionDenied
-                  : LocationProblem.permissionNeeded,
+        return _failed(
+          ask
+              ? LocationProblem.permissionDenied
+              : LocationProblem.permissionNeeded,
         );
       }
       return _found(await _position(ask: ask));
     } on PermissionDeniedException {
-      return (position: null, problem: LocationProblem.permissionDenied);
+      return _failed(LocationProblem.permissionDenied);
     } on LocationServiceDisabledException {
-      return (position: null, problem: LocationProblem.serviceOff);
+      return _failed(LocationProblem.serviceOff);
     } on Exception catch (e) {
       debugPrint('Could not get the location: $e');
-      return (position: null, problem: LocationProblem.unavailable);
+      return _failed(LocationProblem.unavailable);
     }
   }
 
@@ -105,8 +106,12 @@ class DeviceLocation {
 
   static LocationReading _found(Position p) => (
     position: (lat: p.latitude, lon: p.longitude),
+    measuredAt: p.timestamp,
     problem: null,
   );
+
+  static LocationReading _failed(LocationProblem problem) =>
+      (position: null, measuredAt: null, problem: problem);
 
   Future<void> openAppSettings() => Geolocator.openAppSettings();
 

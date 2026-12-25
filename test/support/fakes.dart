@@ -13,7 +13,16 @@ import 'package:climora/state/services.dart';
 import 'fake_weather.dart';
 
 class FakeLocation implements DeviceLocation {
-  LocationReading reading = (position: (lat: 51.5, lon: -0.12), problem: null);
+  FakeLocation(this._now);
+
+  final DateTime Function() _now;
+  ({Coordinates? position, LocationProblem? problem}) reading = (
+    position: (lat: 51.5, lon: -0.12),
+    problem: null,
+  );
+
+  /// How long ago the phone measured the position.
+  Duration age = Duration.zero;
   int reads = 0;
 
   /// How many of the [reads] could show the system's permission dialog.
@@ -32,7 +41,11 @@ class FakeLocation implements DeviceLocation {
     reads++;
     if (ask) asks++;
     if (delay > Duration.zero) await Future<void>.delayed(delay);
-    return reading;
+    return (
+      position: reading.position,
+      measuredAt: reading.position == null ? null : _now().subtract(age),
+      problem: reading.problem,
+    );
   }
 
   @override
@@ -55,7 +68,7 @@ class FakeWorld {
   final Box<dynamic> _box;
   final SettingsStore store;
   final weather = FakeOpenWeather();
-  final location = FakeLocation();
+  late final location = FakeLocation(() => now);
 
   /// Empty for an app built without a feedback form.
   String feedbackAddress = 'https://script.example/exec';

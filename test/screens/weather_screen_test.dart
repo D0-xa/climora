@@ -538,6 +538,35 @@ void main() {
       expect(find.text('Current location'), findsOneWidget);
     });
 
+    testWidgets('the device may have moved after 10 minutes', (tester) async {
+      final button = find.text('Use current location');
+      world.location.age = const Duration(minutes: 4);
+      await tester.pumpClimora(world);
+      await openSearch(tester);
+      expect(find.text('Current location'), findsOneWidget);
+      expect(find.text('From your device'), findsOneWidget);
+
+      // Also while the list stays open.
+      world.now = testNow.add(const Duration(minutes: 6));
+      await tester.pump(const Duration(minutes: 6));
+      await tester.pumpAndSettle();
+      expect(find.text('Current location'), findsNothing);
+      expect(find.text('Based on your past activity'), findsOneWidget);
+
+      // The phone may only have an old position to offer.
+      world.location.age = const Duration(minutes: 40);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(button, findsOneWidget);
+      expect(find.text("Can't find your location right now"), findsOneWidget);
+
+      world.location.age = Duration.zero;
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(button, findsNothing);
+      expect(find.text('Current location'), findsOneWidget);
+    });
+
     testWidgets('saved cities load only once the list is open', (tester) async {
       await world.store.saveCities([_paris, _lagos]);
       await tester.pumpClimora(world);
