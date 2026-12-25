@@ -2,8 +2,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/misc.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'package:climora/data/device_location.dart';
+import 'package:climora/data/feedback_api.dart';
 import 'package:climora/data/settings_store.dart';
 import 'package:climora/state/services.dart';
 
@@ -53,6 +56,15 @@ class FakeWorld {
   final SettingsStore store;
   final weather = FakeOpenWeather();
   final location = FakeLocation();
+
+  /// Empty for an app built without a feedback form.
+  String feedbackAddress = 'https://script.example/exec';
+  final feedback = <http.Request>[];
+
+  /// What the feedback script says.
+  http.Response Function() feedbackAnswer =
+      () => http.Response('{"ok":true}', 200);
+  final links = <Uri>[];
   DateTime now = testNow;
 
   late final List<Override> overrides = [
@@ -60,6 +72,19 @@ class FakeWorld {
     openWeatherApiProvider.overrideWithValue(weather.api),
     deviceLocationProvider.overrideWithValue(location),
     nowProvider.overrideWithValue(() => now),
+    feedbackApiProvider.overrideWithValue(
+      FeedbackApi(
+        address: feedbackAddress,
+        client: MockClient((request) async {
+          feedback.add(request);
+          return feedbackAnswer();
+        }),
+      ),
+    ),
+    appInfoProvider.overrideWith(
+      (ref) async => (version: '1.2.3 (4)', system: 'Android 17'),
+    ),
+    openLinkProvider.overrideWithValue((link) async => links.add(link)),
   ];
 
   Future<void> close() => _box.close();
