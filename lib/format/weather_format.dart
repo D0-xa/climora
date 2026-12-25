@@ -134,15 +134,6 @@ String describeWindDirection(double degrees) {
   return 'From northwest';
 }
 
-String describeUv(double uvi) {
-  final index = uvi.round();
-  if (index < 3) return 'Low';
-  if (index < 6) return 'Moderate';
-  if (index < 8) return 'High';
-  if (index < 11) return 'Very high';
-  return 'Extreme';
-}
-
 /// How old weather is, or "Now" for as long as OpenWeather has nothing newer.
 String formatAge(Duration age) {
   if (age.inMinutes < 10) return 'Now';

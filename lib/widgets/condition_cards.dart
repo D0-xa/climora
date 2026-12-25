@@ -239,7 +239,7 @@ class UvCard extends StatelessWidget {
     return _ReadingCard(
       title: title,
       value: '${conditions.uvi.round()}',
-      caption: describeUv(conditions.uvi),
+      caption: UvLevel.of(conditions.uvi).label,
       gauge: _Scale(
         top: '11+',
         bottom: '0',
@@ -248,7 +248,7 @@ class UvCard extends StatelessWidget {
           values: [(conditions.uvi / 11).clamp(0, 1)],
           builder: (context, values) {
             final level = values.single;
-            final color = uvColor(level * 11);
+            final color = UvLevel.of(level * 11).color;
             return _LevelMarker(
               level: level,
               child: ClipPath(
