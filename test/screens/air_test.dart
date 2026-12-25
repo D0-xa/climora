@@ -20,7 +20,7 @@ void main() {
   testWidgets('the card shows the level, its cause and advice', (tester) async {
     world.weather.air = (_) => airJson(level: 4, amounts: poor);
     await tester.pumpClimora(world);
-    expect(find.text('4 • Poor'), findsOneWidget);
+    expect(find.text('Poor'), findsOneWidget);
     expect(find.text('Mostly fine dust (PM2.5)'), findsOneWidget);
     expect(find.textContaining('Take it easier outside'), findsOneWidget);
     double top(Type type) => tester.getTopLeft(find.byType(type)).dy;
@@ -59,17 +59,17 @@ void main() {
           ],
         };
     await tester.pumpClimora(world);
-    expect(find.text('2 • Fair'), findsOneWidget);
+    expect(find.text('Fair'), findsOneWidget);
     world.now = DateTime.utc(2026, 12, 24, 15);
     await tester.pump(const Duration(minutes: 1));
-    expect(find.text('3 • Moderate'), findsOneWidget);
+    expect(find.text('Moderate'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     world
       ..now = DateTime.utc(2026, 12, 24, 16, 30)
       ..weather.offline = true;
     await tester.pumpClimora(world);
-    expect(find.text('5 • Very poor'), findsOneWidget);
+    expect(find.text('Very poor'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
