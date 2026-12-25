@@ -69,8 +69,13 @@ All requests use metric units, and `WeatherFormat` converts, so changing units n
 - Rain and snow are always in mm, whatever the units. `daily.rain` is a number, but hourly is `{"1h": x}`.
 - One Call `hourly` starts at the current hour (48 hours). `forecast/hourly` starts at the **next** hour (96 hours). They are merged by timestamp and grouped by local date, never by position.
 - Only One Call has to succeed. Without the hourly endpoint, later days have empty `hours`, which the UI checks.
+- `alerts` is also left out when there are none. There is no severity, some alerts have no text, and some are in the local language. Agencies split one alert into parts, so `parseAlerts` joins those. A bad alert is skipped and never fails the forecast.
 - Geocoding returns `[]` for remote places, and lists some places twice.
 - `WeatherException.detail` must never include the request URL, because it holds the API key.
+
+### Alerts
+
+`Forecast.alerts` includes those that are over, because time passes while the app is open or offline. Always read them with `alertsAt(now)`. Don't add a "no alerts" message or colours for severity: not every country's alerts arrive, so either could wrongly reassure people.
 
 ### Time
 
