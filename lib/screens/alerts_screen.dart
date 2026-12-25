@@ -10,6 +10,7 @@ import 'package:climora/state/services.dart';
 import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
+import 'package:climora/widgets/linked_text.dart';
 import 'package:climora/widgets/settings_group.dart';
 
 /// Every alert for the place on screen, in the agency's own words.
@@ -119,7 +120,7 @@ class _Alert extends StatelessWidget {
                 ),
               ],
             ),
-            for (final part in alert.texts) Text(part),
+            for (final part in alert.texts) LinkedText(part),
             if (alert.sender.isNotEmpty)
               Text('Issued by ${alert.sender}', style: muted),
           ],

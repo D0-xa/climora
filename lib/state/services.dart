@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -38,11 +39,16 @@ final feedbackApiProvider = Provider((ref) {
 
 final appInfoProvider = FutureProvider((ref) => readAppInfo());
 
-/// Opens a web page in the browser.
-final openLinkProvider = Provider<Future<void> Function(Uri)>(
-  (ref) =>
-      (link) async =>
-          launchUrl(link, mode: LaunchMode.externalApplication),
+/// Opens a web page in the browser, or an address in the email app. False if the
+/// phone has no app for it.
+final openLinkProvider = Provider<Future<bool> Function(Uri)>(
+  (ref) => (link) async {
+    try {
+      return await launchUrl(link, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      return false;
+    }
+  },
 );
 
 final weatherRepositoryProvider = Provider(

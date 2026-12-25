@@ -78,6 +78,9 @@ class FakeWorld {
   http.Response Function() feedbackAnswer =
       () => http.Response('{"ok":true}', 200);
   final links = <Uri>[];
+
+  /// Whether the phone has an app for links.
+  bool canOpenLinks = true;
   DateTime now = testNow;
 
   late final List<Override> overrides = [
@@ -97,7 +100,10 @@ class FakeWorld {
     appInfoProvider.overrideWith(
       (ref) async => (version: '1.2.3 (4)', system: 'Android 17'),
     ),
-    openLinkProvider.overrideWithValue((link) async => links.add(link)),
+    openLinkProvider.overrideWithValue((link) async {
+      links.add(link);
+      return canOpenLinks;
+    }),
   ];
 
   Future<void> close() => _box.close();
