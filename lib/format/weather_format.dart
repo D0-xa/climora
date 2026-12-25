@@ -2,40 +2,85 @@ import 'package:intl/intl.dart';
 
 import 'package:climora/models/units.dart';
 
-/// Turns the raw metric values in the models into text for one unit system.
+/// Turns the raw metric values in the models into text, the way the user chose to
+/// read them.
 class WeatherFormat {
-  const WeatherFormat(this.units);
+  const WeatherFormat(this.units, {this.twentyFourHour = true});
 
-  final UnitSystem units;
+  final Units units;
+  final bool twentyFourHour;
 
-  bool get _metric => units == UnitSystem.metric;
+  String get speedUnit => switch (units.wind) {
+    WindUnit.kmh => 'km/h',
+    WindUnit.mph => 'mph',
+    WindUnit.metresPerSecond => 'm/s',
+    WindUnit.knots => 'kn',
+  };
 
-  String get speedUnit => _metric ? 'km/h' : 'mph';
-  String get pressureUnit => _metric ? 'mbar' : 'inHg';
-  String get precipitationUnit => _metric ? 'mm' : 'in';
+  String get pressureUnit => switch (units.pressure) {
+    PressureUnit.mbar => 'mbar',
+    PressureUnit.inHg => 'inHg',
+    PressureUnit.mmHg => 'mmHg',
+  };
+
+  String get precipitationUnit => switch (units.precipitation) {
+    PrecipitationUnit.mm => 'mm',
+    PrecipitationUnit.inches => 'in',
+  };
 
   String temperature(double celsius) {
-    final degrees = (_metric ? celsius : celsius * 9 / 5 + 32).round();
-    return '$degrees°';
+    final degrees = switch (units.temperature) {
+      TemperatureUnit.celsius => celsius,
+      TemperatureUnit.fahrenheit => celsius * 9 / 5 + 32,
+    };
+    return '${degrees.round()}°';
   }
 
-  String windSpeed(double metresPerSecond) =>
-      '${(metresPerSecond * (_metric ? 3.6 : 2.236936)).round()}';
+  String windSpeed(double metresPerSecond) {
+    final speed =
+        metresPerSecond *
+        switch (units.wind) {
+          WindUnit.kmh => 3.6,
+          WindUnit.mph => 2.236936,
+          WindUnit.metresPerSecond => 1,
+          WindUnit.knots => 1.943844,
+        };
+    return '${speed.round()}';
+  }
 
-  String pressure(double hPa) =>
-      _metric
-          ? NumberFormat('#,##0', 'en').format(hPa)
-          : (hPa * 0.02953).toStringAsFixed(2);
+  String pressure(double hPa) => switch (units.pressure) {
+    PressureUnit.mbar => NumberFormat('#,##0', 'en').format(hPa),
+    PressureUnit.inHg => (hPa * 0.02953).toStringAsFixed(2),
+    PressureUnit.mmHg => '${(hPa * 0.750062).round()}',
+  };
 
   /// A total, such as a whole day's.
-  String precipitation(double mm) =>
-      _metric ? mm.toStringAsFixed(1) : (mm / 25.4).toStringAsFixed(2);
+  String precipitation(double mm) => switch (units.precipitation) {
+    PrecipitationUnit.mm => mm.toStringAsFixed(1),
+    PrecipitationUnit.inches => (mm / 25.4).toStringAsFixed(2),
+  };
 
   /// A single hour's amount, where a trace would otherwise round to zero.
   String hourlyPrecipitation(double mm) {
-    if (_metric) return mm < 0.25 ? '<0.25' : mm.toStringAsFixed(1);
+    if (units.precipitation == PrecipitationUnit.mm) {
+      return mm < 0.25 ? '<0.25' : mm.toStringAsFixed(1);
+    }
     final inches = mm / 25.4;
     return inches < 0.01 ? '<0.01' : inches.toStringAsFixed(2);
+  }
+
+  String time(DateTime time) =>
+      DateFormat(twentyFourHour ? 'HH:mm' : 'h:mm a').format(time);
+
+  /// The start of an hour, kept short because many sit side by side.
+  ///
+  /// [now] must be the local time at the same place as [hour].
+  String hour(DateTime hour, {required DateTime now}) {
+    if (isSameDay(hour, now) && hour.hour == now.hour) return 'Now';
+    // Some places are half an hour off, so theirs don't start at zero minutes.
+    return twentyFourHour || hour.minute != 0
+        ? time(hour)
+        : DateFormat('h a').format(hour);
   }
 }
 
@@ -46,12 +91,6 @@ String formatChance(double pop) =>
 
 bool isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
-
-String formatTime(DateTime time) => DateFormat('HH:mm').format(time);
-
-/// [now] must be the local time at the same place as [hour].
-String formatHour(DateTime hour, {required DateTime now}) =>
-    isSameDay(hour, now) && hour.hour == now.hour ? 'Now' : formatTime(hour);
 
 enum DayStyle {
   /// Wed

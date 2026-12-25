@@ -28,17 +28,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> chooseUnits(WidgetTester tester, String name) async {
-    await tester.tap(find.byType(CircleAvatar).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Temperature units'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(name).last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.close));
-    await tester.pumpAndSettle();
-  }
-
   void leave(WidgetTester tester) => [
     AppLifecycleState.inactive,
     AppLifecycleState.hidden,
@@ -462,7 +451,8 @@ void main() {
     expect(find.text('2.5'), findsWidgets);
     world.weather.requests.clear();
 
-    await chooseUnits(tester, 'Fahrenheit');
+    await tester.choose('Temperature', 'Fahrenheit (°F)');
+    await tester.choose('Precipitation', 'Inches (in)');
     expect(find.text('High: 68° • Low: 41°'), findsOneWidget);
     expect(find.text('0.10'), findsWidgets);
     expect(find.text('2.5'), findsNothing);

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/device_location.dart';
+import 'package:climora/models/units.dart';
 import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/day_forecast.dart';
 import 'package:climora/widgets/hour_details.dart';
@@ -84,6 +85,40 @@ void main() {
     await tester.loadImages();
     expect(find.text('Use my location'), findsOneWidget);
     await expectFits(tester, 'first launch');
+  });
+
+  testWidgets('12-hour time and the widest units fit every size', (
+    tester,
+  ) async {
+    await world.store.saveUnits(
+      const Units(
+        temperature: TemperatureUnit.fahrenheit,
+        pressure: PressureUnit.mmHg,
+        precipitation: PrecipitationUnit.inches,
+      ),
+    );
+    await tester.pumpClimora(world, twentyFourHour: false);
+    await tester.loadImages();
+    expect(find.textContaining(' PM'), findsWidgets);
+    await expectFits(tester, 'main');
+  });
+
+  testWidgets('the settings fit every size', (tester) async {
+    await tester.pumpClimora(world);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await expectFits(tester, 'settings');
+
+    for (final page in ['Send feedback', 'Privacy']) {
+      tester.resize(const Size(411, 891));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(page));
+      await tester.tap(find.text(page));
+      await tester.pumpAndSettle();
+      await expectFits(tester, page);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a day fits every size', (tester) async {

@@ -16,11 +16,13 @@ extension PumpApp on WidgetTester {
     FakeWorld world, {
     Size size = const Size(411, 891),
     double textScale = 1,
+    bool twentyFourHour = true,
   }) async {
     VisibilityDetectorController.instance.updateInterval = Duration.zero;
     resize(size, textScale: textScale);
     addTearDown(view.reset);
     addTearDown(platformDispatcher.clearAllTestValues);
+    platformDispatcher.alwaysUse24HourFormatTestValue = twentyFourHour;
 
     await pumpWidget(
       ProviderScope(
@@ -37,6 +39,19 @@ extension PumpApp on WidgetTester {
     view.devicePixelRatio = 1;
     view.physicalSize = size;
     platformDispatcher.textScaleFactorTestValue = textScale;
+  }
+
+  /// Opens the settings, and picks [option] in the row called [setting].
+  Future<void> choose(String setting, String option) async {
+    await tap(find.byTooltip('Settings'));
+    await pumpAndSettle();
+    await ensureVisible(find.text(setting));
+    await tap(find.text(setting));
+    await pumpAndSettle();
+    await tap(find.text(option).last);
+    await pumpAndSettle();
+    await pageBack();
+    await pumpAndSettle();
   }
 
   /// Images only take up space once decoded, which needs real time.

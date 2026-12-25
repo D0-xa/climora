@@ -1,0 +1,141 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+
+import 'package:climora/models/units.dart';
+import 'package:climora/screens/weather_screen.dart';
+import 'package:climora/theme/climora_colors.dart';
+
+import '../support/fakes.dart';
+import '../support/pump_app.dart';
+
+void main() {
+  late FakeWorld world;
+
+  setUp(() async => world = await FakeWorld.create());
+  tearDown(() => world.close());
+
+  Future<void> open(WidgetTester tester, [String? page]) async {
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    if (page == null) return;
+    await tester.ensureVisible(find.text(page));
+    await tester.tap(find.text(page));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('each unit changes on its own, without a request', (
+    tester,
+  ) async {
+    await tester.pumpClimora(world);
+    world.weather.requests.clear();
+    expect(find.text('18 km/h', findRichText: true), findsOneWidget);
+
+    await tester.choose('Wind', 'Knots (kn)');
+    expect(find.text('10 kn', findRichText: true), findsOneWidget);
+    expect(find.text('High: 20° • Low: 5°'), findsOneWidget);
+    expect(world.store.units, const Units(wind: WindUnit.knots));
+    expect(world.weather.requests, isEmpty);
+  });
+
+  testWidgets('the theme can differ from the phone', (tester) async {
+    await tester.pumpClimora(world);
+    ClimoraColors colors() =>
+        tester
+            .element(find.byType(WeatherScreen, skipOffstage: false))
+            .colors;
+    expect(colors(), ClimoraColors.light);
+
+    await tester.choose('Theme', 'Dark');
+    expect(colors(), ClimoraColors.dark);
+    expect(world.store.theme, ThemeChoice.dark);
+  });
+
+  testWidgets('time follows the phone until chosen', (tester) async {
+    await tester.pumpClimora(world, twentyFourHour: false);
+    expect(find.text('4 PM'), findsWidgets);
+
+    // Changed in the phone's settings, while the app is in the background.
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await tester.pumpAndSettle();
+    expect(find.text('16:00'), findsWidgets);
+
+    await tester.choose('Time', '12-hour (2:00 PM)');
+    expect(find.text('4 PM'), findsWidgets);
+    expect(find.text('16:00'), findsNothing);
+  });
+
+  testWidgets('the credit links to OpenWeather', (tester) async {
+    await tester.pumpClimora(world);
+    final credit = find.text('Weather data provided by OpenWeather');
+    await tester.ensureVisible(credit);
+    await tester.tap(credit);
+    expect(world.links, [Uri.parse('https://openweathermap.org')]);
+  });
+
+  group('feedback', () {
+    final send = find.widgetWithText(ElevatedButton, 'Send');
+
+    Future<void> write(WidgetTester tester, String text, String email) async {
+      await tester.enterText(find.byType(TextFormField).first, text);
+      await tester.enterText(find.byType(TextFormField).last, email);
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is checked, sent and thanked for', (tester) async {
+      await tester.pumpClimora(world);
+      await open(tester, 'Send feedback');
+      expect(
+        find.text('Sent with it: Climora 1.2.3 (4), Android 17'),
+        findsOneWidget,
+      );
+
+      await write(tester, '  ', 'nope');
+      expect(find.text('Write a message first'), findsOneWidget);
+      expect(find.text('Check this address, or leave it empty'), findsOneWidget);
+      expect(world.feedback, isEmpty);
+
+      await tester.tap(find.text('Idea'));
+      await write(tester, ' More snow ', '');
+      expect(jsonDecode(world.feedback.single.body), {
+        'kind': 'Idea',
+        'message': 'More snow',
+        'email': '',
+        'about': 'Climora 1.2.3 (4), Android 17',
+      });
+      expect(find.textContaining('Thank you'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
+    });
+
+    testWidgets('keeps the text when it cannot be sent', (tester) async {
+      world.feedbackAnswer = () => throw http.ClientException('No route');
+      await tester.pumpClimora(world);
+      await open(tester, 'Send feedback');
+      await write(tester, 'More snow', '');
+      expect(find.textContaining('Check your connection'), findsOneWidget);
+      expect(find.text('More snow'), findsOneWidget);
+
+      world.feedbackAnswer = () => http.Response('{"ok":true}', 200);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Thank you'), findsOneWidget);
+    });
+
+    testWidgets('is hidden in a build without an address', (tester) async {
+      world.feedbackAddress = '';
+      await tester.pumpClimora(world);
+      await open(tester);
+      expect(find.text('Privacy'), findsOneWidget);
+      expect(find.text('Send feedback'), findsNothing);
+    });
+  });
+}

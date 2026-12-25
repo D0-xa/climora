@@ -15,8 +15,8 @@ void main() {
     expect(age(48 * 60), 'Updated 2 days ago');
   });
 
-  const metric = WeatherFormat(UnitSystem.metric);
-  const imperial = WeatherFormat(UnitSystem.imperial);
+  const metric = WeatherFormat(Units.metric);
+  const imperial = WeatherFormat(Units.imperial);
 
   test('temperature', () {
     expect(metric.temperature(21.4), '21°');
@@ -31,12 +31,18 @@ void main() {
   test('wind speed', () {
     expect(metric.windSpeed(10), '36');
     expect(imperial.windSpeed(10), '22');
+    String inUnit(WindUnit unit) =>
+        WeatherFormat(Units(wind: unit)).windSpeed(10);
+    expect(inUnit(WindUnit.metresPerSecond), '10');
+    expect(inUnit(WindUnit.knots), '19');
   });
 
   test('pressure', () {
     expect(metric.pressure(1013), '1,013');
     expect(metric.pressure(998), '998');
     expect(imperial.pressure(1013), '29.91');
+    const mmHg = WeatherFormat(Units(pressure: PressureUnit.mmHg));
+    expect(mmHg.pressure(1013.25), '760');
   });
 
   test('precipitation', () {
@@ -76,7 +82,21 @@ void main() {
     expect(formatDay(later, DayStyle.weekday, now: now), 'Wed');
     expect(formatDay(later, DayStyle.short, now: now), 'Wed 30 Dec');
     expect(formatDay(later, DayStyle.medium, now: now), 'Wednesday 30 Dec');
-    expect(formatHour(DateTime.utc(2026, 12, 24, 14), now: now), 'Now');
-    expect(formatHour(later, now: now), '14:00');
+    expect(metric.hour(DateTime.utc(2026, 12, 24, 14), now: now), 'Now');
+    expect(metric.hour(later, now: now), '14:00');
+  });
+
+  test('12-hour time', () {
+    const format = WeatherFormat(Units.metric, twentyFourHour: false);
+    final now = DateTime.utc(2026, 12, 24, 14, 20);
+    DateTime at(int hour, [int minute = 0]) =>
+        DateTime.utc(2026, 12, 25, hour, minute);
+    expect(format.time(at(0, 5)), '12:05 AM');
+    expect(format.time(at(17, 5)), '5:05 PM');
+    expect(format.hour(at(12), now: now), '12 PM');
+    expect(format.hour(at(0), now: now), '12 AM');
+    // As in India, where hours in the forecast start at half past.
+    expect(format.hour(at(9, 30), now: now), '9:30 AM');
+    expect(format.hour(DateTime.utc(2026, 12, 24, 14), now: now), 'Now');
   });
 }

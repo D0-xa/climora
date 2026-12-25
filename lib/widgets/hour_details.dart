@@ -135,7 +135,7 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
                       ...item(context, format, _hours[i]),
                       _label(
                         context,
-                        formatHour(_hours[i].time, now: widget.now),
+                        format.hour(_hours[i].time, now: widget.now),
                       ),
                     ],
                   ),

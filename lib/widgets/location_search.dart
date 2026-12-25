@@ -5,14 +5,13 @@ import 'package:climora/data/device_location.dart';
 import 'package:climora/data/weather_exception.dart';
 import 'package:climora/format/failure_text.dart';
 import 'package:climora/models/city.dart';
+import 'package:climora/screens/settings_screen.dart';
 import 'package:climora/state/cities.dart';
 import 'package:climora/state/forecast.dart';
 import 'package:climora/state/location.dart';
 import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
-
-import 'settings.dart';
 
 /// The search bar. It shows the current city, and opens into the city list.
 class LocationSearch extends ConsumerStatefulWidget {
@@ -74,16 +73,17 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
           color: dark ? const Color(0xffd4d4d4) : Colors.grey.shade800,
         ),
         barTrailing: [
-          GestureDetector(
-            onTap:
-                () => showAdaptiveDialog<void>(
-                  context: context,
-                  builder: (_) => const SettingsDialog(),
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            color: dark ? const Color(0xffd4d4d4) : Colors.grey.shade800,
+            onPressed:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SettingsScreen(),
+                  ),
                 ),
-            child: const CircleAvatar(
-              backgroundImage: AssetImage('assets/images/avatar.jpeg'),
-              radius: 16,
-            ),
           ),
         ],
         barElevation: const WidgetStatePropertyAll(0.5),
