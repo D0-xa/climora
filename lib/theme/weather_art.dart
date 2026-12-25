@@ -23,13 +23,16 @@ Color skyColor(int id, {required bool dark}) {
   return Color(dark ? night : light);
 }
 
+bool isSnow(int id) => id >= 600 && id < 700;
+
 /// The header picture for an OpenWeather condition code.
 String skyImage(int id, {required bool dark}) {
   final name = switch (id) {
     < 300 => 'Storm',
     < 500 => 'Rain',
     < 600 => 'Storm',
-    < 700 => 'Rain',
+    // With [Snowfall] in front.
+    < 700 => 'Cloudy',
     < 800 => 'Cloudy',
     < 802 => 'Clear',
     _ => 'Cloudy',

@@ -13,6 +13,8 @@ import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
 
+import 'layout.dart';
+
 /// The search bar. It shows the current city, and opens into the city list.
 class LocationSearch extends ConsumerStatefulWidget {
   const LocationSearch({super.key});
@@ -24,7 +26,11 @@ class LocationSearch extends ConsumerStatefulWidget {
 class _LocationSearchState extends ConsumerState<LocationSearch> {
   final _controller = SearchController();
 
-  String get _cityName => ref.read(forecastProvider).forecast?.city.name ?? '';
+  /// Empty while the device's city is still unknown, which shows the hint.
+  static String _nameIn(ForecastState state) =>
+      (state.isLoading ? state.next : state.forecast?.city)?.name ?? '';
+
+  String get _cityName => _nameIn(ref.read(forecastProvider));
 
   @override
   void initState() {
@@ -46,9 +52,10 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(forecastProvider.select((s) => s.forecast?.city.name), (_, _) {
+    ref.listen(forecastProvider.select(_nameIn), (_, _) {
       if (!_controller.isOpen) _controller.text = _cityName;
     });
+    final name = ref.watch(forecastProvider.select(_nameIn));
     final dark = context.isDark;
     final sky = ref.watch(
       forecastProvider.select((s) => s.forecast?.current.sky.id ?? 800),
@@ -56,62 +63,109 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
     final skyTint = skyColor(sky, dark: dark);
 
     return ExcludeFocus(
-      child: SearchAnchor.bar(
-        searchController: _controller,
-        suggestionsBuilder:
-            (context, controller) => [
-              LocationSuggestions(query: controller.text.trim(), onPick: _pick),
-            ],
-        onOpen: _controller.clear,
-        onClose: () => _controller.text = _cityName,
-        isFullScreen: false,
-        // Only seen before there is a city to name.
-        barHintText: 'Search for a location',
-        shrinkWrap: true,
-        barLeading: Icon(
-          Icons.location_on_outlined,
-          color: dark ? const Color(0xffd4d4d4) : Colors.grey.shade800,
-        ),
-        barTrailing: [
-          IconButton(
-            tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined),
-            color: dark ? const Color(0xffd4d4d4) : Colors.grey.shade800,
-            onPressed:
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => const SettingsScreen(),
-                  ),
-                ),
-          ),
-        ],
-        // The settings button has 12 of its own around the icon, so this leaves 16
-        // on both sides.
-        barPadding: const WidgetStatePropertyAll(
-          EdgeInsetsDirectional.only(start: 16, end: 4),
-        ),
-        barElevation: const WidgetStatePropertyAll(0.5),
-        barBackgroundColor: WidgetStatePropertyAll(
-          dark
-              ? Color.lerp(skyTint, const Color(0xff002134), 0.3)
-              : const Color(0xffe5f0ff),
-        ),
-        barTextStyle: WidgetStatePropertyAll(
-          TextStyle(
-            fontSize: 20,
-            color: dark ? const Color(0xffd4d4d4) : Colors.black,
-          ),
-        ),
-        viewBackgroundColor: Color.lerp(
-          skyTint,
-          dark ? Colors.black : Colors.white,
-          0.4,
-        ),
-        viewHintText: 'Search for a location',
-        textCapitalization: TextCapitalization.words,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final fontSize = CityName.fontSize(
+            context,
+            name,
+            constraints.maxWidth,
+          );
+          return _bar(dark, skyTint, fontSize);
+        },
       ),
     );
+  }
+
+  Widget _bar(bool dark, Color skyTint, double fontSize) {
+    return SearchAnchor.bar(
+      searchController: _controller,
+      suggestionsBuilder:
+          (context, controller) => [
+            LocationSuggestions(query: controller.text.trim(), onPick: _pick),
+          ],
+      onOpen: _controller.clear,
+      onClose: () => _controller.text = _cityName,
+      isFullScreen: false,
+      // Only seen before there is a city to name.
+      barHintText: 'Search for a location',
+      shrinkWrap: true,
+      barLeading: Icon(
+        Icons.location_on_outlined,
+        color: dark ? const Color(0xffd4d4d4) : Colors.grey.shade800,
+      ),
+      barTrailing: [
+        IconButton(
+          tooltip: 'Settings',
+          icon: const Icon(Icons.settings_outlined),
+          color: dark ? const Color(0xffd4d4d4) : Colors.grey.shade800,
+          onPressed:
+              () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const SettingsScreen(),
+                ),
+              ),
+        ),
+      ],
+      // The settings button has 12 of its own around the icon, so this leaves 16
+      // on both sides.
+      barPadding: const WidgetStatePropertyAll(
+        EdgeInsetsDirectional.only(start: 16, end: 4),
+      ),
+      barElevation: const WidgetStatePropertyAll(0.5),
+      barBackgroundColor: WidgetStatePropertyAll(
+        dark
+            ? Color.lerp(skyTint, const Color(0xff002134), 0.3)
+            : const Color(0xffe5f0ff),
+      ),
+      barTextStyle: WidgetStatePropertyAll(
+        TextStyle(
+          fontSize: fontSize,
+          color: dark ? const Color(0xffd4d4d4) : Colors.black,
+        ),
+      ),
+      viewBackgroundColor: Color.lerp(
+        skyTint,
+        dark ? Colors.black : Colors.white,
+        0.4,
+      ),
+      viewHintText: 'Search for a location',
+      textCapitalization: TextCapitalization.words,
+    );
+  }
+}
+
+/// How the name of a city fits in the search bar.
+abstract final class CityName {
+  static const _largest = 20.0;
+  static const _smallest = 15.0;
+
+  /// Everything in the bar beside the name: the icons, the space around them,
+  /// and a little for the text field's cursor.
+  static const _besideName = 116.0;
+
+  /// The largest size at which [name] fits in a bar this wide, or else the
+  /// smallest one that is still easy to read.
+  static double fontSize(BuildContext context, String name, double barWidth) {
+    var size = _largest;
+    while (size > _smallest && !_fitsAt(context, name, barWidth, size)) {
+      size--;
+    }
+    return size;
+  }
+
+  static bool fits(BuildContext context, String name, double barWidth) =>
+      _fitsAt(context, name, barWidth, _smallest);
+
+  static bool _fitsAt(
+    BuildContext context,
+    String name,
+    double barWidth,
+    double size,
+  ) {
+    final style = Theme.of(context).textTheme.bodyLarge!;
+    final width = textWidth(context, name, style.copyWith(fontSize: size));
+    return width <= barWidth - _besideName;
   }
 }
 

@@ -130,7 +130,7 @@ class _Message extends StatelessWidget {
   }
 }
 
-/// Shown while the weather loads.
+/// Shown while trying again after a problem.
 class Spinner extends StatelessWidget {
   const Spinner({super.key});
 

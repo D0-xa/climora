@@ -31,6 +31,7 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     required this.tab,
     required this.selectedTab,
     required this.loadingBackground,
+    required this.placeholder,
   });
 
   static final light = ClimoraColors(
@@ -58,6 +59,7 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     tab: Colors.white30,
     selectedTab: Colors.white,
     loadingBackground: Colors.white,
+    placeholder: const Color(0xffe3e8ef),
   );
 
   static final dark = ClimoraColors(
@@ -85,6 +87,7 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     tab: const Color(0x4d011d33),
     selectedTab: const Color(0xff011d33),
     loadingBackground: const Color(0xff141414),
+    placeholder: const Color(0xff2a2f35),
   );
 
   final Color card;
@@ -118,6 +121,9 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
   final Color tab;
   final Color selectedTab;
   final Color loadingBackground;
+
+  /// The shapes shown while the weather loads.
+  final Color placeholder;
 
   /// The two sets are only ever swapped whole, never adjusted.
   @override

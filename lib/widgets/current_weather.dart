@@ -10,6 +10,9 @@ import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
 
+import 'location_search.dart' show CityName;
+import 'snowfall.dart';
+
 /// The top of the main screen: search, the weather now, and a picture of it.
 class CurrentWeatherHeader extends StatelessWidget {
   const CurrentWeatherHeader(this.forecast, {
@@ -26,9 +29,14 @@ class CurrentWeatherHeader extends StatelessWidget {
   /// How long ago [forecast] was fetched.
   final Duration age;
 
+  /// At least this tall, so the picture has room below the text.
+  static double minHeight(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    return math.min(440, math.min(screen.width / 1.12, screen.height * 0.55));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screen = MediaQuery.sizeOf(context);
     final sky = forecast.current.sky.id;
     final dark = context.isDark;
     // Large text runs further down, so this keeps it above the busy part of the
@@ -61,13 +69,11 @@ class CurrentWeatherHeader extends StatelessWidget {
             ),
           ),
         ),
+        if (isSnow(sky)) Positioned.fill(child: Snowfall(id: sky)),
         ConstrainedBox(
           constraints: BoxConstraints(
             minWidth: double.infinity,
-            minHeight: math.min(
-              440,
-              math.min(screen.width / 1.12, screen.height * 0.55),
-            ),
+            minHeight: minHeight(context),
           ),
           child: SafeArea(
             bottom: false,
@@ -145,11 +151,22 @@ class _CurrentWeather extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The search bar above is as wide as this, and can't show all of it.
+        LayoutBuilder(
+          builder:
+              (context, constraints) =>
+                  CityName.fits(context, city.name, constraints.maxWidth)
+                      ? const SizedBox.shrink()
+                      : Text(
+                        city.name,
+                        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                          color: colors.heading,
+                        ),
+                      ),
+        ),
         Text(
           [formatAge(age), if (city.region.isNotEmpty) city.region].join(' • '),
           style: heading,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
         LayoutBuilder(
           builder: (context, constraints) {
