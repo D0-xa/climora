@@ -89,7 +89,6 @@ void main() {
 
   testWidgets('the credit links to OpenWeather', (tester) async {
     await tester.pumpClimora(world);
-    await open(tester);
     final credit = find.text('Weather data provided by OpenWeather');
     await tester.ensureVisible(credit);
     await tester.tap(credit);

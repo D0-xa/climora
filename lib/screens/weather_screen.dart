@@ -21,6 +21,7 @@ import 'package:climora/widgets/hour_details.dart';
 import 'package:climora/widgets/hour_forecast.dart';
 import 'package:climora/widgets/layout.dart';
 import 'package:climora/widgets/location_search.dart';
+import 'package:climora/widgets/open_weather_credit.dart';
 import 'package:climora/widgets/problem_view.dart';
 import 'package:climora/widgets/quiet_retry.dart';
 import 'package:climora/widgets/status_bar.dart';
@@ -289,6 +290,7 @@ class _WeatherPage extends StatelessWidget {
                   ),
                 ),
                 HourDetails(day: today, now: now),
+                const Center(child: OpenWeatherCredit()),
               ],
             ),
           ),
