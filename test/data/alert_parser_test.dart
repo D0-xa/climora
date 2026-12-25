@@ -51,6 +51,21 @@ void main() {
     expect(parseAlerts('none', clock), isEmpty);
   });
 
+  test('the preview is one line that says what it is about', () {
+    String preview(String text) =>
+        parseAlerts([
+          alertJson(
+            event: 'Yellow Warning',
+            start: utc(25, 6),
+            end: utc(25, 7),
+            text: text,
+          ),
+        ], clock).single.preview;
+    expect(preview('Heavy rain.\n\nStay  in.'), 'Heavy rain. Stay in.');
+    expect(preview('* WHAT...Rip currents.\n\n* WHERE...'), startsWith('Rip'));
+    expect(preview(''), '');
+  });
+
   group('parts of one alert', () {
     Json snow(DateTime start, DateTime end, String text) =>
         alertJson(event: 'Snow', start: start, end: end, text: text);

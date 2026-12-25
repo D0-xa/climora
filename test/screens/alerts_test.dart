@@ -46,6 +46,7 @@ void main() {
     send([wind, flood]);
     await tester.pumpClimora(world);
     expect(find.text('Flood warning'), findsOneWidget);
+    expect(find.text('Rivers are high.'), findsOneWidget);
     expect(find.text('Until 18:00 · +1 more'), findsOneWidget);
     expect(find.byIcon(Icons.flood), findsOneWidget);
     expect(
