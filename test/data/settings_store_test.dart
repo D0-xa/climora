@@ -52,12 +52,34 @@ void main() {
     await before.saveUnits(UnitSystem.imperial);
     await before.saveCities(const [paris]);
     await before.saveLastPosition((lat: 10, lon: 20));
+    final forecast = (
+      city: paris,
+      picked: true,
+      oneCall: '{"a":1}',
+      hourly: null,
+      fetchedAt: DateTime(2026, 12, 24, 14, 20),
+    );
+    await before.saveForecast(forecast);
     await Hive.close();
 
     final after = await open();
     expect(after.units, UnitSystem.imperial);
     expect(after.cities, const [paris]);
     expect(after.lastPosition, (lat: 10.0, lon: 20.0));
+    expect(after.forecast, forecast);
+  });
+
+  test('ignores a forecast saved in another shape', () async {
+    final store = await open();
+    final box = Hive.box<dynamic>(SettingsStore.boxName);
+    for (final value in [
+      'text',
+      const <String, Object>{},
+      {'city': 'Paris', 'picked': true, 'oneCall': '', 'fetchedAt': 1},
+    ]) {
+      await box.put('forecast', value);
+      expect(store.forecast, isNull);
+    }
   });
 
   test('starts empty', () async {
@@ -65,5 +87,6 @@ void main() {
     expect(store.units, UnitSystem.metric);
     expect(store.cities, isEmpty);
     expect(store.lastPosition, isNull);
+    expect(store.forecast, isNull);
   });
 }

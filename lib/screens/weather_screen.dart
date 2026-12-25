@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,6 +39,40 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
   /// The key moves the search bar along when the weather first appears. A new
   /// one would break the old one's list, which is often still closing.
   final _search = LocationSearch(key: GlobalKey());
+
+  late final AppLifecycleListener _lifecycle;
+  late final Timer _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    // Not onResume, which also follows system dialogs that cover the app.
+    _lifecycle = AppLifecycleListener(onShow: _onReturn);
+    // Keeps the age of the weather, the current hour and the sun up to date.
+    _clock = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _clock.cancel();
+    super.dispose();
+  }
+
+  void _onReturn() {
+    setState(() {});
+    // [QuietRetry] sees to a lost connection.
+    if (ref.read(forecastProvider).failure == WeatherFailure.offline) return;
+    ref.read(forecastProvider.notifier).refreshOnReturn();
+  }
+
+  Future<void> _onPull() async {
+    final wasFresh = await ref.read(forecastProvider.notifier).refresh();
+    if (wasFresh && mounted) _showMessage('Already up to date');
+  }
 
   void _onForecastChange(ForecastState? before, ForecastState after) {
     if (after.forecast == null || after.isLoading) return;
@@ -171,6 +207,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 
   Widget _weather(Forecast forecast, {required bool isLoading}) {
     final background = skyColor(forecast.current.sky.id, dark: context.isDark);
+    final now = ref.watch(nowProvider)();
 
     return Scaffold(
       backgroundColor: background,
@@ -180,11 +217,12 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
             color: background,
             child: RefreshIndicator.adaptive(
               color: context.colors.accent,
-              onRefresh: ref.read(forecastProvider.notifier).refresh,
+              onRefresh: _onPull,
               child: _WeatherPage(
                 forecast,
                 search: _search,
-                now: forecast.clock.local(ref.watch(nowProvider)()),
+                now: forecast.clock.local(now),
+                age: now.difference(forecast.fetchedAt),
               ),
             ),
           ),
@@ -196,13 +234,19 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 }
 
 class _WeatherPage extends StatelessWidget {
-  const _WeatherPage(this.forecast, {required this.search, required this.now});
+  const _WeatherPage(
+    this.forecast, {
+    required this.search,
+    required this.now,
+    required this.age,
+  });
 
   final Forecast forecast;
   final Widget search;
 
   /// The local time at the forecast's location.
   final DateTime now;
+  final Duration age;
 
   @override
   Widget build(BuildContext context) {
@@ -214,7 +258,7 @@ class _WeatherPage extends StatelessWidget {
       primary: true,
       child: Column(
         children: [
-          CurrentWeatherHeader(forecast, search: search),
+          CurrentWeatherHeader(forecast, search: search, age: age),
           SafeArea(
             top: false,
             minimum: const EdgeInsets.only(top: 12, bottom: 24),

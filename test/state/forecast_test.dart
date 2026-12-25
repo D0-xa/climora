@@ -19,7 +19,8 @@ const _paris = City(name: 'Paris', lat: 48.85, lon: 2.35);
 
 /// Lets a test decide when each forecast arrives.
 class _SlowRepository extends WeatherRepository {
-  _SlowRepository(super.api) : super(now: () => testNow);
+  _SlowRepository(super.api, {required super.store})
+    : super(now: () => testNow);
 
   final pending = <String, Completer<void>>{};
 
@@ -140,6 +141,66 @@ void main() {
     expect(state().forecast!.city, _paris);
   });
 
+  group('the next launch', () {
+    /// A new container on the same storage, like closing and opening the app.
+    Future<void> relaunch() async {
+      container = ProviderContainer.test(
+        overrides: world.overrides,
+        retry: (_, _) => null,
+      );
+      world.weather.requests.clear();
+      state();
+    }
+
+    test('shows the saved weather at once, then replaces it', () async {
+      await start();
+      world.now = testNow.add(const Duration(minutes: 30));
+      await relaunch();
+      expect(state().forecast!.city.name, 'London');
+      expect(state().isLoading, isFalse);
+
+      await pumpEventQueue();
+      expect(oneCalls(), 1);
+      expect(state().forecast!.fetchedAt, world.now);
+    });
+
+    test('makes no requests while the saved weather is fresh', () async {
+      await start();
+      await relaunch();
+      await pumpEventQueue();
+      expect(world.weather.requests, isEmpty);
+    });
+
+    test('opens where the device is, not with a picked city', () async {
+      await start();
+      await notifier().show(_paris);
+      await relaunch();
+      await pumpEventQueue();
+      expect(state().forecast!.city.name, 'London');
+    });
+
+    test('opens with the picked city while there is no location', () async {
+      world.location.fail(LocationProblem.permissionNeeded);
+      await start();
+      await notifier().show(_paris);
+      world.now = testNow.add(const Duration(days: 2));
+      await relaunch();
+      expect(state().forecast, isNull);
+      await pumpEventQueue();
+      expect(state().forecast!.city, _paris);
+      expect(state().city, _paris);
+
+      world.location.reading = (
+        position: (lat: 51.5, lon: -0.12),
+        problem: null,
+      );
+      await relaunch();
+      await pumpEventQueue();
+      expect(state().forecast!.city.name, 'London');
+      expect(state().city, isNull);
+    });
+  });
+
   test('refreshing keeps showing the picked city', () async {
     await start();
     await notifier().show(_paris);
@@ -150,7 +211,10 @@ void main() {
   });
 
   test('a slow answer cannot replace a newer choice', () async {
-    final repository = _SlowRepository(world.weather.api);
+    final repository = _SlowRepository(
+      world.weather.api,
+      store: world.store,
+    );
     container = ProviderContainer.test(
       overrides: [
         ...world.overrides,

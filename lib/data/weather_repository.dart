@@ -1,18 +1,28 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
 
 import 'open_weather_api.dart';
+import 'settings_store.dart';
 import 'weather_exception.dart';
 import 'weather_parser.dart';
 
 /// Loads weather and places as app models. Throws [WeatherException].
 class WeatherRepository {
-  const WeatherRepository(this._api, {required this.now});
+  WeatherRepository(this._api, {required this.store, required this.now});
+
+  /// How old a saved forecast may be and still be worth showing.
+  static const maxSavedAge = Duration(hours: 24);
 
   final OpenWeatherApi _api;
+  final SettingsStore store;
   final DateTime Function() now;
+
+  /// What each forecast was made from, for [save]. Forgotten along with it.
+  final _responses = Expando<({Json oneCall, Json? hourly})>();
 
   /// Pass [city] when the place is already known, to save looking up its name.
   ///
@@ -29,7 +39,7 @@ class WeatherRepository {
     final hourly = await hourlyRequest;
     final place = city ?? await cityRequest;
 
-    return _parse(
+    final forecast = _parse(
       () => parseForecast(
         city: place ?? City(name: _fallbackName(hourly), lat: lat, lon: lon),
         oneCall: oneCall,
@@ -37,6 +47,53 @@ class WeatherRepository {
         fetchedAt: now(),
       ),
     );
+    _responses[forecast] = (oneCall: oneCall, hourly: hourly);
+    return forecast;
+  }
+
+  /// Keeps [forecast] to open with next time. It must come from [this.forecast].
+  Future<void> save(Forecast forecast, {required bool picked}) async {
+    final responses = _responses[forecast];
+    if (responses == null) return;
+    await store.saveForecast((
+      city: forecast.city,
+      picked: picked,
+      oneCall: jsonEncode(responses.oneCall),
+      hourly: switch (responses.hourly) {
+        final hourly? => jsonEncode(hourly),
+        null => null,
+      },
+      fetchedAt: forecast.fetchedAt,
+    ));
+  }
+
+  /// What to open with: the saved forecast unless it is too old, and the city if
+  /// the user picked it.
+  ({City? picked, Forecast? forecast}) saved() {
+    final saved = store.forecast;
+    if (saved == null) return (picked: null, forecast: null);
+
+    final now = this.now();
+    final age = now.difference(saved.fetchedAt);
+    Forecast? forecast;
+    // Negative if the phone's clock was changed.
+    if (!age.isNegative && age < maxSavedAge) {
+      try {
+        forecast = parseForecast(
+          city: saved.city,
+          oneCall: jsonDecode(saved.oneCall) as Json,
+          hourly: switch (saved.hourly) {
+            final hourly? => jsonDecode(hourly) as Json,
+            null => null,
+          },
+          fetchedAt: saved.fetchedAt,
+          now: now,
+        );
+      } on Object catch (e) {
+        debugPrint('Could not read the saved forecast: $e');
+      }
+    }
+    return (picked: saved.picked ? saved.city : null, forecast: forecast);
   }
 
   Future<CityWeather> cityWeather(City city) async {
