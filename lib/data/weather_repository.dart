@@ -17,37 +17,44 @@ class WeatherRepository {
   /// How old a saved forecast may be and still be worth showing.
   static const maxSavedAge = Duration(hours: 24);
 
+  /// How much longer than the weather the air quality may take.
+  static const _airPatience = Duration(seconds: 2);
+
   final OpenWeatherApi _api;
   final SettingsStore store;
   final DateTime Function() now;
 
   /// What each forecast was made from, for [save]. Forgotten along with it.
-  final _responses = Expando<({Json oneCall, Json? hourly})>();
+  final _responses = Expando<({Json oneCall, Json? hourly, Json? air})>();
 
   /// Pass [city] when the place is already known, to save looking up its name.
   ///
   /// Only One Call has to succeed. Without the hourly forecast the later days
-  /// lose their hours, and without a name the place is "Current location".
+  /// lose their hours, without the air quality its card is left out, and without a
+  /// name the place is "Current location".
   Future<Forecast> forecast({
     required double lat,
     required double lon,
     City? city,
   }) async {
     final hourlyRequest = _orNull(_api.hourly(lat, lon));
+    final airRequest = _orNull(_api.air(lat, lon));
     final cityRequest = city == null ? _orNull(cityAt(lat, lon)) : null;
     final oneCall = await _api.oneCall(lat, lon);
     final hourly = await hourlyRequest;
     final place = city ?? await cityRequest;
+    final air = await airRequest.timeout(_airPatience, onTimeout: () => null);
 
     final forecast = _parse(
       () => parseForecast(
         city: place ?? City(name: _fallbackName(hourly), lat: lat, lon: lon),
         oneCall: oneCall,
         hourly: hourly,
+        air: air,
         fetchedAt: now(),
       ),
     );
-    _responses[forecast] = (oneCall: oneCall, hourly: hourly);
+    _responses[forecast] = (oneCall: oneCall, hourly: hourly, air: air);
     return forecast;
   }
 
@@ -61,6 +68,10 @@ class WeatherRepository {
       oneCall: jsonEncode(responses.oneCall),
       hourly: switch (responses.hourly) {
         final hourly? => jsonEncode(hourly),
+        null => null,
+      },
+      air: switch (responses.air) {
+        final air? => jsonEncode(air),
         null => null,
       },
       fetchedAt: forecast.fetchedAt,
@@ -84,6 +95,10 @@ class WeatherRepository {
           oneCall: jsonDecode(saved.oneCall) as Json,
           hourly: switch (saved.hourly) {
             final hourly? => jsonDecode(hourly) as Json,
+            null => null,
+          },
+          air: switch (saved.air) {
+            final air? => jsonDecode(air) as Json,
             null => null,
           },
           fetchedAt: saved.fetchedAt,

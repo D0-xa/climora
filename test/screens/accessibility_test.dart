@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/widgets/air_card.dart';
 import 'package:climora/widgets/alert_card.dart';
 
 import '../support/fake_weather.dart';
@@ -39,6 +40,7 @@ void main() {
       'UV index, 1, Low',
       'Pressure, 1,013 millibars',
       'Sunrise 08:00, sunset 16:00',
+      'Air quality, 2 out of 5, Fair, Mostly dust, Fine for almost everyone',
       '16:00, 40% chance of precipitation, less than 0.25 millimetres',
     ]) {
       expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
@@ -65,6 +67,22 @@ void main() {
       find.bySemanticsLabel('16:00, 18 kilometres per hour, From northeast'),
       findsOneWidget,
     );
+
+    // The air quality page.
+    final air = tester.getSemantics(
+      find.bySemanticsLabel(RegExp('^Air quality, ')),
+    );
+    expect(air, isSemantics(isButton: true, hasTapAction: true));
+    await tester.tap(find.byType(AirCard));
+    await tester.pumpAndSettle();
+    for (final label in [
+      '16:00, 2, Fair',
+      'Dust, Fair, 21 micrograms per cubic metre',
+    ]) {
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+    }
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     // The same sentence, now on its tab.
     await tester.tap(friday);

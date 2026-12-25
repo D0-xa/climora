@@ -56,7 +56,7 @@ void main() {
     expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
     expect(find.text('Now • England, GB'), findsOneWidget);
     expect(find.text('High: 20° • Low: 5°'), findsOneWidget);
-    expect(world.weather.requests, hasLength(3));
+    expect(world.weather.requests, hasLength(4));
   });
 
   group('when nothing can be loaded', () {

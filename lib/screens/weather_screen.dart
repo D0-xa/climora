@@ -14,6 +14,7 @@ import 'package:climora/state/location.dart';
 import 'package:climora/state/services.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
+import 'package:climora/widgets/air_card.dart';
 import 'package:climora/widgets/alert_card.dart';
 import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/current_weather.dart';
@@ -259,6 +260,7 @@ class _WeatherPage extends StatelessWidget {
     final today = forecast.days.first;
     final alerts = forecast.alertsAt(now);
     final nextHour = forecast.nextHourAt(age);
+    final air = forecast.airFrom(now).firstOrNull;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -290,6 +292,7 @@ class _WeatherPage extends StatelessWidget {
                           PressureCard(conditions),
                         ],
                       ),
+                      if (air != null) AirCard(air),
                       SunCard(conditions, now: now),
                     ],
                   ),

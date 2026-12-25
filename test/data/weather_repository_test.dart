@@ -42,6 +42,7 @@ void main() {
       expect(saved.forecast!.current.temp, forecast.current.temp);
       expect(saved.forecast!.days, hasLength(8));
       expect(saved.forecast!.days[2].hours, hasLength(24));
+      expect(saved.forecast!.air, hasLength(96));
       expect(
         saved.forecast!.fetchedAt.isAtSameMomentAs(forecast.fetchedAt),
         isTrue,
@@ -86,6 +87,7 @@ void main() {
           picked: false,
           oneCall: text,
           hourly: null,
+          air: null,
           fetchedAt: testNow,
         ));
         expect(repository.saved(), (picked: null, forecast: null));
@@ -98,14 +100,14 @@ void main() {
       final forecast = await load();
       expect(forecast.city.name, 'London');
       expect(forecast.city.region, 'England, GB');
-      expect(fake.requests, hasLength(3));
+      expect(fake.requests, hasLength(4));
     });
 
     test('a known city is not looked up again', () async {
       const city = City(name: 'Paris', lat: 48.8, lon: 2.3);
       final forecast = await load(city: city);
       expect(forecast.city, city);
-      expect(fake.requests, hasLength(2));
+      expect(fake.requests, hasLength(3));
     });
 
     test('a place without a name still has weather', () async {

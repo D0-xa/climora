@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/models/air_quality.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
 
@@ -32,6 +33,7 @@ void main() {
           ('chip', c.chipText, [c.chip, c.card]),
           ('alert', c.onAlert, [c.alert]),
           ('link', c.link, [c.dialogTile]),
+          ('air', onAirColor, AirLevel.values.map(airColor).toList()),
           ('button', c.onAccent, [c.accent, c.link]),
         ])
           for (final background in backgrounds)

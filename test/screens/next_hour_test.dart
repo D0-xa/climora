@@ -50,7 +50,7 @@ void main() {
     expect(top(NextHourCard), greaterThan(top(AlertCard)));
     expect(top(NextHourCard), lessThan(top(HourForecast)));
     // It comes with the weather, not in a request of its own.
-    expect(world.weather.requests, hasLength(3));
+    expect(world.weather.requests, hasLength(4));
   });
 
   testWidgets('it counts down, and goes away with the last minutes', (

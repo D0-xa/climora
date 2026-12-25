@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'air_quality.dart';
 import 'city.dart';
 import 'next_hour.dart';
 import 'place_clock.dart';
@@ -135,6 +136,7 @@ class Forecast {
     required this.days,
     required this.clock,
     required this.fetchedAt,
+    this.air = const [],
     this.alerts = const [],
     this.minutes = const [],
     this.minutesKind = PrecipitationKind.rain,
@@ -148,6 +150,15 @@ class Forecast {
   final List<DayWeather> days;
   final PlaceClock clock;
   final DateTime fetchedAt;
+
+  /// Hour by hour, or empty if it couldn't be loaded. Read it with [airFrom].
+  final List<AirQuality> air;
+
+  /// The air from the current hour on. [now] must be the local time at the place.
+  List<AirQuality> airFrom(DateTime now) => [
+    for (final hour in air)
+      if (hour.time.add(const Duration(hours: 1)).isAfter(now)) hour,
+  ];
 
   /// Soonest first. Use [alertsAt] to leave out those that are over.
   final List<WeatherAlert> alerts;
