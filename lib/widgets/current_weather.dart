@@ -11,7 +11,6 @@ import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
 
 import 'layout.dart';
-import 'location_search.dart' show CityName;
 import 'snowfall.dart';
 
 /// The top of the main screen: search, the weather now, and a picture of it.
@@ -161,18 +160,6 @@ class _CurrentWeather extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The search bar above is as wide as this, and can't show all of it.
-          LayoutBuilder(
-            builder:
-                (context, constraints) =>
-                    CityName.fits(context, city.name, constraints.maxWidth)
-                        ? const SizedBox.shrink()
-                        : Text(
-                          city.name,
-                          style: Theme.of(context).textTheme.bodyLarge!
-                              .copyWith(color: colors.heading),
-                        ),
-          ),
           Text(
             [
               formatAge(age),
