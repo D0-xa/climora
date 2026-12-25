@@ -10,12 +10,14 @@ import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
 
+import 'layout.dart';
 import 'location_search.dart' show CityName;
 import 'snowfall.dart';
 
 /// The top of the main screen: search, the weather now, and a picture of it.
 class CurrentWeatherHeader extends StatelessWidget {
-  const CurrentWeatherHeader(this.forecast, {
+  const CurrentWeatherHeader(
+    this.forecast, {
     required this.search,
     required this.age,
     super.key,
@@ -86,10 +88,7 @@ class CurrentWeatherHeader extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(16, 8, 16, clearance),
                   child: Column(
                     spacing: 20,
-                    children: [
-                      search,
-                      _CurrentWeather(forecast, age: age),
-                    ],
+                    children: [search, _CurrentWeather(forecast, age: age)],
                   ),
                 ),
               ),
@@ -148,71 +147,86 @@ class _CurrentWeather extends ConsumerWidget {
       ],
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // The search bar above is as wide as this, and can't show all of it.
-        LayoutBuilder(
-          builder:
-              (context, constraints) =>
-                  CityName.fits(context, city.name, constraints.maxWidth)
-                      ? const SizedBox.shrink()
-                      : Text(
-                        city.name,
-                        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                          color: colors.heading,
-                        ),
-                      ),
-        ),
-        Text(
-          [formatAge(age), if (city.region.isNotEmpty) city.region].join(' • '),
-          style: heading,
-        ),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final sideBySide = constraints.maxWidth / context.textScale >= 250;
-            final description = Column(
-              crossAxisAlignment:
-                  sideBySide
-                      ? CrossAxisAlignment.end
-                      : CrossAxisAlignment.start,
-              children: [
-                Text(
-                  current.sky.description,
-                  style: heading,
-                  textAlign: sideBySide ? TextAlign.end : TextAlign.start,
-                ),
-                Text(
-                  'Feels like ${format.temperature(current.feelsLike)}',
-                  style: detail,
-                  textAlign: sideBySide ? TextAlign.end : TextAlign.start,
-                ),
-              ],
-            );
-
-            if (!sideBySide) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [temperature, description],
-              );
-            }
-            return Row(
-              spacing: 12,
-              children: [
-                // The numbers take the space they need, up to a limit.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * 0.62,
-                  ),
-                  child: temperature,
-                ),
-                Expanded(child: description),
-              ],
-            );
-          },
-        ),
+    return Spoken(
+      label: [
+        city.name,
+        city.region,
+        formatAge(age),
+        format.temperature(current.temp),
+        current.sky.description,
+        'feels like ${format.temperature(current.feelsLike)}',
+        'high ${format.temperature(today.max)}',
+        'low ${format.temperature(today.min)}',
       ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The search bar above is as wide as this, and can't show all of it.
+          LayoutBuilder(
+            builder:
+                (context, constraints) =>
+                    CityName.fits(context, city.name, constraints.maxWidth)
+                        ? const SizedBox.shrink()
+                        : Text(
+                          city.name,
+                          style: Theme.of(context).textTheme.bodyLarge!
+                              .copyWith(color: colors.heading),
+                        ),
+          ),
+          Text(
+            [
+              formatAge(age),
+              if (city.region.isNotEmpty) city.region,
+            ].join(' • '),
+            style: heading,
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final sideBySide =
+                  constraints.maxWidth / context.textScale >= 250;
+              final description = Column(
+                crossAxisAlignment:
+                    sideBySide
+                        ? CrossAxisAlignment.end
+                        : CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    current.sky.description,
+                    style: heading,
+                    textAlign: sideBySide ? TextAlign.end : TextAlign.start,
+                  ),
+                  Text(
+                    'Feels like ${format.temperature(current.feelsLike)}',
+                    style: detail,
+                    textAlign: sideBySide ? TextAlign.end : TextAlign.start,
+                  ),
+                ],
+              );
+
+              if (!sideBySide) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [temperature, description],
+                );
+              }
+              return Row(
+                spacing: 12,
+                children: [
+                  // The numbers take the space they need, up to a limit.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * 0.62,
+                    ),
+                    child: temperature,
+                  ),
+                  Expanded(child: description),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

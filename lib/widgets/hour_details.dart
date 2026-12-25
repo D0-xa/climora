@@ -94,16 +94,26 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              widget.isToday ? "Today's $heading" : 'Day $heading',
-              style: TextStyle(fontSize: 12, color: context.colors.muted),
-            ),
-            Text.rich(
-              TextSpan(
-                text: value,
-                style: const TextStyle(fontSize: 24),
+            MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextSpan(text: unit, style: const TextStyle(fontSize: 16)),
+                  Text(
+                    widget.isToday ? "Today's $heading" : 'Day $heading',
+                    style: TextStyle(fontSize: 12, color: context.colors.muted),
+                  ),
+                  Text.rich(
+                    TextSpan(
+                      text: value,
+                      style: const TextStyle(fontSize: 24),
+                      children: [
+                        TextSpan(
+                          text: unit,
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -128,16 +138,19 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
               gap: 14,
               firstVisible: widget.isToday ? 0 : morningOf(_hours),
               itemBuilder:
-                  (context, i) => Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 6,
-                    children: [
-                      ...item(context, format, _hours[i]),
-                      _label(
-                        context,
-                        format.hour(_hours[i].time, now: widget.now),
-                      ),
-                    ],
+                  (context, i) => Spoken(
+                    label: _describe(format, _hours[i]),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6,
+                      children: [
+                        ...item(context, format, _hours[i]),
+                        _label(
+                          context,
+                          format.hour(_hours[i].time, now: widget.now),
+                        ),
+                      ],
+                    ),
                   ),
             ),
           ],
@@ -146,27 +159,51 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
     );
   }
 
+  List<String> _describe(WeatherFormat format, HourWeather hour) => [
+    format.hour(hour.time, now: widget.now),
+    ...switch (_selected) {
+      _Detail.precipitation => [
+        spokenChance(hour.pop),
+        if (hour.precipitation > 0)
+          '${format.hourlyPrecipitation(hour.precipitation).replaceFirst('<', 'less than ')} '
+              '${format.spokenPrecipitationUnit}',
+      ],
+      _Detail.wind => [
+        '${format.windSpeed(hour.windSpeed)} ${format.spokenSpeedUnit}',
+        describeWindDirection(hour.windDegrees),
+      ],
+      _Detail.humidity => ['${hour.humidity.round()}% humidity'],
+    },
+  ];
+
   Widget _button(BuildContext context, _Detail detail) {
     final colors = context.colors;
     final selected = detail == _selected;
     final icon = Icon(detail.icon, color: colors.chipText);
 
-    return OutlinedButton.icon(
-      onPressed: () => setState(() => _selected = detail),
-      label: Text(detail.label),
-      icon:
-          detail == _Detail.wind
-              ? Transform.rotate(angle: math.pi / 4, child: icon)
-              : icon,
-      style: OutlinedButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        side:
-            selected
-                ? BorderSide.none
-                : BorderSide(color: colors.chipBorder, width: 0.8),
-        backgroundColor: selected ? colors.chip : null,
-        foregroundColor: colors.chipText,
-        padding: const EdgeInsets.only(left: 10, right: 16),
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        child: OutlinedButton.icon(
+          onPressed: () => setState(() => _selected = detail),
+          label: Text(detail.label),
+          icon:
+              detail == _Detail.wind
+                  ? Transform.rotate(angle: math.pi / 4, child: icon)
+                  : icon,
+          style: OutlinedButton.styleFrom(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            side:
+                selected
+                    ? BorderSide.none
+                    : BorderSide(color: colors.chipBorder, width: 0.8),
+            backgroundColor: selected ? colors.chip : null,
+            foregroundColor: colors.chipText,
+            padding: const EdgeInsets.only(left: 10, right: 16),
+          ),
+        ),
       ),
     );
   }

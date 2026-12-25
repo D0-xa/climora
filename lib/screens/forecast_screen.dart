@@ -11,6 +11,7 @@ import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
 import 'package:climora/widgets/condition_cards.dart';
+import 'package:climora/widgets/day_forecast.dart' show describeDay;
 import 'package:climora/widgets/hour_details.dart';
 import 'package:climora/widgets/hour_forecast.dart';
 import 'package:climora/widgets/layout.dart';
@@ -111,9 +112,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen>
         title: Text('${days.length}-day forecast'),
         bottom: TabBar(
           controller: _tabs,
-          padding: const EdgeInsets.symmetric(
-            horizontal: _TabSizes.barPadding,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: _TabSizes.barPadding),
           labelPadding: const EdgeInsets.symmetric(
             horizontal: _TabSizes.gap / 2,
           ),
@@ -309,39 +308,38 @@ class _DayTab extends ConsumerWidget {
       style: temperatureStyle(context),
     );
 
-    return AnimatedContainer(
-      duration: Durations.long2,
-      curve: Curves.easeIn,
-      margin: const EdgeInsets.only(bottom: gapBelow),
-      padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
-      decoration: BoxDecoration(
-        color: selected ? colors.selectedTab : colors.tab,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children:
-            compact
-                ? [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: textGap,
-                    children: [name, temperatures],
-                  ),
-                  icon,
-                ]
-                : [name, icon, temperatures],
+    return Spoken(
+      label: describeDay(day, format, now: now),
+      child: AnimatedContainer(
+        duration: Durations.long2,
+        curve: Curves.easeIn,
+        margin: const EdgeInsets.only(bottom: gapBelow),
+        padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
+        decoration: BoxDecoration(
+          color: selected ? colors.selectedTab : colors.tab,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children:
+              compact
+                  ? [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: textGap,
+                      children: [name, temperatures],
+                    ),
+                    icon,
+                  ]
+                  : [name, icon, temperatures],
+        ),
       ),
     );
   }
 }
 
 class _DayPage extends ConsumerWidget {
-  const _DayPage({
-    required this.day,
-    required this.now,
-    required this.isToday,
-  });
+  const _DayPage({required this.day, required this.now, required this.isToday});
 
   final DayWeather day;
   final DateTime now;
@@ -403,27 +401,30 @@ class _DayPage extends ConsumerWidget {
       spacing: 4,
       children: [
         Text(formatDay(day.date, DayStyle.long, now: now), style: text),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            children: [
-              HighLow(
-                max: format.temperature(day.max),
-                min: format.temperature(day.min),
-                style: const TextStyle(
-                  fontSize: 56,
-                  fontWeight: FontWeight.w500,
-                  height: 1.2,
+        Spoken(
+          label: [
+            'High ${format.temperature(day.max)}',
+            'low ${format.temperature(day.min)}',
+          ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                HighLow(
+                  max: format.temperature(day.max),
+                  min: format.temperature(day.min),
+                  style: const TextStyle(
+                    fontSize: 56,
+                    fontWeight: FontWeight.w500,
+                    height: 1.2,
+                  ),
                 ),
-              ),
-              Image.asset(weatherIcon(day.sky.icon), scale: 1.45),
-            ],
+                Image.asset(weatherIcon(day.sky.icon), scale: 1.45),
+              ],
+            ),
           ),
         ),
-        Text(
-          description,
-          style: text.copyWith(color: context.colors.summary),
-        ),
+        Text(description, style: text.copyWith(color: context.colors.summary)),
       ],
     );
   }

@@ -69,6 +69,25 @@ class WeatherFormat {
     return inches < 0.01 ? '<0.01' : inches.toStringAsFixed(2);
   }
 
+  /// Units the way a screen reader should say them.
+  String get spokenSpeedUnit => switch (units.wind) {
+    WindUnit.kmh => 'kilometres per hour',
+    WindUnit.mph => 'miles per hour',
+    WindUnit.metresPerSecond => 'metres per second',
+    WindUnit.knots => 'knots',
+  };
+
+  String get spokenPrecipitationUnit => switch (units.precipitation) {
+    PrecipitationUnit.mm => 'millimetres',
+    PrecipitationUnit.inches => 'inches',
+  };
+
+  String get spokenPressureUnit => switch (units.pressure) {
+    PressureUnit.mbar => 'millibars',
+    PressureUnit.inHg => 'inches of mercury',
+    PressureUnit.mmHg => 'millimetres of mercury',
+  };
+
   String time(DateTime time) =>
       DateFormat(twentyFourHour ? 'HH:mm' : 'h:mm a').format(time);
 
@@ -88,6 +107,9 @@ class WeatherFormat {
 String formatChance(double pop) =>
     // Nudged up first: 0.7 * 10 can come out just below 7.
     '${((pop * 10 + 1e-9).floor() * 10).clamp(0, 100)}%';
+
+String spokenChance(double pop) =>
+    '${formatChance(pop)} chance of precipitation';
 
 bool isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;

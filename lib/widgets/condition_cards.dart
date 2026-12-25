@@ -24,6 +24,7 @@ class _ReadingCard extends StatelessWidget {
     required this.caption,
     required this.gauge,
     this.unit = '',
+    this.spoken,
   });
 
   final String title;
@@ -32,8 +33,16 @@ class _ReadingCard extends StatelessWidget {
   final String caption;
   final Widget gauge;
 
+  /// For a screen reader, if it is not the same as what is shown.
+  final String? spoken;
+
   @override
-  Widget build(BuildContext context) => WeatherCard(
+  Widget build(BuildContext context) => Spoken(
+    label: [title, spoken ?? '$value$unit, $caption'],
+    child: _card(context),
+  );
+
+  Widget _card(BuildContext context) => WeatherCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -158,14 +167,16 @@ class WindCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final format = ref.watch(formatProvider);
     final speed = conditions.windSpeed;
+    final direction = describeWindDirection(conditions.windDegrees);
 
     return _ReadingCard(
       title: title,
       value: format.windSpeed(speed),
       unit: ' ${format.speedUnit}',
-      caption:
-          '${describeWind(speed)} • '
-          '${describeWindDirection(conditions.windDegrees)}',
+      caption: '${describeWind(speed)} • $direction',
+      spoken:
+          '${format.windSpeed(speed)} ${format.spokenSpeedUnit}, '
+          '${describeWind(speed)}, $direction',
       gauge: _Scale(
         top: 'N',
         child: Reveal(
@@ -313,6 +324,9 @@ class PressureCard extends ConsumerWidget {
       title: 'Pressure',
       value: format.pressure(conditions.pressure),
       caption: format.pressureUnit,
+      spoken:
+          '${format.pressure(conditions.pressure)} '
+          '${format.spokenPressureUnit}',
       gauge: Reveal(
         values: [((conditions.pressure - _low) / (_high - _low)).clamp(0, 1)],
         builder:
@@ -353,29 +367,41 @@ class SunCard extends ConsumerWidget {
     final Conditions(:sunrise, :sunset) = conditions;
     final format = ref.watch(formatProvider);
 
-    return WeatherCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text('Sunrise & sunset'),
-          const SizedBox(height: 8),
-          if (sunrise == null || sunset == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                "The sun doesn't rise or set here on this day",
-                style: TextStyle(color: context.colors.muted),
+    const noSun = "The sun doesn't rise or set here on this day";
+    final label =
+        sunrise == null || sunset == null
+            ? [noSun]
+            : [
+              'Sunrise ${format.time(sunrise)}',
+              'sunset ${format.time(sunset)}',
+            ];
+
+    return Spoken(
+      label: label,
+      child: WeatherCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Sunrise & sunset'),
+            const SizedBox(height: 8),
+            if (sunrise == null || sunset == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  noSun,
+                  style: TextStyle(color: context.colors.muted),
+                ),
+              )
+            else
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 300),
+                  child: _chart(context, format, sunrise, sunset),
+                ),
               ),
-            )
-          else
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 300),
-                child: _chart(context, format, sunrise, sunset),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -110,8 +110,13 @@ void main() {
     expect(shown(), inExclusiveRange(15, 20));
     expect(names, findsOneWidget);
     // All of it can be seen without scrolling the text field.
-    final field = tester.state<EditableTextState>(find.byType(EditableText));
-    expect(field.widget.scrollController!.position.maxScrollExtent, 0);
+    final field = tester.state<ScrollableState>(
+      find.descendant(
+        of: find.byType(EditableText),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(field.position.maxScrollExtent, 0);
 
     tester.resize(const Size(320, 640), textScale: 2);
     await tester.pumpAndSettle();

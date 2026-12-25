@@ -90,8 +90,7 @@ class CardGrid extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final fits =
-            (constraints.maxWidth + cardGap) ~/ (minWidth + cardGap);
+        final fits = (constraints.maxWidth + cardGap) ~/ (minWidth + cardGap);
         var columns = fits.clamp(1, children.length);
         // Avoid a single card left over on the last row.
         if (columns > 2 && children.length % columns == 1) columns--;
@@ -117,6 +116,24 @@ class CardGrid extends StatelessWidget {
   }
 }
 
+/// Reads [label] aloud instead of the separate texts and pictures in [child],
+/// which make little sense one by one.
+class Spoken extends StatelessWidget {
+  const Spoken({required this.label, required this.child, super.key});
+
+  /// The parts of the sentence. Empty ones are left out.
+  final List<String> label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: label.where((part) => part.isNotEmpty).join(', '),
+    excludeSemantics: true,
+    child: child,
+  );
+}
+
 class Section extends StatelessWidget {
   const Section({required this.title, required this.child, super.key});
 
@@ -128,11 +145,14 @@ class Section extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: cardGap,
     children: [
-      Text(
-        title,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall!.copyWith(color: context.colors.heading),
+      Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall!.copyWith(color: context.colors.heading),
+        ),
       ),
       child,
     ],
@@ -173,10 +193,7 @@ class HighLow extends StatelessWidget {
     TextSpan(
       text: max,
       children: [
-        TextSpan(
-          text: '/$min',
-          style: TextStyle(color: context.colors.muted),
-        ),
+        TextSpan(text: '/$min', style: TextStyle(color: context.colors.muted)),
       ],
     ),
     style: style,
