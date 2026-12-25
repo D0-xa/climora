@@ -10,6 +10,10 @@ All notable changes to Climora are listed here. The format follows
 
 - Tablet and landscape layouts. The app is no longer locked to portrait.
 - Search results and the main screen show each place's state and country.
+- The app opens with the last forecast at once, also offline, and updates it.
+  Weather older than 10 minutes shows its age.
+- A first screen that explains what your location is for. You can search for a
+  city instead, and the app opens with it next time.
 - Separate messages for no connection, a slow or failing weather service, a
   rejected API key and too many requests.
 
@@ -18,6 +22,12 @@ All notable changes to Climora are listed here. The format follows
 - Android lets you share an approximate location instead of a precise one. The app
   no longer declares background location, which it never used.
 - While offline, the app retries by itself without contacting unrelated websites.
+- The app only asks for your location when you tap a button for it, no longer on
+  every launch and refresh.
+- Coming back to the app refreshes weather that is out of date.
+- Pulling to refresh says so when the weather is already up to date.
+- If finding your location takes more than a second, the weather where you last
+  were loads first.
 - Rebuilt the layout to fit any screen and text size. Most phones now show the
   condition cards in two columns.
 - Changing the temperature unit is instant and works offline.
@@ -54,6 +64,9 @@ All notable changes to Climora are listed here. The format follows
 - With only an approximate location shared, finding it often took 15 seconds and
   then failed. The app now starts with the position the phone already has. If that
   fails too, the search list says so.
+- Without access to your location, the app was stuck on "Try again".
+- The message about location access could not be dismissed without opening the
+  settings.
 - When the connection came back, the weather appeared without any sign of loading.
 - Scrolled content showed through the clock and status icons. It now blurs away
   before reaching them, and the icons always suit the background.
