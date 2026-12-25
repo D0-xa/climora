@@ -86,6 +86,11 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
                 ),
           ),
         ],
+        // The settings button has 12 of its own around the icon, so this leaves 16
+        // on both sides.
+        barPadding: const WidgetStatePropertyAll(
+          EdgeInsetsDirectional.only(start: 16, end: 4),
+        ),
         barElevation: const WidgetStatePropertyAll(0.5),
         barBackgroundColor: WidgetStatePropertyAll(
           dark

@@ -26,6 +26,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('the icons sit equally far from the ends of the search bar', (
+    tester,
+  ) async {
+    await tester.pumpClimora(world);
+    final bar = tester.getRect(find.byType(SearchBar));
+    final pin = tester.getRect(find.byIcon(Icons.location_on_outlined));
+    final gear = tester.getRect(find.byIcon(Icons.settings_outlined));
+    expect(bar.right - gear.right, pin.left - bar.left);
+    expect(
+      tester
+          .getSize(find.widgetWithIcon(IconButton, Icons.settings_outlined))
+          .shortestSide,
+      greaterThanOrEqualTo(48),
+    );
+  });
+
   testWidgets('each unit changes on its own, without a request', (
     tester,
   ) async {
