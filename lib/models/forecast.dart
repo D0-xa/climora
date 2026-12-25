@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'city.dart';
+import 'next_hour.dart';
 import 'place_clock.dart';
 import 'weather_alert.dart';
 
@@ -135,6 +136,8 @@ class Forecast {
     required this.clock,
     required this.fetchedAt,
     this.alerts = const [],
+    this.minutes = const [],
+    this.minutesKind = PrecipitationKind.rain,
   });
 
   final City city;
@@ -155,6 +158,19 @@ class Forecast {
     for (final alert in alerts)
       if (alert.end.isAfter(now)) alert,
   ];
+
+  /// Rain and snow in mm per hour, for each minute after [fetchedAt]. Empty where
+  /// OpenWeather doesn't have it. Read it with [nextHourAt].
+  final List<double> minutes;
+  final PrecipitationKind minutesKind;
+
+  /// What is left of [minutes] at this [age], if any of it is rain or snow.
+  ///
+  /// By age rather than time, so a phone clock that is off doesn't matter.
+  NextHour? nextHourAt(Duration age) => NextHour.of(
+    minutes.skip(age.inMinutes.clamp(0, minutes.length)).toList(),
+    minutesKind,
+  );
 }
 
 /// The short summary shown for a city in the search list.

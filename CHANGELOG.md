@@ -8,6 +8,8 @@ All notable changes to Climora are listed here. The format follows
 
 ### Added
 
+- A card that says when rain or snow starts or stops within the next hour, in
+  places where OpenWeather has a forecast for every minute.
 - Weather alerts from national weather agencies, with a card on the main screen
   and a page with their full text. Links in the text can be tapped.
 - Tablet and landscape layouts. The app is no longer locked to portrait.

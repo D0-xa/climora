@@ -44,6 +44,10 @@ void main() {
         ),
       ])
       ..oneCall = (_) => oneCallJson(
+        // The longest sentence, with both rain and snow.
+        minutes: [
+          for (var i = 0; i < 60; i++) i < 11 || i > 50 ? 5 : 0,
+        ],
         alerts: [
           for (final (i, event) in [
             'Moderate thunderstorm and flash flooding warning',
@@ -57,7 +61,13 @@ void main() {
               tags: ['Flood'],
             ),
         ],
-        current: {...json, 'temp': -18.4, 'uvi': 11},
+        current: {
+          ...json,
+          'rain': {'1h': 5},
+          'snow': {'1h': 5},
+          'temp': -18.4,
+          'uvi': 11,
+        },
         hour: {
           ...json,
           'rain': {'1h': 12.5},
@@ -94,6 +104,12 @@ void main() {
 
   testWidgets('the main screen fits every size', (tester) async {
     await tester.pumpClimora(world);
+    expect(
+      find.text(
+        'Moderate rain and snow stopping in 11 min, back in 51 min',
+      ),
+      findsOneWidget,
+    );
     await tester.loadImages();
     await expectFits(tester, 'main');
   });

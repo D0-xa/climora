@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import 'package:climora/models/next_hour.dart';
 import 'package:climora/models/units.dart';
 
 /// Turns the raw metric values in the models into text, the way the user chose to
@@ -122,6 +123,31 @@ String formatChance(double pop) =>
 
 String spokenChance(double pop) =>
     '${formatChance(pop)} chance of precipitation';
+
+/// When rain or snow starts or stops, such as "Light rain starting in 32 min".
+String describeNextHour(NextHour next) {
+  final NextHour(:startsIn, :stopsIn, :returnsIn, :peak, :minutes) = next;
+  // The usual limits for rain, in mm per hour.
+  final strength = switch (peak) {
+    < 2.5 => 'Light',
+    < 7.6 => 'Moderate',
+    _ => 'Heavy',
+  };
+  final what = switch (next.kind) {
+    PrecipitationKind.rain => '$strength rain',
+    PrecipitationKind.snow => '$strength snow',
+    PrecipitationKind.both => '$strength rain and snow',
+  };
+
+  if (startsIn > 0) return '$what starting in $startsIn min';
+  if (stopsIn == null) {
+    final length = minutes.length;
+    return '$what for at least the next '
+        '${length < 55 ? '$length min' : 'hour'}';
+  }
+  return '$what stopping in $stopsIn min'
+      '${returnsIn == null ? '' : ', back in $returnsIn min'}';
+}
 
 bool isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;

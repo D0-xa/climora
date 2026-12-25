@@ -24,12 +24,11 @@ class OpenWeatherApi {
   final http.Client client;
   final Duration timeout;
 
-  /// Current weather, 48 hours, 8 days and alerts. OpenWeather updates it every 10
-  /// minutes. https://openweathermap.org/api/one-call-3
+  /// Current weather, 60 minutes, 48 hours, 8 days and alerts. OpenWeather updates
+  /// it every 10 minutes. https://openweathermap.org/api/one-call-3
   Future<Json> oneCall(double lat, double lon) => _getMap('data/3.0/onecall', {
     ..._at(lat, lon),
     'units': 'metric',
-    'exclude': 'minutely',
   });
 
   /// 96 hours, starting from the next full hour.

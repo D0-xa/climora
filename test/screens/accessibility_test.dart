@@ -76,10 +76,11 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('an alert is read as one sentence, on a button', (tester) async {
+  testWidgets('alerts and rain are read as one sentence each', (tester) async {
     final semantics = tester.ensureSemantics();
     world.weather.oneCall =
         (_) => oneCallJson(
+          minutes: List.filled(60, 1),
           alerts: [
             for (final event in ['Flood warning', 'Wind warning'])
               alertJson(
@@ -100,6 +101,13 @@ void main() {
       isSemantics(isButton: true, hasTapAction: true),
     );
     expect(tester.getSize(card).height, greaterThanOrEqualTo(48));
+
+    // The bars and their labels are not read as well.
+    expect(
+      find.bySemanticsLabel('Light rain for at least the next hour'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('60 min')), findsNothing);
 
     await tester.tap(find.byType(AlertCard));
     await tester.pumpAndSettle();
