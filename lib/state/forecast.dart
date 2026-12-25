@@ -221,12 +221,21 @@ class ForecastNotifier extends Notifier<ForecastState> {
       return true;
     }
 
+    // The device is usually still where it was, so its name is already known.
+    // Without a country it may be a stand-in for a name that failed to load.
+    final known =
+        shown != null &&
+                shown.city.country != null &&
+                shown.city.isNear(position.lat, position.lon)
+            ? shown.city
+            : null;
+
     final repository = ref.read(weatherRepositoryProvider);
     try {
       final forecast = await repository.forecast(
         lat: position.lat,
         lon: position.lon,
-        city: city,
+        city: city ?? known,
       );
       if (_isStale(request)) return false;
       state = ForecastState(forecast: forecast, city: city);

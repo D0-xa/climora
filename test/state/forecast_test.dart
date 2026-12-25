@@ -112,6 +112,27 @@ void main() {
     expect(oneCalls(), 2);
   });
 
+  test('only looks up the name of a new place', () async {
+    int lookups() =>
+        world.weather.paths.where((p) => p.contains('reverse')).length;
+    world.weather.reverse = (_) => http.Response('{}', 500);
+    await start();
+    expect(state().forecast!.city.name, 'Hourly name');
+
+    // That was a stand-in, so it tries again.
+    world.weather.reverse = (_) => [placeJson('London')];
+    world.now = testNow.add(const Duration(minutes: 15));
+    await notifier().refresh();
+    expect(state().forecast!.city.name, 'London');
+    expect(lookups(), 2);
+
+    world.now = testNow.add(const Duration(minutes: 30));
+    await notifier().refresh();
+    expect(state().forecast!.city.name, 'London');
+    expect(oneCalls(), 3);
+    expect(lookups(), 2);
+  });
+
   test('a refresh after 10 minutes, or in a new hour, fetches', () async {
     await start();
     world.now = testNow.add(const Duration(minutes: 11));
