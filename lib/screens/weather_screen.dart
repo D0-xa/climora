@@ -184,6 +184,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
   /// The search bar is always there, so nobody is stuck without a location.
   Widget _noWeather(ForecastState state) => Scaffold(
     backgroundColor: context.colors.loadingBackground,
+    resizeToAvoidBottomInset: false,
     body: SafeArea(
       child: Column(
         children: [
@@ -211,6 +212,8 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 
     return Scaffold(
       backgroundColor: background,
+      // Only the search list over it uses the keyboard, and fits itself around it.
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           StatusBarBackdrop(

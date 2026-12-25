@@ -293,6 +293,22 @@ void main() {
       expect(world.location.appSettingsOpened, 1);
     });
 
+    testWidgets('asking from the search list puts the keyboard away', (
+      tester,
+    ) async {
+      await tester.pumpClimora(world);
+      world.location.fail(LocationProblem.permissionBlocked);
+      await openSearch(tester);
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      await tester.tap(find.text('Use current location'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open settings'));
+      await tester.pumpAndSettle();
+      // Opening it again while leaving the app can get its height stuck.
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
     testWidgets('a location that is off can be turned on', (tester) async {
       world.location.fail(LocationProblem.serviceOff);
       await tester.pumpClimora(world);
@@ -493,6 +509,15 @@ void main() {
       expect(tester.takeException(), isNull);
     }
     expect(find.text('1,085', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('the keyboard does not shrink the page', (tester) async {
+    await tester.pumpClimora(world);
+    double height() => tester.getSize(find.byType(RefreshIndicator)).height;
+    expect(height(), 891);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 343);
+    await tester.pumpAndSettle();
+    expect(height(), 891);
   });
 
   group('search', () {
