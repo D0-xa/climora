@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/data/device_location.dart';
 import 'package:climora/data/weather_exception.dart';
 import 'package:climora/format/failure_text.dart';
 import 'package:climora/models/city.dart';
@@ -65,6 +66,8 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
         onOpen: _controller.clear,
         onClose: () => _controller.text = _cityName,
         isFullScreen: false,
+        // Only seen before there is a city to name.
+        barHintText: 'Search for a location',
         shrinkWrap: true,
         barLeading: Icon(
           Icons.location_on_outlined,
@@ -132,8 +135,8 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
   bool _managing = false;
   bool _locating = false;
 
-  /// Whether the last tap on the button found nothing.
-  bool _notFound = false;
+  /// Why the last tap on the button found nothing.
+  LocationProblem? _problem;
 
   /// The last city removed, and where it was, until something else changes.
   (City, int)? _removed;
@@ -144,13 +147,13 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
   Future<void> _locate() async {
     setState(() {
       _locating = true;
-      _notFound = false;
+      _problem = null;
     });
-    await ref.read(locationProvider.notifier).locate();
+    await ref.read(locationProvider.notifier).locate(ask: true);
     if (!mounted) return;
     setState(() {
       _locating = false;
-      _notFound = !ref.read(locationProvider).isLive;
+      _problem = ref.read(locationProvider).problem;
     });
   }
 
@@ -222,7 +225,8 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
           ),
         ),
       // The main screen's messages are hidden behind the open list.
-      if (_notFound && !isLive) _message("Can't find your location right now"),
+      if (_problem case final problem? when !isLive)
+        _message(describeLocationProblem(problem)),
       if (deviceCity.value case final city?)
         _CityTile(
           city: city,

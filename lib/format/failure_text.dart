@@ -1,3 +1,4 @@
+import 'package:climora/data/device_location.dart';
 import 'package:climora/data/weather_exception.dart';
 
 String describeFailure(WeatherFailure failure) => switch (failure) {
@@ -8,4 +9,12 @@ String describeFailure(WeatherFailure failure) => switch (failure) {
   WeatherFailure.badRequest ||
   WeatherFailure.server ||
   WeatherFailure.badData => 'The weather service has a problem. Try again later',
+};
+
+String describeLocationProblem(LocationProblem problem) => switch (problem) {
+  LocationProblem.permissionNeeded ||
+  LocationProblem.permissionDenied ||
+  LocationProblem.permissionBlocked => "Climora can't use your location",
+  LocationProblem.serviceOff => 'Location is turned off on this device',
+  LocationProblem.unavailable => "Can't find your location right now",
 };

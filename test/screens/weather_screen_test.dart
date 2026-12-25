@@ -145,20 +145,17 @@ void main() {
       expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
     });
 
-    testWidgets('does not ask for the location on every attempt', (
+    testWidgets('does not look for the device on every attempt', (
       tester,
     ) async {
       await world.store.saveLastPosition((lat: 10, lon: 20));
-      world.location.fail(LocationProblem.permissionDenied);
+      world.location.fail(LocationProblem.permissionNeeded);
       world.weather.offline = true;
       await tester.pumpClimora(world);
-      await tester.tap(find.text('Turn on'));
-      await tester.pumpAndSettle();
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(world.location.reads, 1);
-      expect(find.text('Turn on'), findsNothing);
       expect(world.weather.requests.last.queryParameters['lat'], '10.0');
     });
 
@@ -198,15 +195,102 @@ void main() {
       }
     });
 
-    testWidgets('a refused permission leads to the app settings', (
+  });
+
+  group('without a location', () {
+    final useLocation = find.text('Use my location');
+
+    setUp(() {
+      world.location.fail(LocationProblem.permissionNeeded);
+      world.weather.direct = (_) => [
+        placeJson('Paris', lat: 48.85, lon: 2.35, country: 'FR'),
+      ];
+    });
+
+    Future<void> pickParis(WidgetTester tester) async {
+      await openSearch(tester);
+      await tester.enterText(find.byType(TextField).last, 'Paris');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('FR'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the first launch explains before the system asks', (
       tester,
     ) async {
-      world.location.fail(LocationProblem.permissionDenied);
       await tester.pumpClimora(world);
-      await tester.tap(find.text('Turn on'));
+      expect(find.text('See the weather where you are'), findsOneWidget);
+      expect(world.location.asks, 0);
+      expect(world.weather.requests, isEmpty);
+
+      world.location.reading = (
+        position: (lat: 51.5, lon: -0.12),
+        problem: null,
+      );
+      await tester.tap(useLocation);
+      await tester.pumpAndSettle();
+      expect(world.location.asks, 1);
+      expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
+    });
+
+    testWidgets('someone who refuses can search instead', (tester) async {
+      await tester.pumpClimora(world);
+      world.location.fail(LocationProblem.permissionDenied);
+      await tester.tap(useLocation);
+      await tester.pumpAndSettle();
+      expect(find.text("Climora can't use your location"), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+
+      await pickParis(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.widgetWithText(SearchBar, 'Paris'), findsOneWidget);
+      expect(find.text('Now • FR'), findsOneWidget);
+    });
+
+    testWidgets('trying again keeps a city that failed to load', (
+      tester,
+    ) async {
+      await tester.pumpClimora(world);
+      world.weather.oneCall = (_) => http.Response('{}', 500);
+      await pickParis(tester);
+      expect(find.text('Try again'), findsOneWidget);
+
+      world.weather.oneCall = (_) => oneCallJson();
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SearchBar, 'Paris'), findsOneWidget);
+    });
+
+    testWidgets('settings are offered once the system stops asking', (
+      tester,
+    ) async {
+      await tester.pumpClimora(world);
+      world.location.fail(LocationProblem.permissionBlocked);
+      await tester.tap(useLocation);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(world.location.appSettingsOpened, 0);
+
+      await tester.tap(useLocation);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open settings'));
       await tester.pumpAndSettle();
       expect(world.location.appSettingsOpened, 1);
-      expect(find.textContaining('Unable to show weather'), findsOneWidget);
+    });
+
+    testWidgets('a location that is off can be turned on', (tester) async {
+      world.location.fail(LocationProblem.serviceOff);
+      await tester.pumpClimora(world);
+      expect(find.byType(SnackBar), findsNothing);
+
+      await tester.tap(useLocation);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Turn on'));
+      await tester.pumpAndSettle();
+      expect(world.location.locationSettingsOpened, 1);
     });
   });
 

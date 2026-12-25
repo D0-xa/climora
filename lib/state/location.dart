@@ -10,7 +10,12 @@ import 'services.dart';
 /// listeners, so the same problem is reported again if it happens again.
 @immutable
 class LocationState {
-  const LocationState({this.position, this.isLive = false, this.problem});
+  const LocationState({
+    this.position,
+    this.isLive = false,
+    this.problem,
+    this.asked = false,
+  });
 
   /// Where the device is, or was when last seen. Null if never located.
   final Coordinates? position;
@@ -20,6 +25,9 @@ class LocationState {
 
   /// What went wrong on the last attempt.
   final LocationProblem? problem;
+
+  /// Whether the user asked for the last attempt, and so expects an answer.
+  final bool asked;
 }
 
 final locationProvider = NotifierProvider<LocationNotifier, LocationState>(
@@ -32,8 +40,11 @@ class LocationNotifier extends Notifier<LocationState> {
       LocationState(position: ref.watch(settingsStoreProvider).lastPosition);
 
   /// Asks the device where it is, falling back to where it was last seen.
-  Future<Coordinates?> locate() async {
-    final reading = await ref.read(deviceLocationProvider).read();
+  ///
+  /// Only set [ask] when the user has just asked to be located. It allows the
+  /// system to show its permission dialog.
+  Future<Coordinates?> locate({bool ask = false}) async {
+    final reading = await ref.read(deviceLocationProvider).read(ask: ask);
     if (!ref.mounted) return null;
 
     final position = reading.position;
@@ -44,6 +55,7 @@ class LocationNotifier extends Notifier<LocationState> {
       position: position ?? state.position,
       isLive: position != null,
       problem: reading.problem,
+      asked: ask,
     );
     return state.position;
   }

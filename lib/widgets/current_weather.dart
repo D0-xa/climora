@@ -9,13 +9,14 @@ import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
 
-import 'location_search.dart';
-
 /// The top of the main screen: search, the weather now, and a picture of it.
 class CurrentWeatherHeader extends StatelessWidget {
-  const CurrentWeatherHeader(this.forecast, {super.key});
+  const CurrentWeatherHeader(this.forecast, {required this.search, super.key});
 
   final Forecast forecast;
+
+  /// The search bar.
+  final Widget search;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +73,7 @@ class CurrentWeatherHeader extends StatelessWidget {
                   child: Column(
                     spacing: 20,
                     children: [
-                      const LocationSearch(),
+                      search,
                       _CurrentWeather(forecast),
                     ],
                   ),
