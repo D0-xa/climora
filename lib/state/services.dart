@@ -1,8 +1,11 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
+import 'package:climora/data/device_info.dart';
 import 'package:climora/data/device_location.dart';
+import 'package:climora/data/feedback_api.dart';
 import 'package:climora/data/open_weather_api.dart';
 import 'package:climora/data/settings_store.dart';
 import 'package:climora/data/weather_repository.dart';
@@ -23,6 +26,24 @@ final openWeatherApiProvider = Provider((ref) {
   ref.onDispose(client.close);
   return OpenWeatherApi(apiKey: dotenv.env['API_KEY'] ?? '', client: client);
 });
+
+final feedbackApiProvider = Provider((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return FeedbackApi(
+    address: dotenv.env['FEEDBACK_URL'] ?? '',
+    client: client,
+  );
+});
+
+final appInfoProvider = FutureProvider((ref) => readAppInfo());
+
+/// Opens a web page in the browser.
+final openLinkProvider = Provider<Future<void> Function(Uri)>(
+  (ref) =>
+      (link) async =>
+          launchUrl(link, mode: LaunchMode.externalApplication),
+);
 
 final weatherRepositoryProvider = Provider(
   (ref) => WeatherRepository(
