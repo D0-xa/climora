@@ -25,14 +25,76 @@ class ForecastScreen extends ConsumerStatefulWidget {
   ConsumerState<ForecastScreen> createState() => _ForecastScreenState();
 }
 
-class _ForecastScreenState extends ConsumerState<ForecastScreen> {
-  late int _index = widget.initialIndex;
+class _ForecastScreenState extends ConsumerState<ForecastScreen>
+    with TickerProviderStateMixin {
+  late List<DayWeather> _days;
+  late int _index;
+  late TabController _tabs;
+
+  /// How far the finger has moved since it touched the page.
+  double _dragged = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _days = ref.read(forecastProvider).forecast!.days;
+    _index = widget.initialIndex;
+    _tabs = _newTabs();
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  TabController _newTabs() => TabController(
+    length: _days.length,
+    initialIndex: _index,
+    animationDuration: Durations.long2,
+    vsync: this,
+  );
+
+  /// Stays on the same date. After midnight the first day is gone, so each of
+  /// the others has moved up by one.
+  void _onNewDays(List<DayWeather> days) {
+    final date = _days[_index].date;
+    final index = days.indexWhere((day) => isSameDay(day.date, date));
+    setState(() {
+      final sameLength = days.length == _days.length;
+      _days = days;
+      _index = math.max(0, index);
+      if (sameLength) {
+        _tabs.index = _index;
+      } else {
+        // The tab bar still listens to the old one until it has been rebuilt.
+        final old = _tabs;
+        WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+        _tabs = _newTabs();
+      }
+    });
+  }
+
+  void _onSwipe(DragEndDetails details) {
+    final speed = details.primaryVelocity ?? 0;
+    final isFlick = speed.abs() > 300;
+    final isLong = _dragged.abs() > MediaQuery.sizeOf(context).width / 4;
+    if (!isFlick && !isLong) return;
+
+    final next = _index + ((isFlick ? speed : _dragged) < 0 ? 1 : -1);
+    if (next < 0 || next >= _days.length) return;
+    setState(() => _index = next);
+    _tabs.animateTo(next);
+  }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(forecastProvider.select((s) => s.forecast?.days), (_, days) {
+      if (days != null) _onNewDays(days);
+    });
     final forecast = ref.watch(forecastProvider.select((s) => s.forecast))!;
     final now = forecast.clock.local(ref.watch(nowProvider)());
-    final days = forecast.days;
+    final days = _days;
     final background = skyColor(days[_index].sky.id, dark: context.isDark);
     final tabs = _TabSizes.fit(
       context,
@@ -41,54 +103,57 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
       format: ref.watch(formatProvider),
     );
 
-    return DefaultTabController(
-      length: days.length,
-      initialIndex: _index,
-      animationDuration: Durations.long2,
-      child: Scaffold(
+    return Scaffold(
+      backgroundColor: background,
+      appBar: AppBar(
         backgroundColor: background,
-        appBar: AppBar(
-          backgroundColor: background,
-          scrolledUnderElevation: 2,
-          title: Text('${days.length}-day forecast'),
-          bottom: TabBar(
-            padding: const EdgeInsets.symmetric(
-              horizontal: _TabSizes.barPadding,
-            ),
-            labelPadding: const EdgeInsets.symmetric(
-              horizontal: _TabSizes.gap / 2,
-            ),
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            indicatorColor: context.colors.summary,
-            indicatorPadding: EdgeInsets.symmetric(
-              horizontal: _TabSizes.gap / 2 + tabs.widths[_index] * 0.12,
-            ),
-            dividerHeight: 0.8,
-            dividerColor: context.colors.outline,
-            splashFactory: NoSplash.splashFactory,
-            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-            onTap: (index) => setState(() => _index = index),
-            tabs: [
-              for (final (i, day) in days.indexed)
-                Tab(
-                  height: tabs.height,
-                  child: SizedBox(
-                    width: tabs.widths[i],
-                    child: _DayTab(
-                      day: day,
-                      now: now,
-                      selected: i == _index,
-                      compact: tabs.compact,
-                    ),
+        scrolledUnderElevation: 2,
+        title: Text('${days.length}-day forecast'),
+        bottom: TabBar(
+          controller: _tabs,
+          padding: const EdgeInsets.symmetric(
+            horizontal: _TabSizes.barPadding,
+          ),
+          labelPadding: const EdgeInsets.symmetric(
+            horizontal: _TabSizes.gap / 2,
+          ),
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          indicatorColor: context.colors.summary,
+          indicatorPadding: EdgeInsets.symmetric(
+            horizontal: _TabSizes.gap / 2 + tabs.widths[_index] * 0.12,
+          ),
+          dividerHeight: 0.8,
+          dividerColor: context.colors.outline,
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          onTap: (index) => setState(() => _index = index),
+          tabs: [
+            for (final (i, day) in days.indexed)
+              Tab(
+                height: tabs.height,
+                child: SizedBox(
+                  width: tabs.widths[i],
+                  child: _DayTab(
+                    day: day,
+                    now: now,
+                    selected: i == _index,
+                    compact: tabs.compact,
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
-        // One page for every day, not one each, so the gauges can move from one
-        // day's values to the next.
-        body: _DayPage(day: days[_index], now: now, isToday: _index == 0),
+      ),
+      // One page for every day, not one each, so the gauges can move from one
+      // day's values to the next. The rows of hours inside it scroll sideways
+      // themselves, and get to do so first.
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragStart: (_) => _dragged = 0,
+        onHorizontalDragUpdate: (details) => _dragged += details.primaryDelta!,
+        onHorizontalDragEnd: _onSwipe,
+        child: _DayPage(day: days[_index], now: now, isToday: _index == 0),
       ),
     );
   }
