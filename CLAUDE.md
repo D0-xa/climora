@@ -44,11 +44,15 @@ State is managed with Riverpod 3, without code generation. There are no mutable 
 
 ### Flow
 
-`main.dart` opens the Hive box, loads `.env` and overrides `settingsStoreProvider`. `WeatherScreen` watches `forecastProvider` and shows a spinner, `ProblemView` or the weather. `ForecastScreen` (one tab per day) reads the same provider, so it only takes an index.
+`main.dart` opens the Hive box, loads `.env` and overrides `settingsStoreProvider`. `WeatherScreen` watches `forecastProvider` and shows the weather, or the search bar above a spinner, `ProblemView` or `LocationNeededView`. `ForecastScreen` (one tab per day) reads the same provider, so it only takes an index.
 
 - **`ForecastNotifier`** owns what is on screen. It keeps the old forecast while loading and after a failure, ignores answers to outdated requests, and skips a refresh while the data is under 10 minutes old and from the same hour. Failures are never treated as fresh.
-- **`LocationNotifier`** only reports a `LocationProblem`; `WeatherScreen` listens and shows the dialog or snackbar.
-- **The offline screen retries by itself** (`retryQuietly`), slowing to every 30 seconds and pausing in the background. A retry that takes over 300 ms shows a spinner (`isLoading` with `failure` still set). Only for `WeatherFailure.offline`: requests that get through count towards the quota. It reuses the last position, because asking again could reopen the location dialog every time.
+- **It opens with the saved forecast,** without the hours and days that have passed, for up to 24 hours. Only weather for the device's location is saved, or for a picked city while the device can't be located, so that decides what the next launch opens with.
+- **A slow location doesn't hold up the weather.** After 1 second (`patience`) it loads the last position, and `_follow` corrects it if the device turns out to be elsewhere.
+- **`LocationNotifier`** only reports a `LocationProblem`; `WeatherScreen` listens and shows the dialog or snackbar, but only if the user `asked`. Pass `ask: true` only from a button for it: it lets the system open its own dialogs. Everything else must stay silent.
+- **Coming back to the app refreshes** (`refreshOnReturn`), under the same freshness rule. There is no timer for it while the app stays open.
+- **It retries by itself while offline** (`QuietRetry` and `retryQuietly`), also with older weather on screen, slowing to every 30 seconds and pausing in the background. With nothing on screen, a retry that takes over 300 ms shows a spinner (`isLoading` with `failure` still set). Only for `WeatherFailure.offline`: requests that get through count towards the quota. It reuses the last position to save battery, and looks for the device once something has loaded.
+- **There is one `LocationSearch`,** which a `GlobalKey` moves between the two layouts. Creating a second one breaks the list that is still closing.
 - **Location may be approximate,** so it can jump about 2 km without the device moving. `City.isNear` allows for that. Android also slows down requests for a new approximate position, often past the 15-second limit, so `DeviceLocation` uses the last known one when it is under 10 minutes old.
 - **Saved cities load only while the search list is open,** one `cityWeatherProvider` per city, kept for 10 minutes.
 - **Search waits 300 ms.** Each keystroke replaces `citySearchProvider`, which cancels the previous wait.
@@ -72,7 +76,7 @@ All requests use metric units, and `WeatherFormat` converts, so changing units n
 
 ### Persistence
 
-One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units`, `cities` (list of maps) and `lastPosition`. Versions up to 1.1.0 used a box called `weather`, which is ignored.
+One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units`, `cities` (list of maps), `lastPosition` and `forecast` (OpenWeather's JSON as text, parsed again on launch). Versions up to 1.1.0 used a box called `weather`, which is ignored.
 
 ### UI conventions
 
