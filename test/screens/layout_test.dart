@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/device_location.dart';
 import 'package:climora/models/units.dart';
+import 'package:climora/widgets/alert_card.dart';
 import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/day_forecast.dart';
 import 'package:climora/widgets/hour_details.dart';
@@ -43,6 +44,19 @@ void main() {
         ),
       ])
       ..oneCall = (_) => oneCallJson(
+        alerts: [
+          for (final (i, event) in [
+            'Moderate thunderstorm and flash flooding warning',
+            'Unwetterwarnungsaktualisierungsmeldung',
+          ].indexed)
+            alertJson(
+              event: event,
+              start: testNow.add(Duration(days: 7 * i)),
+              end: testNow.add(Duration(days: 7 + 7 * i)),
+              text: 'Rivers are high and still rising. ' * 40,
+              tags: ['Flood'],
+            ),
+        ],
         current: {...json, 'temp': -18.4, 'uvi': 11},
         hour: {
           ...json,
@@ -164,6 +178,14 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('the alerts fit every size', (tester) async {
+    await tester.pumpClimora(world, twentyFourHour: false);
+    await tester.tap(find.byType(AlertCard));
+    await tester.pumpAndSettle();
+    expect(find.text('Issued by Met Office'), findsNWidgets(2));
+    await expectFits(tester, 'alerts');
   });
 
   testWidgets('a day fits every size', (tester) async {

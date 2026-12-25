@@ -8,6 +8,8 @@ All notable changes to Climora are listed here. The format follows
 
 ### Added
 
+- Severe weather alerts from national weather agencies, with a card on the main
+  screen and a page with their full text.
 - Tablet and landscape layouts. The app is no longer locked to portrait.
 - Search results and the main screen show each place's state and country.
 - Swipe left or right to change the day in the daily forecast.

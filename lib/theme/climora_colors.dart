@@ -32,6 +32,8 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     required this.selectedTab,
     required this.loadingBackground,
     required this.placeholder,
+    required this.alert,
+    required this.onAlert,
   });
 
   static final light = ClimoraColors(
@@ -60,6 +62,8 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     selectedTab: Colors.white,
     loadingBackground: Colors.white,
     placeholder: const Color(0xffe3e8ef),
+    alert: const Color(0xffffdf9b),
+    onAlert: const Color(0xff432c00),
   );
 
   static final dark = ClimoraColors(
@@ -88,6 +92,8 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
     selectedTab: const Color(0xff011d33),
     loadingBackground: const Color(0xff141414),
     placeholder: const Color(0xff2a2f35),
+    alert: const Color(0xff5b4200),
+    onAlert: const Color(0xffffe6b3),
   );
 
   final Color card;
@@ -124,6 +130,10 @@ class ClimoraColors extends ThemeExtension<ClimoraColors> {
 
   /// The shapes shown while the weather loads.
   final Color placeholder;
+
+  /// One amber for every weather alert, because how severe one is isn't known.
+  final Color alert;
+  final Color onAlert;
 
   /// The two sets are only ever swapped whole, never adjusted.
   @override
