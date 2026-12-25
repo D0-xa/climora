@@ -29,6 +29,16 @@ class WeatherAlert {
   /// OpenWeather's own names for the kinds of danger, such as `Snow/Ice`.
   final List<String> tags;
 
+  /// The start of the text on one line, or empty without any. It says what the
+  /// alert is about when [event] doesn't, as in "Yellow Warning".
+  String get preview =>
+      texts.isEmpty
+          ? ''
+          : texts.first
+              .replaceAll(RegExp(r'\s+'), ' ')
+              // How every part of a US alert starts.
+              .replaceFirst(RegExp(r'^\* WHAT\.\.\.'), '');
+
   /// [now] must be the local time at the place.
   bool isInForce(DateTime now) => !start.isAfter(now);
 }

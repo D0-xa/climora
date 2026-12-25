@@ -14,6 +14,8 @@ import 'layout.dart';
 class AlertCard extends ConsumerWidget {
   const AlertCard({required this.alerts, required this.now, super.key});
 
+  static final _sentenceEnd = RegExp(r'[.!?](?= |$)');
+
   /// At least one.
   final List<WeatherAlert> alerts;
 
@@ -27,6 +29,7 @@ class AlertCard extends ConsumerWidget {
     final alert = alerts.first;
     final more = alerts.length - 1;
     final when = _describeWhen(alert, format);
+    final preview = alert.preview;
 
     return Material(
       color: context.colors.alert,
@@ -46,6 +49,8 @@ class AlertCard extends ConsumerWidget {
               label: [
                 'Weather alert',
                 alert.event,
+                // Only the first sentence, because nothing cuts off speech.
+                preview.split(_sentenceEnd).first,
                 when,
                 if (more > 0) '$more more',
               ],
@@ -68,6 +73,13 @@ class AlertCard extends ConsumerWidget {
                               color: color,
                             ),
                           ),
+                          if (preview.isNotEmpty)
+                            Text(
+                              preview,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 14, color: color),
+                            ),
                           Text(
                             more > 0 ? '$when · +$more more' : when,
                             style: TextStyle(fontSize: 14, color: color),

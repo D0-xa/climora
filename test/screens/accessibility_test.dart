@@ -86,12 +86,14 @@ void main() {
                 event: event,
                 start: testNow,
                 end: testNow.add(const Duration(hours: 4)),
+                text: 'Rivers are up to 2.5 m high. Stay away.',
               ),
           ],
         );
     await tester.pumpClimora(world);
     final card = find.bySemanticsLabel(
-      'Weather alert, Flood warning, Until 18:20, 1 more',
+      'Weather alert, Flood warning, Rivers are up to 2.5 m high, '
+      'Until 18:20, 1 more',
     );
     expect(
       tester.getSemantics(card),
