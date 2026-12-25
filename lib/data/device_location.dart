@@ -6,7 +6,18 @@ import 'package:geolocator/geolocator.dart';
 import 'settings_store.dart' show Coordinates;
 
 /// Why the device could not be located.
-enum LocationProblem { permissionDenied, serviceOff, unavailable }
+enum LocationProblem {
+  /// Not allowed yet, and the user wasn't asked this time.
+  permissionNeeded,
+
+  /// The user was asked, and refused.
+  permissionDenied,
+
+  /// The system won't ask again, so only its settings can allow it.
+  permissionBlocked,
+  serviceOff,
+  unavailable,
+}
 
 typedef LocationReading = ({Coordinates? position, LocationProblem? problem});
 
@@ -28,13 +39,27 @@ class DeviceLocation {
   /// The same, for when a new one can't be had.
   static const _acceptable = Duration(hours: 1);
 
-  Future<LocationReading> read() async {
+  /// Only opens system dialogs when [ask] is set, which is for when the user has
+  /// just asked to be located.
+  Future<LocationReading> read({required bool ask}) async {
     try {
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
+      if (ask && permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      return _found(await _position());
+      if (permission == LocationPermission.deniedForever) {
+        return (position: null, problem: LocationProblem.permissionBlocked);
+      }
+      if (permission == LocationPermission.denied) {
+        return (
+          position: null,
+          problem:
+              ask
+                  ? LocationProblem.permissionDenied
+                  : LocationProblem.permissionNeeded,
+        );
+      }
+      return _found(await _position(ask: ask));
     } on PermissionDeniedException {
       return (position: null, problem: LocationProblem.permissionDenied);
     } on LocationServiceDisabledException {
@@ -48,11 +73,16 @@ class DeviceLocation {
   /// Android slows down requests for a new position when the user only shares an
   /// approximate one, often past the time limit. So this starts with what the
   /// phone already knows, which is also much faster.
-  Future<Position> _position() async {
+  Future<Position> _position({required bool ask}) async {
     final known = await _lastKnown();
     final age =
         known == null ? null : DateTime.now().difference(known.timestamp);
     if (age != null && age < _recent) return known!;
+
+    // Android offers to turn location on when asked for a new position.
+    if (!ask && !await Geolocator.isLocationServiceEnabled()) {
+      throw const LocationServiceDisabledException();
+    }
 
     try {
       return await Geolocator.getCurrentPosition(locationSettings: _settings);

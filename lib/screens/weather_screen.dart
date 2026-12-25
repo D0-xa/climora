@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/device_location.dart';
+import 'package:climora/data/weather_exception.dart';
 import 'package:climora/format/failure_text.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
@@ -17,7 +18,9 @@ import 'package:climora/widgets/day_forecast.dart';
 import 'package:climora/widgets/hour_details.dart';
 import 'package:climora/widgets/hour_forecast.dart';
 import 'package:climora/widgets/layout.dart';
+import 'package:climora/widgets/location_search.dart';
 import 'package:climora/widgets/problem_view.dart';
+import 'package:climora/widgets/quiet_retry.dart';
 import 'package:climora/widgets/status_bar.dart';
 
 /// The main screen: the weather, or why there is none.
@@ -29,12 +32,18 @@ class WeatherScreen extends ConsumerStatefulWidget {
 }
 
 class _WeatherScreenState extends ConsumerState<WeatherScreen> {
-  bool _askingForPermission = false;
+  bool _offeringSettings = false;
+
+  /// The key moves the search bar along when the weather first appears. A new
+  /// one would break the old one's list, which is often still closing.
+  final _search = LocationSearch(key: GlobalKey());
 
   void _onForecastChange(ForecastState? before, ForecastState after) {
     if (after.forecast == null || after.isLoading) return;
 
     if (after.failure case final failure?) {
+      // Quiet retries keep failing the same way.
+      if (failure == before?.failure) return;
       _showMessage(describeFailure(failure));
       return;
     }
@@ -47,16 +56,18 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
   }
 
   void _onLocationChange(LocationState? before, LocationState after) {
+    if (!after.asked) return;
     switch (after.problem) {
-      case LocationProblem.permissionDenied:
-        _askForPermission();
+      case LocationProblem.permissionBlocked:
+        _offerAppSettings();
       case LocationProblem.serviceOff:
         _showMessage(
-          "Can't update your location",
+          'Location is turned off on this device',
           action: 'Turn on',
           onAction: ref.read(deviceLocationProvider).openLocationSettings,
         );
-      case LocationProblem.unavailable || null:
+      // The user has just refused, or can see that nothing was found.
+      case _:
         break;
     }
   }
@@ -86,30 +97,36 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       );
   }
 
-  Future<void> _askForPermission() async {
-    if (_askingForPermission) return;
-    _askingForPermission = true;
+  /// The system no longer shows its own permission dialog, so this explains
+  /// where else to allow it.
+  Future<void> _offerAppSettings() async {
+    if (_offeringSettings) return;
+    _offeringSettings = true;
     await showAdaptiveDialog<void>(
       context: context,
       builder:
           (context) => AlertDialog.adaptive(
-            title: const Text('Grant "Climora" Location access'),
+            title: const Text('Allow location in settings'),
             content: const Text(
-              'Your current location will be displayed and used to get weather '
-              'conditions.',
+              'To see the weather where you are, open the app settings and allow '
+              'Climora to use your location.',
             ),
             actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Not now'),
+              ),
               TextButton(
                 onPressed: () {
                   Navigator.pop(context);
                   ref.read(deviceLocationProvider).openAppSettings();
                 },
-                child: const Text('Turn on'),
+                child: const Text('Open settings'),
               ),
             ],
           ),
     );
-    _askingForPermission = false;
+    _offeringSettings = false;
   }
 
   @override
@@ -119,22 +136,40 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       ..listen(locationProvider, _onLocationChange);
 
     final state = ref.watch(forecastProvider);
-    final forecast = state.forecast;
-    if (forecast == null) {
-      return Scaffold(
-        backgroundColor: context.colors.loadingBackground,
-        body: SafeArea(
-          child:
-              state.failure != null || state.needsLocation
-                  ? ProblemView(
-                    failure: state.failure,
-                    isRetrying: state.isLoading,
-                  )
-                  : const Spinner(),
-        ),
-      );
-    }
+    return QuietRetry(
+      active: state.failure == WeatherFailure.offline,
+      child: switch (state.forecast) {
+        final forecast? => _weather(forecast, isLoading: state.isLoading),
+        null => _noWeather(state),
+      },
+    );
+  }
 
+  /// The search bar is always there, so nobody is stuck without a location.
+  Widget _noWeather(ForecastState state) => Scaffold(
+    backgroundColor: context.colors.loadingBackground,
+    body: SafeArea(
+      child: Column(
+        children: [
+          Container(
+            constraints: const BoxConstraints(maxWidth: 640),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: _search,
+          ),
+          Expanded(
+            child: switch (state) {
+              ForecastState(isLoading: true) => const Spinner(),
+              ForecastState(:final failure?) => ProblemView(failure),
+              ForecastState(needsLocation: true) => const LocationNeededView(),
+              _ => const Spinner(),
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _weather(Forecast forecast, {required bool isLoading}) {
     final background = skyColor(forecast.current.sky.id, dark: context.isDark);
 
     return Scaffold(
@@ -148,11 +183,12 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
               onRefresh: ref.read(forecastProvider.notifier).refresh,
               child: _WeatherPage(
                 forecast,
+                search: _search,
                 now: forecast.clock.local(ref.watch(nowProvider)()),
               ),
             ),
           ),
-          if (state.isLoading) const Spinner(),
+          if (isLoading) const Spinner(),
         ],
       ),
     );
@@ -160,9 +196,10 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 }
 
 class _WeatherPage extends StatelessWidget {
-  const _WeatherPage(this.forecast, {required this.now});
+  const _WeatherPage(this.forecast, {required this.search, required this.now});
 
   final Forecast forecast;
+  final Widget search;
 
   /// The local time at the forecast's location.
   final DateTime now;
@@ -177,7 +214,7 @@ class _WeatherPage extends StatelessWidget {
       primary: true,
       child: Column(
         children: [
-          CurrentWeatherHeader(forecast),
+          CurrentWeatherHeader(forecast, search: search),
           SafeArea(
             top: false,
             minimum: const EdgeInsets.only(top: 12, bottom: 24),

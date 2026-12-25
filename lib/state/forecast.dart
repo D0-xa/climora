@@ -58,7 +58,8 @@ class ForecastNotifier extends Notifier<ForecastState> {
     return const ForecastState(isLoading: true);
   }
 
-  Future<void> showDeviceLocation() => _load(null);
+  /// Set [ask] when the user has just asked to be located.
+  Future<void> showDeviceLocation({bool ask = false}) => _load(null, ask: ask);
 
   Future<void> show(City city) => _load(city);
 
@@ -97,6 +98,7 @@ class ForecastNotifier extends Notifier<ForecastState> {
 
   Future<void> _load(
     City? city, {
+    bool ask = false,
     bool showSpinner = true,
     bool quietly = false,
   }) async {
@@ -115,14 +117,14 @@ class ForecastNotifier extends Notifier<ForecastState> {
     final position = switch (city) {
       City(:final lat, :final lon) => (lat: lat, lon: lon),
       null when quietly => ref.read(locationProvider).position,
-      null => await ref.read(locationProvider.notifier).locate(),
+      null => await ref.read(locationProvider.notifier).locate(ask: ask),
     };
     if (isStale()) return;
 
     if (position == null) {
       state = ForecastState(
         forecast: before.forecast,
-        city: before.city,
+        city: before.forecast == null ? null : before.city,
         needsLocation: before.forecast == null,
       );
       return;
@@ -148,7 +150,8 @@ class ForecastNotifier extends Notifier<ForecastState> {
       if (isStale()) return;
       state = ForecastState(
         forecast: before.forecast,
-        city: before.city,
+        // With nothing else to go back to, trying again means this city.
+        city: before.forecast == null ? city : before.city,
         failure: e.failure,
       );
     }

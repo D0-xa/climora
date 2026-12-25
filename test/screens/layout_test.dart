@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/data/device_location.dart';
 import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/day_forecast.dart';
 import 'package:climora/widgets/hour_details.dart';
@@ -75,6 +76,14 @@ void main() {
     await tester.pumpClimora(world);
     await tester.loadImages();
     await expectFits(tester, 'main');
+  });
+
+  testWidgets('the first launch fits every size', (tester) async {
+    world.location.fail(LocationProblem.permissionNeeded);
+    await tester.pumpClimora(world);
+    await tester.loadImages();
+    expect(find.text('Use my location'), findsOneWidget);
+    await expectFits(tester, 'first launch');
   });
 
   testWidgets('a day fits every size', (tester) async {

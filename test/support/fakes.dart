@@ -12,6 +12,12 @@ import 'fake_weather.dart';
 class FakeLocation implements DeviceLocation {
   LocationReading reading = (position: (lat: 51.5, lon: -0.12), problem: null);
   int reads = 0;
+
+  /// How many of the [reads] could show the system's permission dialog.
+  int asks = 0;
+
+  /// How long each reading takes.
+  Duration delay = Duration.zero;
   int appSettingsOpened = 0;
   int locationSettingsOpened = 0;
 
@@ -19,8 +25,10 @@ class FakeLocation implements DeviceLocation {
       reading = (position: null, problem: problem);
 
   @override
-  Future<LocationReading> read() async {
+  Future<LocationReading> read({required bool ask}) async {
     reads++;
+    if (ask) asks++;
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
     return reading;
   }
 

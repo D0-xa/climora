@@ -78,9 +78,10 @@ void main() {
   });
 
   test('asks for a location when there never was one', () async {
-    world.location.fail(LocationProblem.permissionDenied);
+    world.location.fail(LocationProblem.permissionNeeded);
     await start();
     expect(state().needsLocation, isTrue);
+    expect(world.location.asks, 0);
     expect(world.weather.requests, isEmpty);
   });
 

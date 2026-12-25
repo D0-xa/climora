@@ -8,6 +8,11 @@ import 'package:climora/data/device_location.dart';
 /// Answers like the phone does. Only the position requests are counted.
 class _FakeGeolocator extends GeolocatorPlatform {
   LocationPermission permission = LocationPermission.whileInUse;
+
+  /// What the user answers when asked, if they are.
+  LocationPermission answer = LocationPermission.denied;
+  int prompts = 0;
+  bool serviceOn = true;
   Position? known;
   Object? knownError;
 
@@ -19,7 +24,13 @@ class _FakeGeolocator extends GeolocatorPlatform {
   Future<LocationPermission> checkPermission() async => permission;
 
   @override
-  Future<LocationPermission> requestPermission() async => permission;
+  Future<LocationPermission> requestPermission() async {
+    prompts++;
+    return permission = answer;
+  }
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => serviceOn;
 
   @override
   Future<Position?> getLastKnownPosition({
@@ -61,7 +72,8 @@ void main() {
   setUp(() => GeolocatorPlatform.instance = phone = _FakeGeolocator());
   tearDown(() => GeolocatorPlatform.instance = original);
 
-  Future<LocationReading> read() => const DeviceLocation().read();
+  Future<LocationReading> read({bool ask = false}) =>
+      const DeviceLocation().read(ask: ask);
   LocationReading at(double lat) => (
     position: (lat: lat, lon: 3),
     problem: null,
@@ -104,11 +116,41 @@ void main() {
     expect(await read(), at(7));
   });
 
-  test('a refused permission is reported as one', () async {
-    phone.permission = LocationPermission.denied;
-    expect(await read(), (
-      position: null,
-      problem: LocationProblem.permissionDenied,
-    ));
+  group('permission', () {
+    setUp(() {
+      phone
+        ..permission = LocationPermission.denied
+        ..current = _position(7);
+    });
+
+    test('is only asked for when the user wants to be located', () async {
+      expect((await read()).problem, LocationProblem.permissionNeeded);
+      expect(phone.prompts, 0);
+
+      phone.answer = LocationPermission.whileInUse;
+      expect(await read(ask: true), at(7));
+      expect(phone.prompts, 1);
+      expect(await read(), at(7));
+    });
+
+    test('a refusal is told apart from never being asked again', () async {
+      final asked = await read(ask: true);
+      expect(asked.problem, LocationProblem.permissionDenied);
+
+      phone.answer = LocationPermission.deniedForever;
+      final blocked = await read(ask: true);
+      expect(blocked.problem, LocationProblem.permissionBlocked);
+    });
+  });
+
+  test('Android only offers to turn location on when asked', () async {
+    phone
+      ..serviceOn = false
+      ..current = _position(7);
+    expect((await read()).problem, LocationProblem.serviceOff);
+    expect(phone.requests, 0);
+
+    await read(ask: true);
+    expect(phone.requests, 1);
   });
 }
