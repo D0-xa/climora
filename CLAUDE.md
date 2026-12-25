@@ -81,7 +81,7 @@ One Hive box (the `hive_ce` package), `climora`, read and written only by `Setti
 ### UI conventions
 
 - **Settings pages** are built from `widgets/settings_group.dart`. `PrivacyScreen` describes what the app sends and saves, so update it with any code that changes that.
-- **`OpenWeatherCredit`, at the bottom of the settings, has to stay in the app.** It is the only credit, and OpenWeather's licence requires its wording, logo and link in a visible place.
+- **`OpenWeatherCredit` has to stay visible in the app.** OpenWeather's licence requires its wording, logo and link.
 - **Colours** come from `context.colors` (`ClimoraColors`, a theme extension) and brightness from `context.isDark`. Don't hard-code a light/dark ternary for a colour used more than once.
 - **Roboto is bundled** (`assets/fonts`) in regular, medium and bold. Any other weight falls back to the nearest of these.
 - **Layout** lives in `widgets/layout.dart`: `PaneLayout` (two panes from 840 dp), `CardGrid`, `Section` and `WeatherCard`. Let content set heights. Don't add fixed aspect ratios, text-size caps or screen-width checks inside widgets.
