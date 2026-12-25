@@ -10,6 +10,10 @@ All notable changes to Climora are listed here. The format follows
 
 - Tablet and landscape layouts. The app is no longer locked to portrait.
 - Search results and the main screen show each place's state and country.
+- Swipe left or right to change the day in the daily forecast.
+- Falling snow when it is snowing, instead of the picture for rain.
+- Grey shapes show where the weather will be while a place loads.
+- Screen readers read each card, hour and day as one sentence.
 - A settings page. Choose the units for temperature, wind, pressure and
   precipitation separately, a light or dark theme, and 12-hour or 24-hour time.
 - A form to send feedback, and a page about privacy.
@@ -24,6 +28,9 @@ All notable changes to Climora are listed here. The format follows
 
 - Android lets you share an approximate location instead of a precise one. The app
   no longer declares background location, which it never used.
+- Long city names shrink to fit the search bar. If that isn't enough, the full name
+  is shown below it.
+- Some text in light mode is darker, so it is easier to read.
 - Times follow the phone's 12-hour or 24-hour setting, unless you choose one.
 - The credit to OpenWeather has their logo and links to their website.
 - Removed the placeholder account, with its name, email and photo.

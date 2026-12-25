@@ -44,16 +44,18 @@ State is managed with Riverpod 3, without code generation. There are no mutable 
 
 ### Flow
 
-`main.dart` opens the Hive box, loads `.env` and overrides `settingsStoreProvider`. `WeatherScreen` watches `forecastProvider` and shows the weather, or the search bar above a spinner, `ProblemView` or `LocationNeededView`. `ForecastScreen` (one tab per day) reads the same provider, so it only takes an index.
+`main.dart` opens the Hive box, loads `.env` and overrides `settingsStoreProvider`. `WeatherScreen` watches `forecastProvider` and shows the weather, or the search bar above `LoadingWeather`, `ProblemView` or `LocationNeededView`. `ForecastScreen` (one tab per day) reads the same provider, so it only takes an index. It then keeps to that date, because the days move up by one after midnight.
 
 - **`ForecastNotifier`** owns what is on screen. It keeps the old forecast while loading and after a failure, ignores answers to outdated requests, and skips a refresh while the data is under 10 minutes old and from the same hour. Failures are never treated as fresh.
 - **It opens with the saved forecast,** without the hours and days that have passed, for up to 24 hours. Only weather for the device's location is saved, or for a picked city while the device can't be located, so that decides what the next launch opens with.
 - **A slow location doesn't hold up the weather.** After 1 second (`patience`) it loads the last position, and `_follow` corrects it if the device turns out to be elsewhere.
+- **While another place loads,** `LoadingWeather` replaces the old weather, and `ForecastState.next` is the city whose name the search bar shows.
 - **`LocationNotifier`** only reports a `LocationProblem`; `WeatherScreen` listens and shows the dialog or snackbar, but only if the user `asked`. Pass `ask: true` only from a button for it: it lets the system open its own dialogs. Everything else must stay silent.
 - **Coming back to the app refreshes** (`refreshOnReturn`), under the same freshness rule. There is no timer for it while the app stays open.
 - **It retries by itself while offline** (`QuietRetry` and `retryQuietly`), also with older weather on screen, slowing to every 30 seconds and pausing in the background. With nothing on screen, a retry that takes over 300 ms shows a spinner (`isLoading` with `failure` still set). Only for `WeatherFailure.offline`: requests that get through count towards the quota. It reuses the last position to save battery, and looks for the device once something has loaded.
 - **There is one `LocationSearch`,** which a `GlobalKey` moves between the two layouts. Creating a second one breaks the list that is still closing.
 - **Location may be approximate,** so it can jump about 2 km without the device moving. `City.isNear` allows for that. Android also slows down requests for a new approximate position, often past the 15-second limit, so `DeviceLocation` uses the last known one when it is under 10 minutes old.
+- **A location is only "current" for 10 minutes** after the phone measured it (`isLocationCurrentProvider`). Then the search list offers the button again.
 - **Saved cities load only while the search list is open,** one `cityWeatherProvider` per city, kept for 10 minutes.
 - **Search waits 300 ms.** Each keystroke replaces `citySearchProvider`, which cancels the previous wait.
 - **Riverpod's automatic retry is turned off** in `main.dart`, because retries count towards the API quota. Tests must pass the same `retry`.
@@ -88,5 +90,7 @@ One Hive box (the `hive_ce` package), `climora`, read and written only by `Setti
 - **Status bar:** `StatusBarStyle` wraps the whole app and sets the icon colour. `StatusBarBackdrop` fades in a blur and tint when the main screen scrolls. Don't wrap it in an `Opacity`: a `BackdropFilter` inside one can't see what is behind it.
 - `CardGrid` rows use `IntrinsicHeight`, so its children can't contain a `LayoutBuilder`.
 - **`test/screens/layout_test.dart`** fails on any overflow, from 320 to 1280 dp and 0.8x to 2x text. Extend it when adding a screen.
-- `Reveal` animates a gauge from its last value to the new one, and waits until it is on screen. It keeps the last value in its state, so don't give a card a key that changes with its data. `ForecastScreen` uses one page for all days for the same reason.
+- `Reveal` animates a gauge from its last value to the new one, and waits until it is on screen. It keeps the last value in its state, so don't give a card a key that changes with its data. `ForecastScreen` uses one page for all days for the same reason, so a swipe changes the day on it instead of sliding pages.
+- **`Spoken`** gives a card, hour or row one sentence for screen readers. Use it for anything new that is made of several texts and pictures. `test/screens/accessibility_test.dart` and `test/theme/contrast_test.dart` check labels, button sizes and colours.
+- **`Snowfall` and `LoadingWeather` never stop moving,** so `pumpAndSettle` hangs on them. Pass `settle: false` to `pumpClimora`. Both stay still if animations are turned off.
 - Weather icons are named by OpenWeather icon code; `weatherIcon` drops the day/night suffix for codes that have only one image.
