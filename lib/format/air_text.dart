@@ -6,14 +6,14 @@ String adviceFor(AirLevel level) => switch (level) {
   AirLevel.good => 'Enjoy your usual activities outside',
   AirLevel.fair => 'Fine for almost everyone',
   AirLevel.moderate =>
-    'Fine for most people. With lung or heart problems, take it easier if you '
-        'have symptoms',
+    'Fine for most people. If you have lung or heart problems, take it easier '
+        'if you feel symptoms',
   AirLevel.poor =>
-    'Take it easier outside if you cough or your eyes sting, or if you have '
-        'lung or heart problems',
+    'Take it easier outside if you have lung or heart problems, or if you '
+        'start coughing or feel discomfort',
   AirLevel.veryPoor =>
-    'Spend less time outside, and avoid hard exercise if you are older or have '
-        'lung or heart problems',
+    'Spend less time outside, and avoid hard exercise if you are older and '
+        'have lung or heart problems',
 };
 
 /// What is mostly behind the level, or null when the air is good.
