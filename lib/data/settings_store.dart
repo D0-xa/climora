@@ -5,6 +5,20 @@ import 'package:climora/models/units.dart';
 
 typedef Coordinates = ({double lat, double lon});
 
+/// A forecast as OpenWeather sent it, to be parsed again.
+typedef SavedForecast =
+    ({
+      City city,
+
+      /// Whether the user picked [city], rather than being there.
+      bool picked,
+
+      /// JSON text. Hive would return maps of another type than the parser reads.
+      String oneCall,
+      String? hourly,
+      DateTime fetchedAt,
+    });
+
 /// What the app remembers between launches.
 class SettingsStore {
   const SettingsStore(this._box);
@@ -36,4 +50,31 @@ class SettingsStore {
 
   Future<void> saveLastPosition(Coordinates position) =>
       _box.put('lastPosition', {'lat': position.lat, 'lon': position.lon});
+
+  /// The weather to open with next time.
+  SavedForecast? get forecast => switch (_box.get('forecast')) {
+    {
+      'city': {'name': String _, 'lat': num _, 'lon': num _} && final Map city,
+      'picked': final bool picked,
+      'oneCall': final String oneCall,
+      'hourly': final String? hourly,
+      'fetchedAt': final int fetchedAt,
+    } =>
+      (
+        city: City.fromMap(city),
+        picked: picked,
+        oneCall: oneCall,
+        hourly: hourly,
+        fetchedAt: DateTime.fromMillisecondsSinceEpoch(fetchedAt),
+      ),
+    _ => null,
+  };
+
+  Future<void> saveForecast(SavedForecast forecast) => _box.put('forecast', {
+    'city': forecast.city.toMap(),
+    'picked': forecast.picked,
+    'oneCall': forecast.oneCall,
+    'hourly': forecast.hourly,
+    'fetchedAt': forecast.fetchedAt.millisecondsSinceEpoch,
+  });
 }

@@ -103,3 +103,11 @@ String describeUv(double uvi) {
   if (index < 11) return 'Very high';
   return 'Extreme';
 }
+
+/// How old weather is, or "Now" for as long as OpenWeather has nothing newer.
+String formatAge(Duration age) {
+  if (age.inMinutes < 10) return 'Now';
+  if (age.inHours < 1) return 'Updated ${age.inMinutes} min ago';
+  if (age.inDays < 2) return 'Updated ${age.inHours} h ago';
+  return 'Updated ${age.inDays} days ago';
+}

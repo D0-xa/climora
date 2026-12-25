@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:climora/data/settings_store.dart' show Coordinates;
 import 'package:climora/data/weather_exception.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
@@ -46,16 +47,47 @@ class ForecastNotifier extends Notifier<ForecastState> {
   /// OpenWeather updates its data this often.
   static const maxAge = Duration(minutes: 10);
 
+  /// How long finding the device may take before the weather where it was last
+  /// seen is loaded instead.
+  static const patience = Duration(seconds: 1);
+
+  /// How long a quiet attempt may take before it shows a spinner, if there is
+  /// nothing else to look at. Without a connection it fails sooner, so the
+  /// offline message stays still.
+  static const quietTime = Duration(milliseconds: 300);
+
   /// Identifies the latest request, so a slow older one can't replace it.
   int _latest = 0;
 
+  /// The request being waited for, if any.
+  int? _running;
+
+  /// Opens with the last forecast, if it was saved recently enough.
   @override
   ForecastState build() {
+    final saved = ref.read(weatherRepositoryProvider).saved();
     // A notifier can't change its own state while it is being built.
     Future.microtask(() {
-      if (ref.mounted) showDeviceLocation();
+      if (ref.mounted) _open(saved.picked);
     });
-    return const ForecastState(isLoading: true);
+    return ForecastState(
+      forecast: saved.forecast,
+      city: saved.picked,
+      isLoading: saved.forecast == null,
+    );
+  }
+
+  /// A [picked] city is only saved while the device can't be located, so being
+  /// able to again goes first.
+  Future<void> _open(City? picked) async {
+    final quietly = state.forecast != null;
+    if (picked != null) {
+      final request = ++_latest;
+      await ref.read(locationProvider.notifier).locate();
+      if (!ref.mounted || request != _latest) return;
+      if (ref.read(locationProvider).isLive) picked = null;
+    }
+    await _load(picked, quietly: quietly);
   }
 
   /// Set [ask] when the user has just asked to be located.
@@ -63,48 +95,61 @@ class ForecastNotifier extends Notifier<ForecastState> {
 
   Future<void> show(City city) => _load(city);
 
-  /// Reloads the place on screen. Does nothing if its weather is still fresh.
+  /// Reloads the place on screen, and returns whether there was no need to
+  /// because its weather is still fresh.
   ///
   /// Set [retrying] when nothing is on screen yet, to show the spinner.
-  Future<void> refresh({bool retrying = false}) =>
+  Future<bool> refresh({bool retrying = false}) =>
       _load(state.city, showSpinner: retrying);
 
-  /// How long a quiet retry may take before it shows a spinner. Without a
-  /// connection it fails sooner, so the offline message stays still.
-  static const quietTime = Duration(milliseconds: 300);
+  /// Reloads when the user comes back to the app, if there is a need to.
+  Future<void> refreshOnReturn() async {
+    if (_running != null) return;
+    await _spinIfSlow(_load(state.city, quietly: true));
+  }
 
   /// Tries again after a lost connection, without changing the screen unless
   /// the connection seems to be back.
-  ///
-  /// Reuses the last position, because asking for it again could bring up the
-  /// location dialog on every attempt.
   Future<void> retryQuietly() async {
-    if (state.isLoading || state.failure != WeatherFailure.offline) return;
-    final attempt = _load(state.city, quietly: true);
+    if (_running != null || state.failure != WeatherFailure.offline) return;
+    // Looking for the device each time would drain the battery, so that waits
+    // until something has loaded.
+    await _spinIfSlow(_load(state.city, quietly: true, locate: false));
+    if (!ref.mounted || state.failure != null || state.city != null) return;
+    if (_running == null) await _load(null, quietly: true);
+  }
+
+  Future<void> _spinIfSlow(Future<void> attempt) async {
     final request = _latest;
     final spinner = Timer(quietTime, () {
-      if (!ref.mounted || request != _latest) return;
-      // Still offline as far as we know, which keeps the retries going.
+      if (!ref.mounted || request != _latest || state.forecast != null) return;
+      // Still failing as far as we know, which keeps the retries going.
       state = ForecastState(
-        forecast: state.forecast,
         city: state.city,
         isLoading: true,
         failure: state.failure,
+        needsLocation: state.needsLocation,
       );
     });
     await attempt;
     spinner.cancel();
   }
 
-  Future<void> _load(
+  bool _isStale(int request) => !ref.mounted || request != _latest;
+
+  /// Loads [city], or wherever the device is. Returns whether the weather on
+  /// screen was already right.
+  ///
+  /// With [quietly], nothing changes until there is an answer. Without [locate],
+  /// the device's last position is used.
+  Future<bool> _load(
     City? city, {
     bool ask = false,
     bool showSpinner = true,
     bool quietly = false,
+    bool locate = true,
   }) async {
-    final request = ++_latest;
-    bool isStale() => !ref.mounted || request != _latest;
-
+    final request = _running = ++_latest;
     final before = state;
     if (!quietly) {
       state = ForecastState(
@@ -114,40 +159,86 @@ class ForecastNotifier extends Notifier<ForecastState> {
       );
     }
 
-    final position = switch (city) {
-      City(:final lat, :final lon) => (lat: lat, lon: lon),
-      null when quietly => ref.read(locationProvider).position,
-      null => await ref.read(locationProvider.notifier).locate(ask: ask),
-    };
-    if (isStale()) return;
+    try {
+      if (city != null) {
+        final position = (lat: city.lat, lon: city.lon);
+        return await _show(position, city, before, request);
+      }
 
-    if (position == null) {
-      state = ForecastState(
-        forecast: before.forecast,
-        city: before.forecast == null ? null : before.city,
-        needsLocation: before.forecast == null,
-      );
-      return;
+      final last = ref.read(locationProvider).position;
+      if (!locate && last != null) {
+        return await _show(last, null, before, request);
+      }
+
+      final locating = ref.read(locationProvider.notifier).locate(ask: ask);
+      final position =
+          // While being asked for permission, the user expects to be located.
+          last == null || ask
+              ? await locating
+              : await locating.timeout(patience, onTimeout: () => last);
+      if (_isStale(request)) return false;
+
+      if (position == null) {
+        state = ForecastState(
+          forecast: before.forecast,
+          city: before.forecast == null ? null : before.city,
+          needsLocation: before.forecast == null,
+        );
+        return false;
+      }
+
+      final wasFresh = await _show(position, null, before, request);
+      unawaited(_follow(locating, request));
+      return wasFresh;
+    } finally {
+      if (_running == request) _running = null;
     }
+  }
 
+  /// Corrects the weather if the device turns out to have moved, once a slow
+  /// [locating] is done.
+  Future<void> _follow(Future<Coordinates?> locating, int request) async {
+    final found = await locating;
+    if (_isStale(request) || found == null) return;
+    final shown = state.forecast;
+    if (shown == null || shown.city.isNear(found.lat, found.lon)) return;
+    await _show(found, null, state, request);
+  }
+
+  /// Shows the weather at [position], and returns whether it already was.
+  Future<bool> _show(
+    Coordinates position,
+    City? city,
+    ForecastState before,
+    int request,
+  ) async {
     final shown = before.forecast;
     if (shown != null &&
         _isFresh(shown) &&
         (city == null || shown.city.isSamePlace(city)) &&
         shown.city.isNear(position.lat, position.lon)) {
       state = ForecastState(forecast: shown, city: city);
-      return;
+      return true;
     }
 
+    final repository = ref.read(weatherRepositoryProvider);
     try {
-      final forecast = await ref
-          .read(weatherRepositoryProvider)
-          .forecast(lat: position.lat, lon: position.lon, city: city);
-      if (isStale()) return;
+      final forecast = await repository.forecast(
+        lat: position.lat,
+        lon: position.lon,
+        city: city,
+      );
+      if (_isStale(request)) return false;
       state = ForecastState(forecast: forecast, city: city);
+
+      // The app opens where the device is. It only opens with a picked city if
+      // the device can't be located.
+      if (city == null || ref.read(locationProvider).problem != null) {
+        unawaited(repository.save(forecast, picked: city != null));
+      }
     } on WeatherException catch (e) {
       debugPrint('$e');
-      if (isStale()) return;
+      if (_isStale(request)) return false;
       state = ForecastState(
         forecast: before.forecast,
         // With nothing else to go back to, trying again means this city.
@@ -155,12 +246,17 @@ class ForecastNotifier extends Notifier<ForecastState> {
         failure: e.failure,
       );
     }
+    return false;
   }
 
   /// A new hour also counts as stale, because the first hour is labelled "Now".
   bool _isFresh(Forecast forecast) {
     final now = ref.read(nowProvider)();
-    return now.difference(forecast.fetchedAt) < maxAge &&
-        now.hour == forecast.fetchedAt.hour;
+    final age = now.difference(forecast.fetchedAt);
+    // Negative if the phone's clock was changed.
+    return !age.isNegative &&
+        age < maxAge &&
+        forecast.clock.local(now).hour ==
+            forecast.clock.local(forecast.fetchedAt).hour;
   }
 }

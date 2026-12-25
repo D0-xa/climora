@@ -4,6 +4,17 @@ import 'package:climora/format/weather_format.dart';
 import 'package:climora/models/units.dart';
 
 void main() {
+  test('age', () {
+    String age(int minutes) => formatAge(Duration(minutes: minutes));
+    expect(age(-5), 'Now');
+    expect(age(9), 'Now');
+    expect(age(12), 'Updated 12 min ago');
+    expect(age(59), 'Updated 59 min ago');
+    expect(age(60), 'Updated 1 h ago');
+    expect(age(47 * 60), 'Updated 47 h ago');
+    expect(age(48 * 60), 'Updated 2 days ago');
+  });
+
   const metric = WeatherFormat(UnitSystem.metric);
   const imperial = WeatherFormat(UnitSystem.imperial);
 

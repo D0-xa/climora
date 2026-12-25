@@ -7,18 +7,89 @@ import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
 
 import '../support/fake_weather.dart';
+import '../support/fakes.dart';
 
 void main() {
+  late FakeWorld world;
   late FakeOpenWeather fake;
   late WeatherRepository repository;
 
-  setUp(() {
-    fake = FakeOpenWeather();
-    repository = WeatherRepository(fake.api, now: () => testNow);
+  setUp(() async {
+    world = await FakeWorld.create();
+    fake = world.weather;
+    repository = WeatherRepository(
+      fake.api,
+      store: world.store,
+      now: () => world.now,
+    );
   });
+
+  tearDown(() => world.close());
 
   Future<Forecast> load({City? city}) =>
       repository.forecast(lat: 51.5, lon: -0.12, city: city);
+
+  group('a saved forecast', () {
+    test('comes back as it was', () async {
+      final forecast = await load();
+      await repository.save(forecast, picked: false);
+
+      final saved = repository.saved();
+      expect(saved.picked, isNull);
+      expect(saved.forecast!.city, forecast.city);
+      expect(saved.forecast!.current.temp, forecast.current.temp);
+      expect(saved.forecast!.days, hasLength(8));
+      expect(saved.forecast!.days[2].hours, hasLength(24));
+      expect(
+        saved.forecast!.fetchedAt.isAtSameMomentAs(forecast.fetchedAt),
+        isTrue,
+      );
+    });
+
+    test('leaves out what has passed, also after midnight', () async {
+      await repository.save(await load(), picked: false);
+      world.now = DateTime.utc(2026, 12, 25, 2, 30);
+
+      final Forecast(:days, :current) = repository.saved().forecast!;
+      expect(days, hasLength(7));
+      expect(days.first.date.day, 25);
+      expect(days.first.hours, hasLength(24));
+      expect(days.first.hours.first.time, DateTime.utc(2026, 12, 25, 2));
+      expect(current.conditions.sunrise!.day, 25);
+    });
+
+    test('is not shown after a day, but its city is remembered', () async {
+      const paris = City(name: 'Paris', lat: 48.8, lon: 2.3);
+      await repository.save(await load(city: paris), picked: true);
+
+      world.now = testNow.add(const Duration(hours: 23, minutes: 59));
+      expect(repository.saved().forecast, isNotNull);
+      for (final age in const [Duration(hours: 24), Duration(hours: -1)]) {
+        world.now = testNow.add(age);
+        expect(repository.saved(), (picked: paris, forecast: null));
+      }
+    });
+
+    test('works without the hourly forecast', () async {
+      fake.hourly = (_) => http.Response('{}', 500);
+      await repository.save(await load(), picked: false);
+      expect(repository.saved().forecast!.days.first.hours, hasLength(24));
+    });
+
+    test('that cannot be read is ignored', () async {
+      const city = City(name: 'Paris', lat: 48.8, lon: 2.3);
+      for (final text in ['', '[]', '{}', '{"current":']) {
+        await world.store.saveForecast((
+          city: city,
+          picked: false,
+          oneCall: text,
+          hourly: null,
+          fetchedAt: testNow,
+        ));
+        expect(repository.saved(), (picked: null, forecast: null));
+      }
+    });
+  });
 
   group('forecast', () {
     test('names the place at the coordinates', () async {

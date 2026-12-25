@@ -39,6 +39,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  void leave(WidgetTester tester) => [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+  void comeBack(WidgetTester tester) => [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+  int oneCalls() =>
+      world.weather.paths.where((p) => p.contains('onecall')).length;
+
+  Future<void> pull(WidgetTester tester) async {
+    await tester.fling(find.text('Hourly forecast'), const Offset(0, 500), 900);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+  }
+
   testWidgets('shows the weather for the device location', (tester) async {
     await tester.pumpClimora(world);
     expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
@@ -164,22 +186,12 @@ void main() {
       await tester.pumpClimora(world);
       final requests = world.weather.requests.length;
 
-      void move(List<AppLifecycleState> states) =>
-          states.forEach(tester.binding.handleAppLifecycleStateChanged);
-      move([
-        AppLifecycleState.inactive,
-        AppLifecycleState.hidden,
-        AppLifecycleState.paused,
-      ]);
+      leave(tester);
       await tester.pump(const Duration(minutes: 5));
       expect(world.weather.requests, hasLength(requests));
 
       world.weather.offline = false;
-      move([
-        AppLifecycleState.hidden,
-        AppLifecycleState.inactive,
-        AppLifecycleState.resumed,
-      ]);
+      comeBack(tester);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
     });
@@ -299,12 +311,126 @@ void main() {
     world
       ..now = testNow.add(const Duration(minutes: 30))
       ..weather.offline = true;
-    await tester.fling(find.text('Hourly forecast'), const Offset(0, 500), 900);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
+    await pull(tester);
     expect(find.text("Can't reach the Internet"), findsOneWidget);
     expect(find.text('High: 20° • Low: 5°'), findsOneWidget);
+  });
+
+  testWidgets('says so when a pull finds nothing newer', (tester) async {
+    final message = find.text('Already up to date');
+    await tester.pumpClimora(world);
+    world.now = testNow.add(const Duration(minutes: 5));
+    await pull(tester);
+    expect(message, findsOneWidget);
+    expect(oneCalls(), 1);
+
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    world.now = testNow.add(const Duration(minutes: 15));
+    await pull(tester);
+    expect(message, findsNothing);
+    expect(oneCalls(), 2);
+  });
+
+  testWidgets('says how old the weather is, by the minute', (tester) async {
+    await tester.pumpClimora(world);
+    world.now = testNow.add(const Duration(minutes: 12));
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.text('Updated 12 min ago • England, GB'), findsOneWidget);
+    world.now = testNow.add(const Duration(minutes: 13));
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.text('Updated 13 min ago • England, GB'), findsOneWidget);
+  });
+
+  testWidgets('coming back refreshes old weather only', (tester) async {
+    await tester.pumpClimora(world);
+    for (final (minutes, calls) in [(5, 1), (30, 2)]) {
+      leave(tester);
+      world.now = testNow.add(Duration(minutes: minutes));
+      comeBack(tester);
+      await tester.pumpAndSettle();
+      expect(oneCalls(), calls, reason: 'after $minutes min');
+      expect(find.byType(SnackBar), findsNothing);
+    }
+  });
+
+  testWidgets('coming back after allowing the location loads the weather', (
+    tester,
+  ) async {
+    world.location.fail(LocationProblem.permissionNeeded);
+    await tester.pumpClimora(world);
+    leave(tester);
+    world.location.reading = (
+      position: (lat: 51.5, lon: -0.12),
+      problem: null,
+    );
+    comeBack(tester);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SearchBar, 'London'), findsOneWidget);
+    expect(world.location.asks, 0);
+  });
+
+  testWidgets('an offline launch shows the saved weather and keeps trying', (
+    tester,
+  ) async {
+    final old = find.text('Updated 3 h ago • England, GB');
+    await tester.pumpClimora(world);
+    await tester.pumpWidget(const SizedBox());
+    world
+      ..now = testNow.add(const Duration(hours: 3))
+      ..weather.offline = true;
+    await tester.pumpClimora(world);
+    expect(old, findsOneWidget);
+    expect(find.text("Can't reach the Internet"), findsOneWidget);
+
+    // Said once, not on every attempt.
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text("Can't reach the Internet"), findsNothing);
+    expect(oneCalls(), greaterThan(3));
+
+    world.weather.offline = false;
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(old, findsNothing);
+    expect(find.text('Now • England, GB'), findsOneWidget);
+  });
+
+  group('when finding the device is slow', () {
+    final london = find.widgetWithText(SearchBar, 'London');
+
+    setUp(() async {
+      await world.store.saveLastPosition((lat: 51.5, lon: -0.12));
+      world.location.delay = const Duration(seconds: 8);
+      world.weather.reverse =
+          (uri) => [
+            uri.queryParameters['lat'] == '51.5'
+                ? placeJson('London')
+                : placeJson('Leeds', lat: 53.8, lon: -1.55),
+          ];
+    });
+
+    testWidgets('starts with where it was, and stays there', (tester) async {
+      await tester.pumpClimora(world);
+      expect(london, findsOneWidget);
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      expect(london, findsOneWidget);
+      expect(oneCalls(), 1);
+    });
+
+    testWidgets('moves on if it is somewhere else', (tester) async {
+      world.location.reading = (
+        position: (lat: 53.8, lon: -1.55),
+        problem: null,
+      );
+      await tester.pumpClimora(world);
+      expect(london, findsOneWidget);
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SearchBar, 'Leeds'), findsOneWidget);
+      expect(oneCalls(), 2);
+    });
   });
 
   testWidgets('changing units updates everything without a request', (

@@ -27,6 +27,7 @@ final openWeatherApiProvider = Provider((ref) {
 final weatherRepositoryProvider = Provider(
   (ref) => WeatherRepository(
     ref.watch(openWeatherApiProvider),
+    store: ref.watch(settingsStoreProvider),
     now: ref.watch(nowProvider),
   ),
 );

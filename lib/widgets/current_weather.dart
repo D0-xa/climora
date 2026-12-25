@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soft_edge_blur/soft_edge_blur.dart';
 
+import 'package:climora/format/weather_format.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
@@ -11,12 +12,19 @@ import 'package:climora/theme/weather_art.dart';
 
 /// The top of the main screen: search, the weather now, and a picture of it.
 class CurrentWeatherHeader extends StatelessWidget {
-  const CurrentWeatherHeader(this.forecast, {required this.search, super.key});
+  const CurrentWeatherHeader(this.forecast, {
+    required this.search,
+    required this.age,
+    super.key,
+  });
 
   final Forecast forecast;
 
   /// The search bar.
   final Widget search;
+
+  /// How long ago [forecast] was fetched.
+  final Duration age;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +82,7 @@ class CurrentWeatherHeader extends StatelessWidget {
                     spacing: 20,
                     children: [
                       search,
-                      _CurrentWeather(forecast),
+                      _CurrentWeather(forecast, age: age),
                     ],
                   ),
                 ),
@@ -88,9 +96,10 @@ class CurrentWeatherHeader extends StatelessWidget {
 }
 
 class _CurrentWeather extends ConsumerWidget {
-  const _CurrentWeather(this.forecast);
+  const _CurrentWeather(this.forecast, {required this.age});
 
   final Forecast forecast;
+  final Duration age;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -137,7 +146,7 @@ class _CurrentWeather extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          ['Now', if (city.region.isNotEmpty) city.region].join(' • '),
+          [formatAge(age), if (city.region.isNotEmpty) city.region].join(' • '),
           style: heading,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

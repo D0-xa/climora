@@ -10,20 +10,21 @@ import 'open_weather_api.dart' show Json;
 /// OpenWeather leaves out anything that isn't happening, such as rain on a dry
 /// day, so only the temperature and sky are required. Throws a
 /// [FormatException] without those.
+///
+/// For a saved forecast, pass [now] to leave out the hours and days that have
+/// passed since. A new one is never trimmed, as the phone's clock may be wrong.
 Forecast parseForecast({
   required City city,
   required Json oneCall,
   required Json? hourly,
   required DateTime fetchedAt,
+  DateTime? now,
 }) {
   final current = _object(oneCall, 'current');
   final clock = PlaceClock(
     timezone: oneCall['timezone'] as String? ?? '',
     offset: Duration(seconds: _optional(oneCall, 'timezone_offset').toInt()),
-    at: DateTime.fromMillisecondsSinceEpoch(
-      _unix(current, 'dt') * 1000,
-      isUtc: true,
-    ),
+    at: _fromUnix(_unix(current, 'dt')),
   );
 
   // Both sources cover the first two days. One Call is added last so that it
@@ -35,10 +36,17 @@ Forecast parseForecast({
       _unix(hour, 'dt'): _parseOneCallHour(hour, clock),
   };
   final hours = [
-    for (final time in hoursByTime.keys.toList()..sort()) hoursByTime[time]!,
+    for (final time in hoursByTime.keys.toList()..sort())
+      if (now == null || now.isBefore(_fromUnix(time + 3600)))
+        hoursByTime[time]!,
   ];
 
-  final days = _list(oneCall, 'daily');
+  final today = now == null ? null : clock.local(now);
+  final days = [
+    for (final day in _list(oneCall, 'daily'))
+      if (today == null || !_isDayBefore(clock.fromUnix(_unix(day, 'dt')), today))
+        day,
+  ];
   if (days.isEmpty) throw const FormatException('No daily forecast');
 
   return Forecast(
@@ -49,7 +57,18 @@ Forecast parseForecast({
       temp: _required(current, 'temp'),
       feelsLike: _optional(current, 'feels_like', _required(current, 'temp')),
       sky: parseSky(current),
-      conditions: _parseConditions(current, clock),
+      // The day also has the sun times, and unlike these they are today's even
+      // when the forecast was fetched yesterday.
+      conditions: _parseConditions(
+        now == null
+            ? current
+            : {
+              ...current,
+              'sunrise': days.first['sunrise'],
+              'sunset': days.first['sunset'],
+            },
+        clock,
+      ),
     ),
     days: [
       for (final (i, day) in days.indexed)
@@ -185,6 +204,13 @@ double _hourlyPrecipitation(Json hour) =>
 
 String _capitalize(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+DateTime _fromUnix(int seconds) =>
+    DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
+
+/// Both must be local to the same place.
+bool _isDayBefore(DateTime time, DateTime day) =>
+    time.isBefore(DateTime.utc(day.year, day.month, day.day));
 
 int _unix(Json data, String key) => _required(data, key).toInt();
 
