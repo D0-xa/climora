@@ -25,7 +25,8 @@ All notable changes to Climora are listed here. The format follows
 - Android lets you share an approximate location instead of a precise one. The app
   no longer declares background location, which it never used.
 - Times follow the phone's 12-hour or 24-hour setting, unless you choose one.
-- The credit to OpenWeather has their logo and links to their website.
+- The credit to OpenWeather is now in the settings, with their logo and a link to
+  their website.
 - Removed the placeholder account, with its name, email and photo.
 - While offline, the app retries by itself without contacting unrelated websites.
 - The app only asks for your location when you tap a button for it, no longer on
