@@ -86,6 +86,18 @@ void main() {
     expect(metric.hour(later, now: now), '14:00');
   });
 
+  test('moments name the day unless it is today', () {
+    final now = DateTime.utc(2026, 12, 24, 14, 20);
+    String moment(int day, int hour) =>
+        metric.moment(DateTime.utc(2026, 12, day, hour), now: now);
+    expect(moment(24, 18), '18:00');
+    expect(moment(25, 0), 'Fri 00:00');
+    expect(moment(30, 14), 'Wed 14:00');
+    // Another Thursday.
+    expect(moment(31, 9), 'Thu 31 Dec 09:00');
+    expect(moment(17, 9), 'Thu 17 Dec 09:00');
+  });
+
   test('12-hour time', () {
     const format = WeatherFormat(Units.metric, twentyFourHour: false);
     final now = DateTime.utc(2026, 12, 24, 14, 20);

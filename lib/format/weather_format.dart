@@ -91,6 +91,18 @@ class WeatherFormat {
   String time(DateTime time) =>
       DateFormat(twentyFourHour ? 'HH:mm' : 'h:mm a').format(time);
 
+  /// A time within a few weeks of [now], with the day unless it is today.
+  ///
+  /// Both must be local to the same place.
+  String moment(DateTime time, {required DateTime now}) {
+    final clock = this.time(time);
+    if (isSameDay(time, now)) return clock;
+    // A weekday alone could mean this week or the next.
+    final isNear = time.difference(now).inDays.abs() < 6;
+    final style = isNear ? DayStyle.weekday : DayStyle.short;
+    return '${formatDay(time, style, now: now)} $clock';
+  }
+
   /// The start of an hour, kept short because many sit side by side.
   ///
   /// [now] must be the local time at the same place as [hour].

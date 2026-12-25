@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/widgets/alert_card.dart';
+
 import '../support/fake_weather.dart';
 import '../support/fakes.dart';
 import '../support/pump_app.dart';
@@ -70,6 +72,38 @@ void main() {
     expect(
       tester.getSemantics(friday),
       isSemantics(isSelected: true, hasTapAction: true),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('an alert is read as one sentence, on a button', (tester) async {
+    final semantics = tester.ensureSemantics();
+    world.weather.oneCall =
+        (_) => oneCallJson(
+          alerts: [
+            for (final event in ['Flood warning', 'Wind warning'])
+              alertJson(
+                event: event,
+                start: testNow,
+                end: testNow.add(const Duration(hours: 4)),
+              ),
+          ],
+        );
+    await tester.pumpClimora(world);
+    final card = find.bySemanticsLabel(
+      'Weather alert, Flood warning, Until 18:20, 1 more',
+    );
+    expect(
+      tester.getSemantics(card),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    expect(tester.getSize(card).height, greaterThanOrEqualTo(48));
+
+    await tester.tap(find.byType(AlertCard));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Wind warning')),
+      isSemantics(isHeader: true),
     );
     semantics.dispose();
   });

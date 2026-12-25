@@ -30,6 +30,7 @@ void main() {
           ('rain', c.rain, [c.card]),
           ('summary', c.summary, skies),
           ('chip', c.chipText, [c.chip, c.card]),
+          ('alert', c.onAlert, [c.alert]),
           ('button', c.onAccent, [c.accent, c.link]),
         ])
           for (final background in backgrounds)

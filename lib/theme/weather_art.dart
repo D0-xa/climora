@@ -50,6 +50,33 @@ String windImage(double metresPerSecond, {required bool dark}) {
   return 'assets/images/$name${dark ? '_dark' : ''}.png';
 }
 
+/// The picture for an alert's most telling tag. OpenWeather doesn't list the tags
+/// it uses, so these match on words, and anything else gets a warning sign.
+IconData alertIcon(List<String> tags) {
+  final all = tags.join(' ').toLowerCase();
+  for (final (words, icon) in const [
+    (['tornado'], Icons.tornado),
+    (['hurricane', 'typhoon', 'cyclone', 'tropical'], Icons.cyclone),
+    (['tsunami'], Icons.tsunami),
+    (['volcan'], Icons.volcano),
+    (['avalanche', 'landslide'], Icons.landslide),
+    (['thunder', 'lightning'], Icons.thunderstorm),
+    (['fire'], Icons.local_fire_department),
+    (['flood'], Icons.flood),
+    (['snow'], Icons.ac_unit),
+    (['low temperature', 'cold', 'frost'], Icons.severe_cold),
+    (['high temperature', 'heat'], Icons.thermostat),
+    (['fog'], Icons.foggy),
+    (['air quality', 'dust', 'sand'], Icons.masks),
+    (['coast', 'marine'], Icons.waves),
+    (['wind'], Icons.air),
+    (['rain'], Icons.water_drop),
+  ]) {
+    if (words.any(all.contains)) return icon;
+  }
+  return Icons.warning_amber;
+}
+
 /// The World Health Organization's levels, with the colours it gives them.
 enum UvLevel {
   low('Low', Color(0xff3ea72d)),

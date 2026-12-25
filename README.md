@@ -7,6 +7,7 @@ Climora is a beautifully designed weather app built with Flutter, delivering rea
 - 🌍 Global weather data powered by OpenWeather
 - 📍 Location-based forecasts with geolocation support
 - 🌡️ Temperature, humidity, wind speed, and pressure
+- ⚠️ Severe weather alerts from national agencies
 - 🎨 Dynamic UI that adapts to weather conditions
 - ⚡ Fast performance across Android and iOS
 
