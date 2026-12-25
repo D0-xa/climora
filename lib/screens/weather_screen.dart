@@ -20,6 +20,7 @@ import 'package:climora/widgets/day_forecast.dart';
 import 'package:climora/widgets/hour_details.dart';
 import 'package:climora/widgets/hour_forecast.dart';
 import 'package:climora/widgets/layout.dart';
+import 'package:climora/widgets/loading_weather.dart';
 import 'package:climora/widgets/location_search.dart';
 import 'package:climora/widgets/open_weather_credit.dart';
 import 'package:climora/widgets/problem_view.dart';
@@ -176,13 +177,14 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     return QuietRetry(
       active: state.failure == WeatherFailure.offline,
       child: switch (state.forecast) {
-        final forecast? => _weather(forecast, isLoading: state.isLoading),
-        null => _noWeather(state),
+        final forecast? when !state.isLoading => _weather(forecast),
+        _ => _noWeather(state),
       },
     );
   }
 
-  /// The search bar is always there, so nobody is stuck without a location.
+  /// Also while another place loads. The search bar is always there, so nobody is
+  /// stuck without a location.
   Widget _noWeather(ForecastState state) => Scaffold(
     backgroundColor: context.colors.loadingBackground,
     resizeToAvoidBottomInset: false,
@@ -196,10 +198,12 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
           ),
           Expanded(
             child: switch (state) {
-              ForecastState(isLoading: true) => const Spinner(),
+              // A quiet retry, which likely goes back to the message.
+              ForecastState(isLoading: true, failure: _?) => const Spinner(),
+              ForecastState(isLoading: true) => const LoadingWeather(),
               ForecastState(:final failure?) => ProblemView(failure),
               ForecastState(needsLocation: true) => const LocationNeededView(),
-              _ => const Spinner(),
+              _ => const LoadingWeather(),
             },
           ),
         ],
@@ -207,7 +211,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     ),
   );
 
-  Widget _weather(Forecast forecast, {required bool isLoading}) {
+  Widget _weather(Forecast forecast) {
     final background = skyColor(forecast.current.sky.id, dark: context.isDark);
     final now = ref.watch(nowProvider)();
 
@@ -215,23 +219,18 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       backgroundColor: background,
       // Only the search list over it uses the keyboard, and fits itself around it.
       resizeToAvoidBottomInset: false,
-      body: Stack(
-        children: [
-          StatusBarBackdrop(
-            color: background,
-            child: RefreshIndicator.adaptive(
-              color: context.colors.accent,
-              onRefresh: _onPull,
-              child: _WeatherPage(
-                forecast,
-                search: _search,
-                now: forecast.clock.local(now),
-                age: now.difference(forecast.fetchedAt),
-              ),
-            ),
+      body: StatusBarBackdrop(
+        color: background,
+        child: RefreshIndicator.adaptive(
+          color: context.colors.accent,
+          onRefresh: _onPull,
+          child: _WeatherPage(
+            forecast,
+            search: _search,
+            now: forecast.clock.local(now),
+            age: now.difference(forecast.fetchedAt),
           ),
-          if (isLoading) const Spinner(),
-        ],
+        ),
       ),
     );
   }

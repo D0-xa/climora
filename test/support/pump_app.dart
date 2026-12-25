@@ -11,12 +11,14 @@ import 'package:climora/main.dart';
 import 'fakes.dart';
 
 extension PumpApp on WidgetTester {
-  /// Starts the real app against [world], and waits for the first forecast.
+  /// Starts the real app against [world], and waits for the first forecast
+  /// unless told not to [settle].
   Future<ProviderContainer> pumpClimora(
     FakeWorld world, {
     Size size = const Size(411, 891),
     double textScale = 1,
     bool twentyFourHour = true,
+    bool settle = true,
   }) async {
     VisibilityDetectorController.instance.updateInterval = Duration.zero;
     resize(size, textScale: textScale);
@@ -31,7 +33,8 @@ extension PumpApp on WidgetTester {
         child: const MyApp(),
       ),
     );
-    await pumpAndSettle();
+    // Anything that moves for as long as it is shown never settles.
+    settle ? await pumpAndSettle() : await pump();
     return ProviderScope.containerOf(element(find.byType(MyApp)));
   }
 

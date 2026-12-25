@@ -6,6 +6,7 @@ import 'package:climora/models/units.dart';
 import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/day_forecast.dart';
 import 'package:climora/widgets/hour_details.dart';
+import 'package:climora/widgets/loading_weather.dart';
 
 import '../support/fake_weather.dart';
 import '../support/fakes.dart';
@@ -59,11 +60,15 @@ void main() {
   tearDown(() => world.close());
 
   /// Overflowing throws, so taking the exception is the check.
-  Future<void> expectFits(WidgetTester tester, String screen) async {
+  Future<void> expectFits(
+    WidgetTester tester,
+    String screen, {
+    bool settles = true,
+  }) async {
     for (final size in _sizes) {
       for (final scale in _textScales) {
         tester.resize(size, textScale: scale);
-        await tester.pumpAndSettle();
+        settles ? await tester.pumpAndSettle() : await tester.pump();
         expect(
           tester.takeException(),
           isNull,
@@ -77,6 +82,41 @@ void main() {
     await tester.pumpClimora(world);
     await tester.loadImages();
     await expectFits(tester, 'main');
+  });
+
+  testWidgets('the loading shapes fit every size', (tester) async {
+    world.weather.delay = const Duration(seconds: 5);
+    await tester.pumpClimora(world, settle: false);
+    expect(find.byType(LoadingWeather), findsOneWidget);
+    await expectFits(tester, 'loading', settles: false);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a long city name shrinks, or gets a line of its own', (
+    tester,
+  ) async {
+    const long = 'Municipal Area Council';
+    double shown() =>
+        tester.widget<EditableText>(find.byType(EditableText)).style.fontSize!;
+    // In the bar, and maybe below it.
+    final names = find.text(long);
+
+    await tester.pumpClimora(world, size: const Size(600, 960));
+    expect(shown(), 20);
+    expect(names, findsOneWidget);
+
+    tester.resize(const Size(360, 740));
+    await tester.pumpAndSettle();
+    expect(shown(), inExclusiveRange(15, 20));
+    expect(names, findsOneWidget);
+    // All of it can be seen without scrolling the text field.
+    final field = tester.state<EditableTextState>(find.byType(EditableText));
+    expect(field.widget.scrollController!.position.maxScrollExtent, 0);
+
+    tester.resize(const Size(320, 640), textScale: 2);
+    await tester.pumpAndSettle();
+    expect(shown(), 15);
+    expect(names, findsNWidgets(2));
   });
 
   testWidgets('the first launch fits every size', (tester) async {

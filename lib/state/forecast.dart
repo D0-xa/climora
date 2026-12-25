@@ -17,6 +17,7 @@ class ForecastState {
     this.forecast,
     this.city,
     this.isLoading = false,
+    this.next,
     this.failure,
     this.needsLocation = false,
   });
@@ -28,8 +29,11 @@ class ForecastState {
   /// The city the user picked, or null when following the device.
   final City? city;
 
-  /// Whether to show a spinner. A pull to refresh has its own.
+  /// Whether to show that something is loading. A pull to refresh has its own way.
   final bool isLoading;
+
+  /// The city that is loading, if it is not the device's.
+  final City? next;
 
   /// Why the last attempt failed.
   final WeatherFailure? failure;
@@ -98,9 +102,9 @@ class ForecastNotifier extends Notifier<ForecastState> {
   /// Reloads the place on screen, and returns whether there was no need to
   /// because its weather is still fresh.
   ///
-  /// Set [retrying] when nothing is on screen yet, to show the spinner.
+  /// Set [retrying] when nothing is on screen yet, to show that it is loading.
   Future<bool> refresh({bool retrying = false}) =>
-      _load(state.city, showSpinner: retrying);
+      _load(state.city, showLoading: retrying);
 
   /// Reloads when the user comes back to the app, if there is a need to.
   Future<void> refreshOnReturn() async {
@@ -127,6 +131,7 @@ class ForecastNotifier extends Notifier<ForecastState> {
       state = ForecastState(
         city: state.city,
         isLoading: true,
+        next: state.city,
         failure: state.failure,
         needsLocation: state.needsLocation,
       );
@@ -145,7 +150,7 @@ class ForecastNotifier extends Notifier<ForecastState> {
   Future<bool> _load(
     City? city, {
     bool ask = false,
-    bool showSpinner = true,
+    bool showLoading = true,
     bool quietly = false,
     bool locate = true,
   }) async {
@@ -155,7 +160,8 @@ class ForecastNotifier extends Notifier<ForecastState> {
       state = ForecastState(
         forecast: before.forecast,
         city: before.city,
-        isLoading: showSpinner,
+        isLoading: showLoading,
+        next: city,
       );
     }
 

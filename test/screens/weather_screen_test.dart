@@ -7,6 +7,7 @@ import 'package:climora/data/device_location.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/state/forecast.dart';
 import 'package:climora/widgets/condition_cards.dart';
+import 'package:climora/widgets/loading_weather.dart';
 import 'package:climora/widgets/custom_shapes.dart';
 import 'package:climora/widgets/sun_path.dart';
 
@@ -629,6 +630,35 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(world.store.cities.single.country, 'PT');
+    });
+
+    testWidgets('a picked city shows shapes until it has loaded', (
+      tester,
+    ) async {
+      final loading = find.byType(LoadingWeather);
+      await world.store.saveCities([_paris]);
+      await tester.pumpClimora(world);
+      Future<void> pick() async {
+        await openSearch(tester);
+        world.weather.delay = const Duration(seconds: 2);
+        await tester.tap(find.text('Paris'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      await pick();
+      expect(loading, findsOneWidget);
+      expect(find.widgetWithText(SearchBar, 'Paris'), findsOneWidget);
+      expect(find.text('Now • England, GB'), findsNothing);
+
+      // Back to the last place if it can't be loaded.
+      world.weather
+        ..oneCall = ((_) => http.Response('', 500))
+        ..delay = Duration.zero;
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(loading, findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('closing it without picking keeps the city name', (
