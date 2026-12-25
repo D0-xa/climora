@@ -10,6 +10,9 @@ All notable changes to Climora are listed here. The format follows
 
 - Tablet and landscape layouts. The app is no longer locked to portrait.
 - Search results and the main screen show each place's state and country.
+- A settings page. Choose the units for temperature, wind, pressure and
+  precipitation separately, a light or dark theme, and 12-hour or 24-hour time.
+- A form to send feedback, and a page about privacy.
 - The app opens with the last forecast at once, also offline, and updates it.
   Weather older than 10 minutes shows its age.
 - A first screen that explains what your location is for. You can search for a
@@ -21,6 +24,9 @@ All notable changes to Climora are listed here. The format follows
 
 - Android lets you share an approximate location instead of a precise one. The app
   no longer declares background location, which it never used.
+- Times follow the phone's 12-hour or 24-hour setting, unless you choose one.
+- The credit to OpenWeather has their logo and links to their website.
+- Removed the placeholder account, with its name, email and photo.
 - While offline, the app retries by itself without contacting unrelated websites.
 - The app only asks for your location when you tap a button for it, no longer on
   every launch and refresh.

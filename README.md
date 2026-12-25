@@ -32,6 +32,8 @@ To run Climora locally:
    API_KEY=<your OpenWeather key>
    ```
 
+   To turn on the feedback form, also add a `FEEDBACK_URL`. See [tools/feedback](tools/feedback/README.md).
+
 3. Run the app:
 
    ```bash

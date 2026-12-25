@@ -15,7 +15,7 @@ flutter test test/state/forecast_test.dart    # one file
 flutter test --plain-name "<test name>"       # one test by name
 ```
 
-- **`.env` is required.** It is gitignored but declared as an asset in `pubspec.yaml`, so builds need it to exist at the repo root. It holds one key: `API_KEY=<OpenWeather key>`.
+- **`.env` is required.** It is gitignored but declared as an asset in `pubspec.yaml`, so builds need it to exist at the repo root. It holds `API_KEY=<OpenWeather key>` and, optionally, `FEEDBACK_URL`, the address of the script in `tools/feedback`. Without it the feedback form is hidden.
 - **Tests fake the outside world with `FakeWorld`** (`test/support/fakes.dart`): API, location, storage and clock. `tester.pumpClimora(world)` starts the real app against it. Never call the real API from a test.
 - GitHub Actions runs the analyzer and tests on pushes to `main` and on pull requests.
 - `flutter analyze` should report no issues.
@@ -36,10 +36,10 @@ State is managed with Riverpod 3, without code generation. There are no mutable 
 
 ### Layers
 
-- `lib/data/`: the outside world. `OpenWeatherApi` (HTTP) → `weather_parser.dart` (JSON to models) → `WeatherRepository`. Also `DeviceLocation` (geolocator) and `SettingsStore` (Hive).
+- `lib/data/`: the outside world. `OpenWeatherApi` (HTTP) → `weather_parser.dart` (JSON to models) → `WeatherRepository`. Also `DeviceLocation` (geolocator), `SettingsStore` (Hive) and `FeedbackApi` (a Google Apps Script).
 - `lib/models/`: immutable models holding **raw metric values** (°C, m/s, hPa, mm).
 - `lib/state/`: the providers. `services.dart` holds everything tests override.
-- `lib/format/`: raw values to text. `lib/theme/`: colours and weather pictures.
+- `lib/format/`: raw values to text. `WeatherFormat` also formats times, because the user can choose a 12-hour or 24-hour clock. `lib/theme/`: colours and weather pictures.
 - `lib/screens/` and `lib/widgets/`: UI. These never call `lib/data/` directly, except for its enums and exceptions.
 
 ### Flow
@@ -76,10 +76,12 @@ All requests use metric units, and `WeatherFormat` converts, so changing units n
 
 ### Persistence
 
-One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units`, `cities` (list of maps), `lastPosition` and `forecast` (OpenWeather's JSON as text, parsed again on launch). Versions up to 1.1.0 used a box called `weather`, which is ignored.
+One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units` (a map, or a single word from before units were separate), `theme`, `clock`, `cities` (list of maps), `lastPosition` and `forecast` (OpenWeather's JSON as text, parsed again on launch). Versions up to 1.1.0 used a box called `weather`, which is ignored.
 
 ### UI conventions
 
+- **Settings pages** are built from `widgets/settings_group.dart`. `PrivacyScreen` describes what the app sends and saves, so update it with any code that changes that.
+- **`OpenWeatherCredit` has to stay visible in the app.** OpenWeather's licence requires its wording, logo and link.
 - **Colours** come from `context.colors` (`ClimoraColors`, a theme extension) and brightness from `context.isDark`. Don't hard-code a light/dark ternary for a colour used more than once.
 - **Roboto is bundled** (`assets/fonts`) in regular, medium and bold. Any other weight falls back to the nearest of these.
 - **Layout** lives in `widgets/layout.dart`: `PaneLayout` (two panes from 840 dp), `CardGrid`, `Section` and `WeatherCard`. Let content set heights. Don't add fixed aspect ratios, text-size caps or screen-width checks inside widgets.
