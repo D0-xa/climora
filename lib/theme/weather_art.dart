@@ -47,16 +47,27 @@ String windImage(double metresPerSecond, {required bool dark}) {
   return 'assets/images/$name${dark ? '_dark' : ''}.png';
 }
 
-Color uvColor(double uvi) => switch (uvi.round()) {
-  < 2 => Colors.lime,
-  2 => Colors.lightGreen,
-  < 5 => Colors.yellow,
-  5 => Colors.orange,
-  < 8 => Colors.redAccent,
-  8 => Colors.deepOrange,
-  < 11 => Colors.purpleAccent,
-  _ => Colors.deepPurpleAccent,
-};
+/// The World Health Organization's levels, with the colours it gives them.
+enum UvLevel {
+  low('Low', Color(0xff3ea72d)),
+  moderate('Moderate', Color(0xfffff300)),
+  high('High', Color(0xfff18b00)),
+  veryHigh('Very high', Color(0xffe53210)),
+  extreme('Extreme', Color(0xffb567a4));
+
+  const UvLevel(this.label, this.color);
+
+  factory UvLevel.of(double index) => switch (index.round()) {
+    < 3 => low,
+    < 6 => moderate,
+    < 8 => high,
+    < 11 => veryHigh,
+    _ => extreme,
+  };
+
+  final String label;
+  final Color color;
+}
 
 Color humidityColor(double fraction) =>
     HSVColor.lerp(
