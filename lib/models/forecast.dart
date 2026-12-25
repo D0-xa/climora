@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'city.dart';
 import 'place_clock.dart';
+import 'weather_alert.dart';
 
 // These models hold raw values in one set of units: °C, m/s, hPa and mm.
 // Widgets format them with `WeatherFormat`, so changing units never refetches.
@@ -133,6 +134,7 @@ class Forecast {
     required this.days,
     required this.clock,
     required this.fetchedAt,
+    this.alerts = const [],
   });
 
   final City city;
@@ -143,6 +145,16 @@ class Forecast {
   final List<DayWeather> days;
   final PlaceClock clock;
   final DateTime fetchedAt;
+
+  /// Soonest first. Use [alertsAt] to leave out those that are over.
+  final List<WeatherAlert> alerts;
+
+  /// The alerts that are in force or still to come. [now] must be the local time
+  /// at the place.
+  List<WeatherAlert> alertsAt(DateTime now) => [
+    for (final alert in alerts)
+      if (alert.end.isAfter(now)) alert,
+  ];
 }
 
 /// The short summary shown for a city in the search list.

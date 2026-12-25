@@ -55,6 +55,12 @@ void main() {
     );
   });
 
+  test('asks for alerts', () async {
+    final fake = FakeOpenWeather();
+    await fake.api.oneCall(1, 2);
+    expect(fake.requests.single.queryParameters['exclude'], 'minutely');
+  });
+
   test('always asks for metric units', () async {
     final fake = FakeOpenWeather();
     await fake.api.oneCall(1, 2);
