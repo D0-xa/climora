@@ -22,6 +22,7 @@ Json oneCallJson({
   Json current = const {},
   Json hour = const {},
   Json day = const {},
+  List<Json> alerts = const [],
 }) {
   final at = now ?? testNow;
   final firstHour = DateTime.utc(at.year, at.month, at.day, at.hour);
@@ -83,8 +84,25 @@ Json oneCallJson({
           ...day,
         },
     ],
+    // Left out when there are none.
+    if (alerts.isNotEmpty) 'alerts': alerts,
   };
 }
+
+Json alertJson({
+  required String event,
+  required DateTime start,
+  required DateTime end,
+  String text = 'Take care.',
+  List<String> tags = const ['Other dangers'],
+}) => {
+  'sender_name': 'Met Office',
+  'event': event,
+  'start': unix(start),
+  'end': unix(end),
+  'description': text,
+  'tags': tags,
+};
 
 /// Like the real endpoint, starts from the next full hour.
 Json hourlyJson({DateTime? now, Json hour = const {}}) {

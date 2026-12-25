@@ -2,6 +2,7 @@ import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/models/place_clock.dart';
 
+import 'alert_parser.dart';
 import 'open_weather_api.dart' show Json;
 
 /// Builds a [Forecast] from the One Call response, plus the longer hourly
@@ -78,6 +79,7 @@ Forecast parseForecast({
           (date) => i == 0 ? hours.take(24).toList() : _hoursOn(date, hours),
         ),
     ],
+    alerts: parseAlerts(oneCall['alerts'], clock),
   );
 }
 
