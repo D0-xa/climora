@@ -68,7 +68,7 @@ class HourForecast extends ConsumerWidget {
                 Image.asset(weatherIcon(hour.sky.icon), scale: 2.2),
                 const SizedBox(height: 4),
                 Text(
-                  formatHour(hour.time, now: now),
+                  format.hour(hour.time, now: now),
                   style: TextStyle(color: colors.muted, fontSize: 12),
                 ),
               ],

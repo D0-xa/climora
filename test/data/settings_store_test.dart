@@ -31,7 +31,7 @@ void main() {
       ).copy('${folder.path}/${SettingsStore.boxName}.hive');
       final store = await open();
 
-      expect(store.units, UnitSystem.imperial);
+      expect(store.units, Units.imperial);
       expect(store.cities, const [
         City(
           name: 'Lagos',
@@ -49,7 +49,10 @@ void main() {
   test('keeps everything after closing', () async {
     const paris = City(name: 'Paris', lat: 48.85, lon: 2.35, country: 'FR');
     final before = await open();
-    await before.saveUnits(UnitSystem.imperial);
+    const units = Units(wind: WindUnit.knots, pressure: PressureUnit.mmHg);
+    await before.saveUnits(units);
+    await before.saveTheme(ThemeChoice.dark);
+    await before.saveClock(ClockChoice.twelveHour);
     await before.saveCities(const [paris]);
     await before.saveLastPosition((lat: 10, lon: 20));
     final forecast = (
@@ -63,7 +66,9 @@ void main() {
     await Hive.close();
 
     final after = await open();
-    expect(after.units, UnitSystem.imperial);
+    expect(after.units, units);
+    expect(after.theme, ThemeChoice.dark);
+    expect(after.clock, ClockChoice.twelveHour);
     expect(after.cities, const [paris]);
     expect(after.lastPosition, (lat: 10.0, lon: 20.0));
     expect(after.forecast, forecast);
@@ -82,9 +87,20 @@ void main() {
     }
   });
 
+  test('an unknown choice falls back to the default', () async {
+    final store = await open();
+    final box = Hive.box<dynamic>(SettingsStore.boxName);
+    await box.put('theme', 'sepia');
+    await box.put('units', {'temperature': 'kelvin', 'wind': 'mph'});
+    expect(store.theme, ThemeChoice.device);
+    expect(store.units, const Units(wind: WindUnit.mph));
+  });
+
   test('starts empty', () async {
     final store = await open();
-    expect(store.units, UnitSystem.metric);
+    expect(store.units, Units.metric);
+    expect(store.theme, ThemeChoice.device);
+    expect(store.clock, ClockChoice.device);
     expect(store.cities, isEmpty);
     expect(store.lastPosition, isNull);
     expect(store.forecast, isNull);

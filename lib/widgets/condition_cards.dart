@@ -333,7 +333,7 @@ class PressureCard extends ConsumerWidget {
 
 /// When the sun rises and sets, and where it is now. At night the moon takes
 /// its place.
-class SunCard extends StatelessWidget {
+class SunCard extends ConsumerWidget {
   const SunCard(this.conditions, {this.now, super.key});
 
   final Conditions conditions;
@@ -349,8 +349,9 @@ class SunCard extends StatelessWidget {
       (time.hour * 60 + time.minute) / (24 * 60);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final Conditions(:sunrise, :sunset) = conditions;
+    final format = ref.watch(formatProvider);
 
     return WeatherCard(
       child: Column(
@@ -371,7 +372,7 @@ class SunCard extends StatelessWidget {
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 300),
-                child: _chart(context, sunrise, sunset),
+                child: _chart(context, format, sunrise, sunset),
               ),
             ),
         ],
@@ -379,7 +380,12 @@ class SunCard extends StatelessWidget {
     );
   }
 
-  Widget _chart(BuildContext context, DateTime sunrise, DateTime sunset) {
+  Widget _chart(
+    BuildContext context,
+    WeatherFormat format,
+    DateTime sunrise,
+    DateTime sunset,
+  ) {
     final colors = context.colors;
     final rise = _fractionOfDay(sunrise);
     final length = (sunset.difference(sunrise).inMinutes / (24 * 60)).clamp(
@@ -420,8 +426,8 @@ class SunCard extends StatelessWidget {
               ),
             ),
             SunTimes(
-              sunrise: formatTime(sunrise),
-              sunset: formatTime(sunset),
+              sunrise: format.time(sunrise),
+              sunset: format.time(sunset),
               riseAt: rise,
               dayLength: length,
             ),

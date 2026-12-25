@@ -27,12 +27,36 @@ class SettingsStore {
 
   final Box<dynamic> _box;
 
-  UnitSystem get units =>
-      _box.get('units') == UnitSystem.imperial.name
-          ? UnitSystem.imperial
-          : UnitSystem.metric;
+  Units get units => switch (_box.get('units')) {
+    // Before 1.2.0 there was one choice for everything, saved as a word.
+    'imperial' => Units.imperial,
+    final Map saved => Units(
+      temperature: _named(TemperatureUnit.values, saved['temperature']),
+      wind: _named(WindUnit.values, saved['wind']),
+      pressure: _named(PressureUnit.values, saved['pressure']),
+      precipitation: _named(PrecipitationUnit.values, saved['precipitation']),
+    ),
+    _ => Units.metric,
+  };
 
-  Future<void> saveUnits(UnitSystem units) => _box.put('units', units.name);
+  Future<void> saveUnits(Units units) => _box.put('units', {
+    'temperature': units.temperature.name,
+    'wind': units.wind.name,
+    'pressure': units.pressure.name,
+    'precipitation': units.precipitation.name,
+  });
+
+  ThemeChoice get theme => _named(ThemeChoice.values, _box.get('theme'));
+
+  Future<void> saveTheme(ThemeChoice theme) => _box.put('theme', theme.name);
+
+  ClockChoice get clock => _named(ClockChoice.values, _box.get('clock'));
+
+  Future<void> saveClock(ClockChoice clock) => _box.put('clock', clock.name);
+
+  /// The first value is the default, also for a name from another version.
+  static T _named<T extends Enum>(List<T> values, Object? name) =>
+      values.firstWhere((value) => value.name == name, orElse: () => values[0]);
 
   List<City> get cities => [
     for (final map in _box.get('cities', defaultValue: const []) as List)

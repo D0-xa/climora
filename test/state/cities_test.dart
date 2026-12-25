@@ -66,8 +66,8 @@ void main() {
   });
 
   test('the unit is remembered, and changing it fetches nothing', () {
-    container.read(unitsProvider.notifier).set(UnitSystem.imperial);
-    expect(world.store.units, UnitSystem.imperial);
+    container.read(unitsProvider.notifier).set(Units.imperial);
+    expect(world.store.units, Units.imperial);
     expect(container.read(formatProvider).speedUnit, 'mph');
     expect(world.weather.requests, isEmpty);
   });
