@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
+import 'package:climora/data/open_weather_api.dart' show Json;
 import 'package:climora/data/weather_exception.dart';
 import 'package:climora/data/weather_repository.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
+import 'package:climora/models/next_hour.dart';
 
 import '../support/fake_weather.dart';
 import '../support/fakes.dart';
@@ -226,6 +228,69 @@ void main() {
 
     test('is zero when neither is reported', () async {
       expect((await load()).days.first.precipitation, 0);
+    });
+  });
+
+  group('the next hour', () {
+    const rain = {
+      'rain': {'1h': 1.2},
+    };
+    const snow = {
+      'snow': {'1h': 1.2},
+    };
+
+    Future<Forecast> withMinutes({
+      Json current = const {},
+      Json hour = const {},
+    }) {
+      fake.oneCall =
+          (_) => oneCallJson(
+            minutes: List.filled(60, 1),
+            current: current,
+            hour: hour,
+          );
+      return load();
+    }
+
+    test('is rain or snow, whichever comes first', () async {
+      for (final (current, hour, kind) in [
+        (rain, snow, PrecipitationKind.rain),
+        (snow, rain, PrecipitationKind.snow),
+        (const <String, dynamic>{}, snow, PrecipitationKind.snow),
+        ({...rain, ...snow}, rain, PrecipitationKind.both),
+        // When nothing says, the temperature decides.
+        ({'temp': 5}, const <String, dynamic>{}, PrecipitationKind.rain),
+        ({'temp': -5}, const <String, dynamic>{}, PrecipitationKind.snow),
+      ]) {
+        final forecast = await withMinutes(current: current, hour: hour);
+        expect(forecast.minutes, hasLength(60));
+        expect(forecast.minutesKind, kind, reason: '$current, $hour');
+      }
+    });
+
+    test('is left out when some of it is missing or broken', () async {
+      for (final minutely in [
+        null,
+        'none',
+        [
+          {'precipitation': 1},
+          {'dt': 5},
+        ],
+        ['nonsense'],
+      ]) {
+        fake.oneCall = (_) => {...oneCallJson(), 'minutely': minutely};
+        expect((await load()).minutes, isEmpty, reason: '$minutely');
+      }
+    });
+
+    test('works by age, so a wrong phone clock does not matter', () async {
+      world.now = testNow.add(const Duration(hours: 5));
+      final forecast = await withMinutes();
+      expect(forecast.nextHourAt(Duration.zero)!.minutes, hasLength(60));
+      const age = Duration(minutes: 20, seconds: 59);
+      expect(forecast.nextHourAt(age)!.minutes, hasLength(40));
+      expect(forecast.nextHourAt(-age)!.minutes, hasLength(60));
+      expect(forecast.nextHourAt(const Duration(days: 1)), isNull);
     });
   });
 

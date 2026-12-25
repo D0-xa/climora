@@ -1,5 +1,6 @@
 import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
+import 'package:climora/models/next_hour.dart';
 import 'package:climora/models/place_clock.dart';
 
 import 'alert_parser.dart';
@@ -80,6 +81,8 @@ Forecast parseForecast({
         ),
     ],
     alerts: parseAlerts(oneCall['alerts'], clock),
+    minutes: _parseMinutes(oneCall),
+    minutesKind: _kindOf([current, ..._list(oneCall, 'hourly').take(2)]),
   );
 }
 
@@ -198,6 +201,39 @@ HourWeather _parseForecastHour(Json hour, PlaceClock clock) {
     humidity: _optional(main, 'humidity'),
     precipitation: _hourlyPrecipitation(hour),
   );
+}
+
+/// One amount per minute, or none at all if any is missing: without it, the ones
+/// after it would be a minute off.
+List<double> _parseMinutes(Json oneCall) {
+  final minutes = [
+    for (final minute in _list(oneCall, 'minutely'))
+      if (minute['precipitation'] case final num amount) amount.toDouble(),
+  ];
+  return switch (oneCall['minutely']) {
+    final List<dynamic> all when all.length == minutes.length => minutes,
+    _ => const [],
+  };
+}
+
+/// Whether it rains or snows, which the minutes don't say. The first of [times]
+/// that has either decides.
+PrecipitationKind _kindOf(List<Json> times) {
+  for (final time in times) {
+    switch ((time['rain'] != null, time['snow'] != null)) {
+      case (true, true):
+        return PrecipitationKind.both;
+      case (true, false):
+        return PrecipitationKind.rain;
+      case (false, true):
+        return PrecipitationKind.snow;
+      case (false, false):
+        continue;
+    }
+  }
+  return _optional(times.first, 'temp') > 0
+      ? PrecipitationKind.rain
+      : PrecipitationKind.snow;
 }
 
 double _hourlyPrecipitation(Json hour) =>

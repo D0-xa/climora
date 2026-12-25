@@ -23,6 +23,7 @@ import 'package:climora/widgets/hour_forecast.dart';
 import 'package:climora/widgets/layout.dart';
 import 'package:climora/widgets/loading_weather.dart';
 import 'package:climora/widgets/location_search.dart';
+import 'package:climora/widgets/next_hour_card.dart';
 import 'package:climora/widgets/open_weather_credit.dart';
 import 'package:climora/widgets/problem_view.dart';
 import 'package:climora/widgets/quiet_retry.dart';
@@ -257,6 +258,7 @@ class _WeatherPage extends StatelessWidget {
     final conditions = forecast.current.conditions;
     final today = forecast.days.first;
     final alerts = forecast.alertsAt(now);
+    final nextHour = forecast.nextHourAt(age);
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -270,6 +272,7 @@ class _WeatherPage extends StatelessWidget {
             child: PaneLayout(
               first: [
                 if (alerts.isNotEmpty) AlertCard(alerts: alerts, now: now),
+                if (nextHour != null) NextHourCard(nextHour),
                 HourForecast(hours: today.hours, now: now),
                 DayForecast(days: forecast.days, now: now),
               ],

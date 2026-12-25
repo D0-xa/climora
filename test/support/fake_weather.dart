@@ -23,6 +23,7 @@ Json oneCallJson({
   Json hour = const {},
   Json day = const {},
   List<Json> alerts = const [],
+  List<num>? minutes,
 }) {
   final at = now ?? testNow;
   final firstHour = DateTime.utc(at.year, at.month, at.day, at.hour);
@@ -84,6 +85,15 @@ Json oneCallJson({
           ...day,
         },
     ],
+    // Left out in places that don't have it.
+    if (minutes != null)
+      'minutely': [
+        for (final (i, amount) in minutes.indexed)
+          {
+            'dt': unix(at.add(Duration(minutes: i + 1))),
+            'precipitation': amount,
+          },
+      ],
     // Left out when there are none.
     if (alerts.isNotEmpty) 'alerts': alerts,
   };
