@@ -1,0 +1,144 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/fake_weather.dart';
+import '../support/fakes.dart';
+import '../support/pump_app.dart';
+
+void main() {
+  setUpAll(loadRealFonts);
+
+  late FakeWorld world;
+
+  setUp(() async => world = await FakeWorld.create());
+  tearDown(() => world.close());
+
+  // Tall enough to have all of a page on screen.
+  const tall = Size(411, 2400);
+
+  testWidgets('each card, hour and day is read as one sentence', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    world.weather.oneCall =
+        (_) => oneCallJson(
+          hour: {
+            'rain': {'1h': 0.1},
+          },
+        );
+    await tester.pumpClimora(world, size: tall);
+
+    for (final label in [
+      'London, England, GB, Now, 12°, Clouds, feels like 12°, high 20°, low 5°',
+      'Now, 10°, Clouds, 40% chance of precipitation',
+      '16:00, 12°, Clouds, 40% chance of precipitation',
+      'Wind, 18 kilometres per hour, Light, From northeast',
+      'Humidity, 80%, Dew point 9°',
+      'UV index, 1, Low',
+      'Pressure, 1,013 millibars',
+      'Sunrise 08:00, sunset 16:00',
+      '16:00, 40% chance of precipitation, less than 0.25 millimetres',
+    ]) {
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+    }
+    // Their parts are not read again.
+    expect(find.bySemanticsLabel('Dew point 9°'), findsNothing);
+
+    final friday = find.bySemanticsLabel(
+      'Friday 25 December, Clouds, high 21°, low 6°, '
+      '40% chance of precipitation',
+    );
+    expect(
+      tester.getSemantics(friday),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Precipitation')),
+      isSemantics(isSelected: true, hasTapAction: true),
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Wind'));
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('16:00, 18 kilometres per hour, From northeast'),
+      findsOneWidget,
+    );
+
+    // The same sentence, now on its tab.
+    await tester.tap(friday);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(friday),
+      isSemantics(isSelected: true, hasTapAction: true),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('loading is announced', (tester) async {
+    final semantics = tester.ensureSemantics();
+    world.weather.delay = const Duration(seconds: 1);
+    await tester.pumpClimora(world, settle: false);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Loading the weather')),
+      isSemantics(isLiveRegion: true),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    semantics.dispose();
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'every button has a label and is easy to hit, ${brightness.name}',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+
+        Future<void> check(String screen) async {
+          await tester.loadImages();
+          await expectLater(
+            tester,
+            meetsGuideline(labeledTapTargetGuideline),
+            reason: screen,
+          );
+          // Not `androidTapTargetGuideline`, which leaves out the space around an
+          // icon button that also takes taps.
+          final buttons = find.byWidgetPredicate(
+            (w) => w is ButtonStyleButton || w is IconButton || w is ListTile,
+          );
+          expect(buttons, findsWidgets);
+          for (final button in buttons.evaluate()) {
+            expect(
+              button.size!.shortestSide,
+              greaterThanOrEqualTo(48),
+              reason: '$screen: ${button.widget}',
+            );
+          }
+        }
+
+        await tester.pumpClimora(world, size: tall);
+        await check('main');
+
+        await tester.tap(find.text('Friday 25 Dec'));
+        await tester.pumpAndSettle();
+        await check('day');
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(SearchBar));
+        await tester.pumpAndSettle();
+        await check('search');
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pumpAndSettle();
+        await check('settings');
+        await tester.tap(find.text('Send feedback'));
+        await tester.pumpAndSettle();
+        await check('feedback');
+
+        semantics.dispose();
+      },
+    );
+  }
+}

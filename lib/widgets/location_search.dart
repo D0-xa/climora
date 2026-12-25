@@ -101,9 +101,7 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
           onPressed:
               () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const SettingsScreen(),
-                ),
+                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
               ),
         ),
       ],
@@ -130,6 +128,8 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
         0.4,
       ),
       viewHintText: 'Search for a location',
+      // The usual one can only be hit within its 40 dp circle.
+      viewLeading: BackButton(onPressed: () => _controller.closeView(null)),
       textCapitalization: TextCapitalization.words,
     );
   }

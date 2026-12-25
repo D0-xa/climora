@@ -50,19 +50,28 @@ class DayForecast extends ConsumerWidget {
                     bottom: i == days.length - 1 ? outer : inner,
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap:
-                        () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => ForecastScreen(initialIndex: i),
+                  // So the whole sentence belongs to the button.
+                  child: MergeSemantics(
+                    child: Semantics(
+                      button: true,
+                      child: InkWell(
+                        onTap:
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => ForecastScreen(initialIndex: i),
+                              ),
+                            ),
+                        child: Spoken(
+                          label: describeDay(day, format, now: now),
+                          child: _DayRow(
+                            day: day,
+                            now: now,
+                            format: format,
+                            columns: columns,
                           ),
                         ),
-                    child: _DayRow(
-                      day: day,
-                      now: now,
-                      format: format,
-                      columns: columns,
+                      ),
                     ),
                   ),
                 ),
@@ -73,6 +82,19 @@ class DayForecast extends ConsumerWidget {
     );
   }
 }
+
+/// A day as one sentence, for screen readers.
+List<String> describeDay(
+  DayWeather day,
+  WeatherFormat format, {
+  required DateTime now,
+}) => [
+  formatDay(day.date, DayStyle.long, now: now),
+  day.sky.description,
+  'high ${format.temperature(day.max)}',
+  'low ${format.temperature(day.min)}',
+  if (day.pop >= 0.1) spokenChance(day.pop),
+];
 
 /// Where things go in a row. Shared by all rows, so the icons line up.
 ///
@@ -106,12 +128,8 @@ class _Columns {
     final beforeIcon = chance + _DayRow.iconGap;
     final cardWidth = width + 2 * _DayRow.padding;
     final preferred =
-        cardWidth * 2 / 3 -
-        _DayRow.padding -
-        _DayRow.iconSize / 2 -
-        beforeIcon;
-    final most =
-        width - temperatures - _gap - _DayRow.iconSize - beforeIcon;
+        cardWidth * 2 / 3 - _DayRow.padding - _DayRow.iconSize / 2 - beforeIcon;
+    final most = width - temperatures - _gap - _DayRow.iconSize - beforeIcon;
 
     for (final (style, limit) in [
       // Full day names are worth moving the icons for, but only a little.

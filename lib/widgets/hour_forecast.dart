@@ -48,30 +48,38 @@ class HourForecast extends ConsumerWidget {
           firstVisible: isToday ? 0 : morningOf(hours),
           itemBuilder: (context, i) {
             final hour = hours[i];
-            return Column(
-              children: [
-                Text(
-                  format.temperature(hour.temp),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 6),
-                Visibility(
-                  visible: hour.pop >= 0.1,
-                  maintainSize: true,
-                  maintainAnimation: true,
-                  maintainState: true,
-                  child: Text(
-                    formatChance(hour.pop),
-                    style: TextStyle(color: colors.rain, fontSize: 12),
-                  ),
-                ),
-                Image.asset(weatherIcon(hour.sky.icon), scale: 2.2),
-                const SizedBox(height: 4),
-                Text(
-                  format.hour(hour.time, now: now),
-                  style: TextStyle(color: colors.muted, fontSize: 12),
-                ),
+            return Spoken(
+              label: [
+                format.hour(hour.time, now: now),
+                format.temperature(hour.temp),
+                hour.sky.description,
+                if (hour.pop >= 0.1) spokenChance(hour.pop),
               ],
+              child: Column(
+                children: [
+                  Text(
+                    format.temperature(hour.temp),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 6),
+                  Visibility(
+                    visible: hour.pop >= 0.1,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: Text(
+                      formatChance(hour.pop),
+                      style: TextStyle(color: colors.rain, fontSize: 12),
+                    ),
+                  ),
+                  Image.asset(weatherIcon(hour.sky.icon), scale: 2.2),
+                  const SizedBox(height: 4),
+                  Text(
+                    format.hour(hour.time, now: now),
+                    style: TextStyle(color: colors.muted, fontSize: 12),
+                  ),
+                ],
+              ),
             );
           },
         ),
