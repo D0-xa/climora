@@ -134,6 +134,38 @@ Json hourlyJson({DateTime? now, Json hour = const {}}) {
   };
 }
 
+/// The amounts are in the order of `Pollutant`.
+Json airHour(
+  DateTime time, {
+  int level = 2,
+  List<num> amounts = const [9.27, 21.04, 35.37, 0.06, 0.06, 170.11],
+}) => {
+  'dt': unix(time),
+  'main': {'aqi': level},
+  'components': {
+    for (final (i, key) in ['pm2_5', 'pm10', 'o3', 'no2', 'so2', 'co'].indexed)
+      key: amounts[i],
+    // Sent as well, but not part of the level.
+    'nh3': 2.92,
+  },
+};
+
+/// Like the real endpoint, starts with the current hour.
+Json airJson({
+  DateTime? now,
+  int level = 2,
+  List<num> amounts = const [9.27, 21.04, 35.37, 0.06, 0.06, 170.11],
+}) {
+  final at = now ?? testNow;
+  final first = DateTime.utc(at.year, at.month, at.day, at.hour);
+  return {
+    'list': [
+      for (var i = 0; i < 96; i++)
+        airHour(first.add(Duration(hours: i)), level: level, amounts: amounts),
+    ],
+  };
+}
+
 Json currentJson({double temp = 18.2}) => {
   'main': {'temp': temp},
   'weather': sky(500, '10d', 'light rain'),
@@ -160,6 +192,7 @@ class FakeOpenWeather {
 
   Object Function(Uri uri) oneCall = (_) => oneCallJson();
   Object Function(Uri uri) hourly = (_) => hourlyJson();
+  Object Function(Uri uri) air = (_) => airJson();
   Object Function(Uri uri) current = (_) => currentJson();
   Object Function(Uri uri) direct = (_) => <Json>[];
   Object Function(Uri uri) reverse =
@@ -170,6 +203,9 @@ class FakeOpenWeather {
 
   /// How long each answer takes.
   Duration delay = Duration.zero;
+
+  /// How much longer the air quality takes than the rest.
+  Duration airDelay = Duration.zero;
 
   Iterable<String> get paths => requests.map((uri) => uri.path);
 
@@ -184,9 +220,14 @@ class FakeOpenWeather {
     if (offline) throw http.ClientException('No route to host', uri);
     if (delay > Duration.zero) await Future<void>.delayed(delay);
 
+    if (uri.path.contains('air_pollution') && airDelay > Duration.zero) {
+      await Future<void>.delayed(airDelay);
+    }
+
     final handler = switch (uri.path) {
       '/data/3.0/onecall' => oneCall,
       '/data/2.5/forecast/hourly' => hourly,
+      '/data/2.5/air_pollution/forecast' => air,
       '/data/2.5/weather' => current,
       '/geo/1.0/direct' => direct,
       '/geo/1.0/reverse' => reverse,

@@ -54,7 +54,7 @@ void main() {
       lessThan(tester.getTopLeft(find.byType(HourForecast)).dy),
     );
     // Alerts come with the weather, not in a request of their own.
-    expect(world.weather.requests, hasLength(3));
+    expect(world.weather.requests, hasLength(4));
   });
 
   testWidgets('alerts go away when they end, while the app is open', (

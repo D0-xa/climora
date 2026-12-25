@@ -38,6 +38,11 @@ class OpenWeatherApi {
     {..._at(lat, lon), 'units': 'metric'},
   );
 
+  /// 96 hours of air quality, starting with the current hour.
+  /// https://openweathermap.org/api/air-pollution
+  Future<Json> air(double lat, double lon) =>
+      _getMap('data/2.5/air_pollution/forecast', _at(lat, lon));
+
   /// Current weather only. Far lighter than [oneCall], and not billed as a One
   /// Call request. https://openweathermap.org/current
   Future<Json> current(double lat, double lon) =>

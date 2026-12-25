@@ -60,6 +60,7 @@ void main() {
       picked: true,
       oneCall: '{"a":1}',
       hourly: null,
+      air: '{"list":[]}',
       fetchedAt: DateTime(2026, 12, 24, 14, 20),
     );
     await before.saveForecast(forecast);
@@ -72,6 +73,19 @@ void main() {
     expect(after.cities, const [paris]);
     expect(after.lastPosition, (lat: 10.0, lon: 20.0));
     expect(after.forecast, forecast);
+  });
+
+  test('reads a forecast from before there was air quality', () async {
+    final store = await open();
+    await Hive.box<dynamic>(SettingsStore.boxName).put('forecast', {
+      'city': {'name': 'Paris', 'lat': 48.85, 'lon': 2.35},
+      'picked': false,
+      'oneCall': '{}',
+      'hourly': null,
+      'fetchedAt': 1,
+    });
+    expect(store.forecast!.city.name, 'Paris');
+    expect(store.forecast!.air, isNull);
   });
 
   test('ignores a forecast saved in another shape', () async {

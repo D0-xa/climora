@@ -3,6 +3,7 @@ import 'package:climora/models/forecast.dart';
 import 'package:climora/models/next_hour.dart';
 import 'package:climora/models/place_clock.dart';
 
+import 'air_parser.dart';
 import 'alert_parser.dart';
 import 'open_weather_api.dart' show Json;
 
@@ -20,6 +21,7 @@ Forecast parseForecast({
   required Json oneCall,
   required Json? hourly,
   required DateTime fetchedAt,
+  Json? air,
   DateTime? now,
 }) {
   final current = _object(oneCall, 'current');
@@ -80,6 +82,7 @@ Forecast parseForecast({
           (date) => i == 0 ? hours.take(24).toList() : _hoursOn(date, hours),
         ),
     ],
+    air: parseAir(air, clock),
     alerts: parseAlerts(oneCall['alerts'], clock),
     minutes: _parseMinutes(oneCall),
     minutesKind: _kindOf([current, ..._list(oneCall, 'hourly').take(2)]),

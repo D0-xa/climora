@@ -16,6 +16,7 @@ typedef SavedForecast =
       /// JSON text. Hive would return maps of another type than the parser reads.
       String oneCall,
       String? hourly,
+      String? air,
       DateTime fetchedAt,
     });
 
@@ -78,17 +79,21 @@ class SettingsStore {
   /// The weather to open with next time.
   SavedForecast? get forecast => switch (_box.get('forecast')) {
     {
-      'city': {'name': String _, 'lat': num _, 'lon': num _} && final Map city,
-      'picked': final bool picked,
-      'oneCall': final String oneCall,
-      'hourly': final String? hourly,
-      'fetchedAt': final int fetchedAt,
-    } =>
+          'city':
+              {'name': String _, 'lat': num _, 'lon': num _} && final Map city,
+          'picked': final bool picked,
+          'oneCall': final String oneCall,
+          'hourly': final String? hourly,
+          'fetchedAt': final int fetchedAt,
+        } &&
+        final Map saved =>
       (
         city: City.fromMap(city),
         picked: picked,
         oneCall: oneCall,
         hourly: hourly,
+        // Missing from a forecast saved by an older version.
+        air: saved['air'] as String?,
         fetchedAt: DateTime.fromMillisecondsSinceEpoch(fetchedAt),
       ),
     _ => null,
@@ -99,6 +104,7 @@ class SettingsStore {
     'picked': forecast.picked,
     'oneCall': forecast.oneCall,
     'hourly': forecast.hourly,
+    'air': forecast.air,
     'fetchedAt': forecast.fetchedAt.millisecondsSinceEpoch,
   });
 }

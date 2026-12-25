@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/device_location.dart';
 import 'package:climora/models/units.dart';
+import 'package:climora/widgets/air_card.dart';
 import 'package:climora/widgets/alert_card.dart';
 import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/day_forecast.dart';
@@ -202,6 +203,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Issued by Met Office'), findsNWidgets(2));
     await expectFits(tester, 'alerts');
+  });
+
+  testWidgets('the air quality fits every size', (tester) async {
+    world.weather.air =
+        (_) => airJson(level: 5, amounts: [999, 1999, 999, 999, 999, 99999]);
+    await tester.pumpClimora(world, twentyFourHour: false);
+    await tester.loadImages();
+    await expectFits(tester, 'main with air quality');
+    tester.resize(const Size(411, 891));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(AirCard));
+    await tester.tap(find.byType(AirCard));
+    await tester.pumpAndSettle();
+    expect(find.text('Next 24 hours'), findsOneWidget);
+    await expectFits(tester, 'air quality');
   });
 
   testWidgets('a day fits every size', (tester) async {

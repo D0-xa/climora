@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/models/air_quality.dart';
+
 // The colours and pictures that go with the weather.
 
 String weatherIcon(String code) {
@@ -98,6 +100,12 @@ enum UvLevel {
   final String label;
   final Color color;
 }
+
+/// The colours of [UvLevel], so that the two scales mean the same.
+Color airColor(AirLevel level) => UvLevel.values[level.index].color;
+
+/// For text on an [airColor].
+const onAirColor = Colors.black;
 
 Color humidityColor(double fraction) =>
     HSVColor.lerp(
