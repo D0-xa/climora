@@ -65,11 +65,7 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
     return ExcludeFocus(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final fontSize = CityName.fontSize(
-            context,
-            name,
-            constraints.maxWidth,
-          );
+          final fontSize = _nameSize(context, name, constraints.maxWidth);
           return _bar(dark, skyTint, fontSize);
         },
       ),
@@ -135,38 +131,22 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
   }
 }
 
-/// How the name of a city fits in the search bar.
-abstract final class CityName {
-  static const _largest = 20.0;
-  static const _smallest = 15.0;
+/// The text size at which [name] fits in a search bar this wide, or else the
+/// smallest one that is still easy to read. The rest can be scrolled to.
+double _nameSize(BuildContext context, String name, double barWidth) {
+  const largest = 20.0;
+  const smallest = 15.0;
+  // The icons, the space around them, and a little for the text field's cursor.
+  const besideName = 116.0;
 
-  /// Everything in the bar beside the name: the icons, the space around them,
-  /// and a little for the text field's cursor.
-  static const _besideName = 116.0;
-
-  /// The largest size at which [name] fits in a bar this wide, or else the
-  /// smallest one that is still easy to read.
-  static double fontSize(BuildContext context, String name, double barWidth) {
-    var size = _largest;
-    while (size > _smallest && !_fitsAt(context, name, barWidth, size)) {
-      size--;
-    }
-    return size;
+  final style = Theme.of(context).textTheme.bodyLarge!;
+  var size = largest;
+  while (size > smallest &&
+      textWidth(context, name, style.copyWith(fontSize: size)) >
+          barWidth - besideName) {
+    size--;
   }
-
-  static bool fits(BuildContext context, String name, double barWidth) =>
-      _fitsAt(context, name, barWidth, _smallest);
-
-  static bool _fitsAt(
-    BuildContext context,
-    String name,
-    double barWidth,
-    double size,
-  ) {
-    final style = Theme.of(context).textTheme.bodyLarge!;
-    final width = textWidth(context, name, style.copyWith(fontSize: size));
-    return width <= barWidth - _besideName;
-  }
+  return size;
 }
 
 /// The device's place and the saved cities, or the results once something is

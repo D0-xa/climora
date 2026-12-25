@@ -92,13 +92,13 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
-  testWidgets('a long city name shrinks, or gets a line of its own', (
+  testWidgets('a long city name shrinks to fit the search bar', (
     tester,
   ) async {
     const long = 'Municipal Area Council';
     double shown() =>
         tester.widget<EditableText>(find.byType(EditableText)).style.fontSize!;
-    // In the bar, and maybe below it.
+    // Only in the bar, never repeated below it.
     final names = find.text(long);
 
     await tester.pumpClimora(world, size: const Size(600, 960));
@@ -121,7 +121,7 @@ void main() {
     tester.resize(const Size(320, 640), textScale: 2);
     await tester.pumpAndSettle();
     expect(shown(), 15);
-    expect(names, findsNWidgets(2));
+    expect(names, findsOneWidget);
   });
 
   testWidgets('the first launch fits every size', (tester) async {
