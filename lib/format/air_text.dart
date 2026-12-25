@@ -12,7 +12,7 @@ String adviceFor(AirLevel level) => switch (level) {
     'Take it easier outside if you have lung or heart problems, or if you '
         'start coughing or feel discomfort',
   AirLevel.veryPoor =>
-    'Spend less time outside, and avoid hard exercise if you are older and '
+    'Spend less time outside, and avoid hard exercise if you are older or '
         'have lung or heart problems',
 };
 
