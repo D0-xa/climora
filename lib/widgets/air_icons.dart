@@ -86,11 +86,7 @@ class _Pen {
   void dot(double x, double y, double radius) =>
       _canvas.drawCircle(Offset(x, y), radius, _fill);
 
-  /// Filled, with rounded [corners] that add half their size all around.
-  void solid(Path path, {required double corners}) =>
-      _canvas
-        ..drawPath(path, _fill)
-        ..drawPath(path, Paint.from(_stroke)..strokeWidth = corners);
+  void solid(Path path) => _canvas.drawPath(path, _fill);
 
   /// Part of a body, with a soft bend at its second point.
   void limb(List<Offset> points, double width) {
@@ -126,35 +122,37 @@ final Map<AirLevel, _Draw> _levelIcons = {
       (pen) =>
           pen
             // Slightly ahead of the body, so that it moves forward.
-            ..dot(13.5, 3.4, 2)
-            // The body, and the arms that swing along.
+            ..dot(13.5, 3.3, 2)
+            // The body and the leg in front are one shape, so no join shows.
             ..solid(
               Path()
-                ..moveTo(11.5, 7.4)
-                ..lineTo(13.4, 7.4)
-                ..lineTo(13.1, 12.4)
-                ..lineTo(12.2, 13.6)
-                ..lineTo(11.5, 12.8)
+                ..moveTo(10.1, 7.1)
+                ..lineTo(10.97, 6.47)
+                // The shoulders, lower in front.
+                ..cubicTo(11.5, 6.09, 13.45, 6.35, 14.07, 7.24)
+                ..lineTo(13.85, 10)
+                ..cubicTo(13.7, 12, 13.95, 12.9, 14.6, 14.2)
+                ..cubicTo(15.4, 15.8, 16.05, 17.4, 16.9, 20)
+                ..lineTo(17.245, 21.06)
+                ..lineTo(15.155, 21.74)
+                ..cubicTo(14.05, 18.35, 13.4, 16.9, 12.5, 15.4)
+                ..cubicTo(11.7, 14.05, 10.7, 13.7, 10.7, 12.2)
+                ..lineTo(10.7, 8)
                 ..close(),
-              corners: 1.8,
             )
+            ..dot(16.2, 21.4, 1.1)
+            // The arms swing along.
             ..limb(const [
-              Offset(11.5, 7.4),
+              Offset(11.21, 7.41),
               Offset(8.6, 9.3),
               Offset(7.5, 12.8),
             ], 1.8)
             ..limb(const [
-              Offset(13.4, 7.4),
+              Offset(13.3, 7.7),
               Offset(15.1, 10.7),
               Offset(18.2, 12.3),
             ], 1.8)
-            // The leg in front carries on from the hip. The one behind stands
-            // apart from it.
-            ..limb(const [
-              Offset(12.6, 12.6),
-              Offset(14.7, 16.8),
-              Offset(16.2, 21.4),
-            ], 2.2)
+            // The leg behind stands apart.
             ..limb(const [
               Offset(10.5, 16.8),
               Offset(9.8, 18.6),
