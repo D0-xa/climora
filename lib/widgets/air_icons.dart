@@ -86,13 +86,11 @@ class _Pen {
   void dot(double x, double y, double radius) =>
       _canvas.drawCircle(Offset(x, y), radius, _fill);
 
-  /// Leaves a circle empty from here on.
-  void keepClearOf(Offset center, double radius) => _canvas.clipPath(
-    Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(const Rect.fromLTWH(0, 0, 24, 24))
-      ..addOval(Rect.fromCircle(center: center, radius: radius)),
-  );
+  /// Filled, with rounded [corners] that add half their size all around.
+  void solid(Path path, {required double corners}) =>
+      _canvas
+        ..drawPath(path, _fill)
+        ..drawPath(path, Paint.from(_stroke)..strokeWidth = corners);
 
   /// Part of a body, with a soft bend at its second point.
   void limb(List<Offset> points, double width) {
@@ -124,25 +122,44 @@ final Map<AirLevel, _Draw> _levelIcons = {
             )
             ..line(3, 21, 13, 11),
   // Someone out for a walk.
-  AirLevel.fair: (pen) {
-    const head = Offset(12.7, 3.5);
-    pen
-      ..dot(head.dx, head.dy, 2)
-      // The head rests in the shoulders, with the same space all around it.
-      ..keepClearOf(head, 2.95)
-      // The body.
-      ..limb(const [Offset(12.5, 6.6), Offset(12.3, 10), Offset(12.1, 12.6)], 3.3)
-      // The arms.
-      ..limb(const [Offset(11.4, 6.8), Offset(8.6, 9.1), Offset(8.1, 12.9)], 1.8)
-      ..limb(const [Offset(13.5, 6.8), Offset(15.1, 10.4), Offset(18.3, 11.3)], 1.8)
-      // The legs, from one hip.
-      ..limb(const [Offset(11.5, 12.6), Offset(11, 17), Offset(8, 21.4)], 2.1)
-      ..limb(const [
-        Offset(12.6, 13.3),
-        Offset(14.6, 17),
-        Offset(16.3, 21.4),
-      ], 2.1);
-  },
+  AirLevel.fair:
+      (pen) =>
+          pen
+            // Slightly ahead of the body, so that it moves forward.
+            ..dot(13.5, 3.4, 2)
+            // The body, and the arms that swing along.
+            ..solid(
+              Path()
+                ..moveTo(11.5, 7.4)
+                ..lineTo(13.4, 7.4)
+                ..lineTo(13.1, 12.4)
+                ..lineTo(12.2, 13.6)
+                ..lineTo(11.5, 12.8)
+                ..close(),
+              corners: 1.8,
+            )
+            ..limb(const [
+              Offset(11.5, 7.4),
+              Offset(8.6, 9.3),
+              Offset(7.5, 12.8),
+            ], 1.8)
+            ..limb(const [
+              Offset(13.4, 7.4),
+              Offset(15.1, 10.7),
+              Offset(18.2, 12.3),
+            ], 1.8)
+            // The leg in front carries on from the hip. The one behind stands
+            // apart from it.
+            ..limb(const [
+              Offset(12.6, 12.6),
+              Offset(14.7, 16.8),
+              Offset(16.2, 21.4),
+            ], 2.2)
+            ..limb(const [
+              Offset(10.5, 16.8),
+              Offset(9.8, 18.6),
+              Offset(7.5, 21.4),
+            ], 2.2),
   // The sun behind haze.
   AirLevel.moderate:
       (pen) =>
