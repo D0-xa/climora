@@ -27,13 +27,13 @@ To run Climora locally:
    flutter pub get
    ```
 
-2. Create a file named `.env` in the project root and add your OpenWeather API key. The app won't build without this file:
+2. Set up your own copy of the [proxy](tools/proxy/README.md), a small free server that holds your OpenWeather API key so that it never ships inside the app. Then create a file named `.env` in the project root with its address. The app won't build without this file:
 
    ```
-   API_KEY=<your OpenWeather key>
+   PROXY_URL=https://climora.<your account>.workers.dev
    ```
 
-   To turn on the feedback form, also add a `FEEDBACK_URL`. See [tools/feedback](tools/feedback/README.md).
+   For the feedback form, also set up the [feedback script](tools/feedback/README.md).
 
 3. Run the app:
 

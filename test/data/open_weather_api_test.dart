@@ -13,7 +13,7 @@ void main() {
   Matcher failsWith(WeatherFailure failure) => throwsA(
     isA<WeatherException>()
         .having((e) => e.failure, 'failure', failure)
-        .having((e) => '$e', 'text', isNot(contains('secret-key'))),
+        .having((e) => '$e', 'text', isNot(contains('51.5'))),
   );
 
   const statuses = {
@@ -25,21 +25,21 @@ void main() {
   statuses.forEach((status, failure) {
     test('status $status is ${failure.name}', () async {
       final fake = FakeOpenWeather()..oneCall = (_) => http.Response('{}', status);
-      await expectLater(fake.api.oneCall(1, 2), failsWith(failure));
+      await expectLater(fake.api.oneCall(51.5, 2), failsWith(failure));
     });
   });
 
-  test('no connection is offline, without leaking the key', () async {
+  test('no connection is offline, without giving away the place', () async {
     final fake = FakeOpenWeather()..offline = true;
     await expectLater(
-      fake.api.oneCall(1, 2),
+      fake.api.oneCall(51.5, 2),
       failsWith(WeatherFailure.offline),
     );
   });
 
   test('a stalled request times out', () async {
     final api = OpenWeatherApi(
-      apiKey: 'secret-key',
+      proxy: Uri.parse('https://proxy.example'),
       client: MockClient((_) => Completer<http.Response>().future),
       timeout: const Duration(milliseconds: 10),
     );
@@ -55,21 +55,25 @@ void main() {
     );
   });
 
-  test('leaves nothing out of One Call', () async {
+  // The proxy refuses anything else, and adds the units and the key itself.
+  test('asks the proxy for a place, and nothing more', () async {
     final fake = FakeOpenWeather();
-    await fake.api.oneCall(1, 2);
-    expect(fake.requests.single.queryParameters, isNot(contains('exclude')));
-  });
-
-  test('always asks for metric units', () async {
-    final fake = FakeOpenWeather();
-    await fake.api.oneCall(1, 2);
-    await fake.api.hourly(1, 2);
-    await fake.api.current(1, 2);
-    expect(
-      fake.requests.map((uri) => uri.queryParameters['units']),
-      everyElement('metric'),
-    );
+    final api = fake.api;
+    await api.oneCall(1, -2.5);
+    await api.hourly(1, -2.5);
+    await api.air(1, -2.5);
+    await api.current(1, -2.5);
+    await api.placesAt(1, -2.5);
+    expect(fake.requests.map((uri) => '$uri'), [
+      for (final path in [
+        'data/3.0/onecall',
+        'data/2.5/forecast/hourly',
+        'data/2.5/air_pollution/forecast',
+        'data/2.5/weather',
+        'geo/1.0/reverse',
+      ])
+        'https://proxy.example/$path?lat=1.0&lon=-2.5',
+    ]);
   });
 
   test('search text with special characters reaches the API intact', () async {

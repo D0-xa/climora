@@ -9,6 +9,7 @@ import 'package:climora/data/device_location.dart';
 import 'package:climora/data/feedback_api.dart';
 import 'package:climora/data/launch_theme.dart';
 import 'package:climora/data/open_weather_api.dart';
+import 'package:climora/data/screenshot.dart';
 import 'package:climora/data/settings_store.dart';
 import 'package:climora/data/weather_repository.dart';
 
@@ -23,20 +24,26 @@ final nowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 final deviceLocationProvider = Provider((ref) => const DeviceLocation());
 
+/// Where all requests go. See `tools/proxy`.
+final proxyProvider = Provider((ref) {
+  final address = dotenv.env['PROXY_URL'] ?? '';
+  if (address.isEmpty) throw StateError('Add PROXY_URL to .env');
+  return Uri.parse(address);
+});
+
 final openWeatherApiProvider = Provider((ref) {
   final client = http.Client();
   ref.onDispose(client.close);
-  return OpenWeatherApi(apiKey: dotenv.env['API_KEY'] ?? '', client: client);
+  return OpenWeatherApi(proxy: ref.watch(proxyProvider), client: client);
 });
 
 final feedbackApiProvider = Provider((ref) {
   final client = http.Client();
   ref.onDispose(client.close);
-  return FeedbackApi(
-    address: dotenv.env['FEEDBACK_URL'] ?? '',
-    client: client,
-  );
+  return FeedbackApi(proxy: ref.watch(proxyProvider), client: client);
 });
+
+final pickScreenshotProvider = Provider((ref) => pickScreenshot);
 
 final appInfoProvider = FutureProvider((ref) => readAppInfo());
 

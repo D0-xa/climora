@@ -93,12 +93,11 @@ class SettingsScreen extends ConsumerWidget {
         SettingsGroup(
           title: 'About',
           children: [
-            if (ref.watch(feedbackApiProvider).isAvailable)
-              SettingsTile(
-                icon: Icons.feedback_outlined,
-                title: 'Send feedback',
-                onTap: () => open(const FeedbackScreen()),
-              ),
+            SettingsTile(
+              icon: Icons.feedback_outlined,
+              title: 'Send feedback',
+              onTap: () => open(const FeedbackScreen()),
+            ),
             SettingsTile(
               icon: Icons.lock_outline,
               title: 'Privacy',

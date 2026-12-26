@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:image/image.dart' show Image, encodeJpg;
 
 import 'package:climora/data/device_location.dart';
 import 'package:climora/data/feedback_api.dart';
@@ -55,6 +56,9 @@ class FakeLocation implements DeviceLocation {
   Future<void> openLocationSettings() async => locationSettingsOpened++;
 }
 
+/// A picture that was picked: a wide JPEG.
+final testPicture = encodeJpg(Image(width: 160, height: 90));
+
 /// The whole app's outside world, faked.
 class FakeWorld {
   FakeWorld._(this._box) : store = SettingsStore(_box);
@@ -70,13 +74,14 @@ class FakeWorld {
   final weather = FakeOpenWeather();
   late final location = FakeLocation(() => now);
 
-  /// Empty for an app built without a feedback form.
-  String feedbackAddress = 'https://script.example/exec';
   final feedback = <http.Request>[];
 
   /// What the feedback script says.
   http.Response Function() feedbackAnswer =
       () => http.Response('{"ok":true}', 200);
+
+  /// What the user picks as a screenshot. Null if they go back.
+  Future<Uint8List?> Function() screenshot = () async => null;
   final links = <Uri>[];
 
   /// What the launch screens were set to, oldest first. Null follows the phone.
@@ -93,13 +98,14 @@ class FakeWorld {
     nowProvider.overrideWithValue(() => now),
     feedbackApiProvider.overrideWithValue(
       FeedbackApi(
-        address: feedbackAddress,
+        proxy: Uri.parse('https://proxy.example'),
         client: MockClient((request) async {
           feedback.add(request);
           return feedbackAnswer();
         }),
       ),
     ),
+    pickScreenshotProvider.overrideWithValue(() => screenshot()),
     appInfoProvider.overrideWith(
       (ref) async => (version: '1.2.3 (4)', system: 'Android 17'),
     ),

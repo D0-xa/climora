@@ -15,7 +15,7 @@ class WeatherException implements Exception {
   final WeatherFailure failure;
 
   /// For debugging only. Must never contain the request URL, which holds the
-  /// API key.
+  /// location.
   final String? detail;
 
   @override

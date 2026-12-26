@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   final _form = GlobalKey<FormState>();
   final _message = TextEditingController();
   final _email = TextEditingController();
-  FeedbackKind _kind = FeedbackKind.problem;
+  FeedbackKind _kind = FeedbackKind.bug;
+  Uint8List? _screenshot;
   bool _sending = false;
 
   @override
@@ -46,6 +48,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
             message: _message.text.trim(),
             email: _email.text.trim(),
             about: _about,
+            screenshot: _screenshot,
           );
       messages.showSnackBar(
         const SnackBar(content: Text('Thank you. Your feedback was sent')),
@@ -64,6 +67,21 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
         ),
       );
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _addScreenshot() async {
+    final messages = ScaffoldMessenger.of(context)..clearSnackBars();
+    try {
+      final screenshot = await ref.read(pickScreenshotProvider)();
+      if (mounted && screenshot != null) {
+        setState(() => _screenshot = screenshot);
+      }
+    } on Exception catch (e) {
+      debugPrint('Could not open a picture: ${e.runtimeType}');
+      messages.showSnackBar(
+        const SnackBar(content: Text("Couldn't open that picture")),
+      );
     }
   }
 
@@ -107,7 +125,13 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 maxLines: 12,
                 maxLength: FeedbackApi.maxLength,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: _decoration('Your message'),
+                decoration: _decoration('Your message').copyWith(
+                  helperText:
+                      _kind == FeedbackKind.wrongWeather
+                          ? 'Say which city, and what the weather is really like'
+                          : null,
+                  helperMaxLines: 3,
+                ),
                 validator:
                     (text) =>
                         text == null || text.trim().isEmpty
@@ -121,6 +145,10 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 autocorrect: false,
                 decoration: _decoration('Email, if you want a reply'),
                 validator: _checkEmail,
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _screenshotPart(),
               ),
               Text(
                 'Sent with it: $_about',
@@ -136,6 +164,36 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _screenshotPart() {
+    final screenshot = _screenshot;
+    if (screenshot == null) {
+      return OutlinedButton.icon(
+        onPressed: _sending ? null : _addScreenshot,
+        icon: const Icon(Icons.add_photo_alternate_outlined),
+        label: const Text('Add a screenshot'),
+      );
+    }
+    return Wrap(
+      spacing: 12,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.memory(
+            screenshot,
+            height: 140,
+            semanticLabel: 'Your screenshot',
+          ),
+        ),
+        TextButton.icon(
+          onPressed: _sending ? null : () => setState(() => _screenshot = null),
+          icon: const Icon(Icons.close),
+          label: const Text('Remove'),
         ),
       ],
     );

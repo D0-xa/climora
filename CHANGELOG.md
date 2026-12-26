@@ -25,7 +25,7 @@ All notable changes to Climora are listed here. The format follows
 - Screen readers read each card, hour and day as one sentence.
 - A settings page. Choose the units for temperature, wind, pressure and
   precipitation separately, and 12-hour or 24-hour time.
-- A form to send feedback, and a page about privacy.
+- A form to send feedback, with a screenshot if you like, and a page about privacy.
 - The app opens with the last forecast at once, also offline, and updates it.
   Weather older than 10 minutes shows its age.
 - A first screen that explains what your location is for. You can search for a
@@ -35,6 +35,8 @@ All notable changes to Climora are listed here. The format follows
 
 ### Changed
 
+- The app gets its weather through a small server of its own, so the OpenWeather key
+  is no longer inside the app, and OpenWeather can't see your IP address.
 - The app is light by day and dark by night in the city on screen, instead of
   following the phone. It changes at sunrise and sunset by itself, also offline.
   From Android 12, the launch screen matches.

@@ -192,6 +192,16 @@ void main() {
       await tester.tap(find.text(page));
       await tester.pumpAndSettle();
       await expectFits(tester, page);
+      if (page == 'Send feedback') {
+        tester.resize(const Size(411, 891));
+        await tester.pumpAndSettle();
+        world.screenshot = () async => testPicture;
+        await tester.tap(find.text('Wrong weather'));
+        await tester.ensureVisible(find.text('Add a screenshot'));
+        await tester.tap(find.text('Add a screenshot'));
+        await tester.pumpAndSettle();
+        await expectFits(tester, '$page with a screenshot');
+      }
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
