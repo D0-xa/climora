@@ -1,15 +1,45 @@
-// Saves feedback from the app in this Google Sheet. See README.md.
+// Saves feedback from the app in this Google Sheet, and its screenshots in a
+// folder in Google Drive. See README.md.
 //
-// Anyone who takes the app apart can find this script's address, so it trusts
-// nothing it is sent.
+// It only listens to the proxy, which knows the secret. The proxy passes on what
+// anyone sends it, so nothing in the feedback is trusted.
 
 const MAX_PER_HOUR = 30;
 const LIMITS = { kind: 20, message: 2000, email: 200, about: 200 };
 
+const FOLDER = 'Climora feedback';
+const HEADINGS = [
+  'Received',
+  'Kind',
+  'Message',
+  'Email',
+  'App and phone',
+  'Screenshot',
+];
+
 // Set to true to get an email for each message.
 const SEND_EMAIL = false;
 
+// Run this once in the editor. It asks for the access the script needs, and shows
+// the secret to give to the proxy.
+function setUp() {
+  const properties = PropertiesService.getScriptProperties();
+  if (!properties.getProperty('SECRET')) {
+    properties.setProperty(
+      'SECRET',
+      (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''),
+    );
+  }
+  folder();
+  console.log('FEEDBACK_SECRET: ' + properties.getProperty('SECRET'));
+}
+
 function doPost(e) {
+  const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
+  if (!secret || e.parameter.secret !== secret) {
+    return answer({ ok: false, error: 'forbidden' });
+  }
+
   let feedback;
   try {
     feedback = JSON.parse(e.postData.contents);
@@ -20,6 +50,7 @@ function doPost(e) {
     clean(feedback && feedback[key], LIMITS[key]),
   );
   if (!message) return answer({ ok: false, error: 'invalid' });
+  let screenshot = '';
 
   // One at a time, so that the count is right.
   const lock = LockService.getScriptLock();
@@ -32,10 +63,10 @@ function doPost(e) {
     cache.put(hour, String(count + 1), 3600);
 
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow(['Received', 'Kind', 'Message', 'Email', 'App and phone']);
-    }
-    sheet.appendRow([new Date(), kind, message, email, about]);
+    // Also adds headings that came with a newer version of this script.
+    sheet.getRange(1, 1, 1, HEADINGS.length).setValues([HEADINGS]);
+    screenshot = save(feedback.screenshot);
+    sheet.appendRow([new Date(), kind, message, email, about, screenshot]);
   } finally {
     lock.releaseLock();
   }
@@ -44,10 +75,50 @@ function doPost(e) {
     MailApp.sendEmail(
       Session.getEffectiveUser().getEmail(),
       'Climora feedback: ' + kind,
-      [message, '', 'From: ' + (email || 'no address'), about].join('\n'),
+      [message, '', 'From: ' + (email || 'no address'), about, screenshot].join(
+        '\n',
+      ),
     );
   }
   return answer({ ok: true });
+}
+
+// Saves the picture and returns its link. The app always sends a JPEG. The message
+// matters more, so it is kept if the picture can't be.
+function save(screenshot) {
+  if (!screenshot) return '';
+  try {
+    const bytes = Utilities.base64Decode(String(screenshot));
+    // Every JPEG starts with FF D8 FF. Apps Script's bytes are signed.
+    if (bytes[0] !== -1 || bytes[1] !== -40 || bytes[2] !== -1) {
+      return 'Not a picture';
+    }
+    const name =
+      Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd HH.mm.ss') + '.jpg';
+    return folder()
+      .createFile(Utilities.newBlob(bytes, 'image/jpeg', name))
+      .getUrl();
+  } catch (error) {
+    console.error(error);
+    return "Couldn't be saved";
+  }
+}
+
+// Remembered by id, so it can be renamed or moved.
+function folder() {
+  const properties = PropertiesService.getScriptProperties();
+  const id = properties.getProperty('FOLDER');
+  if (id) {
+    try {
+      const saved = DriveApp.getFolderById(id);
+      if (!saved.isTrashed()) return saved;
+    } catch (error) {
+      // Deleted for good.
+    }
+  }
+  const made = DriveApp.createFolder(FOLDER);
+  properties.setProperty('FOLDER', made.getId());
+  return made;
 }
 
 // The apostrophe keeps Sheets from running text such as =IMPORTXML(...) as a
