@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "com.emmanuel.climora"
-    compileSdk = flutter.compileSdkVersion
+    // Flutter's default is 36, but flutter_local_notifications needs 37. Which
+    // phones can install the app doesn't depend on it.
+    compileSdk = 37
 //    ndkVersion = flutter.ndkVersion
     ndkVersion = "29.0.13599879"
 
