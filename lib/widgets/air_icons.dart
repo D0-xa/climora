@@ -86,11 +86,28 @@ class _Pen {
   void dot(double x, double y, double radius) =>
       _canvas.drawCircle(Offset(x, y), radius, _fill);
 
-  /// Filled, with corners as round as the lines.
-  void solid(Path path) =>
-      _canvas
-        ..drawPath(path, _fill)
-        ..drawPath(path, _stroke);
+  /// Leaves a circle empty from here on.
+  void keepClearOf(Offset center, double radius) => _canvas.clipPath(
+    Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(const Rect.fromLTWH(0, 0, 24, 24))
+      ..addOval(Rect.fromCircle(center: center, radius: radius)),
+  );
+
+  /// Part of a body, with a soft bend at its second point.
+  void limb(List<Offset> points, double width) {
+    final [from, bend, to] = points;
+    final before = Offset.lerp(from, bend, 0.6)!;
+    final after = Offset.lerp(bend, to, 0.4)!;
+    _canvas.drawPath(
+      Path()
+        ..moveTo(from.dx, from.dy)
+        ..lineTo(before.dx, before.dy)
+        ..quadraticBezierTo(bend.dx, bend.dy, after.dx, after.dy)
+        ..lineTo(to.dx, to.dy),
+      Paint.from(_stroke)..strokeWidth = width,
+    );
+  }
 }
 
 final Map<AirLevel, _Draw> _levelIcons = {
@@ -107,42 +124,25 @@ final Map<AirLevel, _Draw> _levelIcons = {
             )
             ..line(3, 21, 13, 11),
   // Someone out for a walk.
-  AirLevel.fair:
-      (pen) =>
-          pen
-            ..dot(12.8, 3.6, 2.1)
-            ..solid(
-              Path()
-                ..moveTo(11.6, 8)
-                ..quadraticBezierTo(12.3, 7.5, 13, 8)
-                ..lineTo(12.7, 13.6)
-                ..lineTo(11.4, 13.6)
-                ..close(),
-            )
-            ..outline(
-              Path()
-                ..moveTo(11.6, 7.8)
-                ..lineTo(8.5, 9.9)
-                ..lineTo(7.8, 13),
-            )
-            ..outline(
-              Path()
-                ..moveTo(13, 7.9)
-                ..lineTo(15.1, 10.6)
-                ..lineTo(18.2, 11.4),
-            )
-            ..outline(
-              Path()
-                ..moveTo(11.6, 13.6)
-                ..lineTo(10.6, 17)
-                ..lineTo(7.6, 21.3),
-            )
-            ..outline(
-              Path()
-                ..moveTo(12.5, 13.6)
-                ..lineTo(14.7, 17)
-                ..lineTo(16.4, 21.3),
-            ),
+  AirLevel.fair: (pen) {
+    const head = Offset(12.7, 3.5);
+    pen
+      ..dot(head.dx, head.dy, 2)
+      // The head rests in the shoulders, with the same space all around it.
+      ..keepClearOf(head, 2.95)
+      // The body.
+      ..limb(const [Offset(12.5, 6.6), Offset(12.3, 10), Offset(12.1, 12.6)], 3.3)
+      // The arms.
+      ..limb(const [Offset(11.4, 6.8), Offset(8.6, 9.1), Offset(8.1, 12.9)], 1.8)
+      ..limb(const [Offset(13.5, 6.8), Offset(15.1, 10.4), Offset(18.3, 11.3)], 1.8)
+      // The legs, from one hip.
+      ..limb(const [Offset(11.5, 12.6), Offset(11, 17), Offset(8, 21.4)], 2.1)
+      ..limb(const [
+        Offset(12.6, 13.3),
+        Offset(14.6, 17),
+        Offset(16.3, 21.4),
+      ], 2.1);
+  },
   // The sun behind haze.
   AirLevel.moderate:
       (pen) =>
