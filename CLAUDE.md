@@ -83,7 +83,7 @@ Android only. `scheduleChecks` has WorkManager run `WeatherCheck` about every 30
 - **An alert is known by `WeatherAlert.id`** (event and sender), because agencies keep changing the text and times. One that the app has shown is not announced.
 - **A switch is only on if the phone's settings allow it too** (`notificationAccessProvider`).
 - **Tapping one** goes through `WeatherScreen._onNotification`, which waits for the weather there before opening the alerts.
-- To run the check now on a connected phone: `adb shell cmd jobscheduler run -f com.emmanuel.climora <job>`, with the number from `adb shell dumpsys jobscheduler com.emmanuel.climora`.
+- **To run the check now,** turn all its switches off and one on again: a new schedule starts with a check. `adb shell cmd jobscheduler run` doesn't work, because WorkManager won't run it early. In a debug build, `adb shell run-as com.emmanuel.climora cat files/watch_memory.json` shows when it last ran and what it found.
 
 ### OpenWeather details
 
