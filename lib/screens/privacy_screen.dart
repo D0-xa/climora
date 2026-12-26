@@ -14,15 +14,21 @@ class PrivacyScreen extends StatelessWidget {
     ),
     (
       'Your location',
-      'If you allow it, the app reads your location while it is open and sends '
-          'it to OpenWeather to get the weather there. Without it, you can '
+      'If you allow it, the app reads your location while it is open and uses '
+          'it to get the weather there from OpenWeather. Without it, you can '
           'search for a city instead.',
     ),
     (
       'What OpenWeather receives',
-      'The places you view and what you type in the search bar. Like any website '
-          'you visit, it can also see your IP address. OpenWeather handles this '
-          'under its own privacy policy.',
+      'The places you view and what you type in the search bar, but not your IP '
+          'address. OpenWeather handles this under its own privacy policy.',
+    ),
+    (
+      'On the way there',
+      'Everything the app sends goes through a small server of the developer. '
+          'It passes it on and keeps no record. It runs at Cloudflare, which can '
+          'see your IP address, like any website you visit, and handles it under '
+          'its own privacy policy.',
     ),
     (
       'What stays on your phone',
@@ -32,10 +38,12 @@ class PrivacyScreen extends StatelessWidget {
     ),
     (
       'Feedback',
-      'If you send feedback, the message, your email address if you add one, '
-          'and the versions of the app and the phone\'s system are saved in a '
-          'private Google Sheet that the developer reads. Nothing is sent until '
-          'you press Send.',
+      'If you send feedback, the message, your email address and a screenshot '
+          'if you add them, and the versions of the app and the phone\'s system '
+          'are saved in a private Google Sheet and Drive folder that the '
+          'developer reads. The app can only open the picture you pick, and '
+          'removes hidden details from it, such as where it was taken. Nothing '
+          'is sent until you press Send.',
     ),
   ];
 

@@ -131,12 +131,46 @@ void main() {
       expect(find.textContaining('Thank you'), findsOneWidget);
     });
 
-    testWidgets('is hidden in a build without an address', (tester) async {
-      world.feedbackAddress = '';
+    testWidgets('can have a screenshot, until it is removed', (tester) async {
+      final add = find.text('Add a screenshot');
+      final picture = find.bySemanticsLabel('Your screenshot');
       await tester.pumpClimora(world);
-      await open(tester);
-      expect(find.text('Privacy'), findsOneWidget);
-      expect(find.text('Send feedback'), findsNothing);
+      await open(tester, 'Send feedback');
+
+      await tester.ensureVisible(add);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(add, findsOneWidget);
+
+      world.screenshot = () async => throw Exception('Not a picture');
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't open that picture"), findsOneWidget);
+
+      world.screenshot = () async => testPicture;
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(picture, findsOneWidget);
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(picture, findsNothing);
+
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await write(tester, 'Look', '');
+      expect(
+        jsonDecode(world.feedback.single.body),
+        containsPair('screenshot', base64Encode(testPicture)),
+      );
+    });
+
+    testWidgets('asks which city has the wrong weather', (tester) async {
+      await tester.pumpClimora(world);
+      await open(tester, 'Send feedback');
+      expect(find.textContaining('Say which city'), findsNothing);
+      await tester.tap(find.text('Wrong weather'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Say which city'), findsOneWidget);
     });
   });
 }

@@ -216,7 +216,7 @@ class FakeOpenWeather {
   Iterable<String> get paths => requests.map((uri) => uri.path);
 
   late final api = OpenWeatherApi(
-    apiKey: 'secret-key',
+    proxy: Uri.parse('https://proxy.example'),
     client: MockClient(_respond),
   );
 

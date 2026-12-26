@@ -7,36 +7,31 @@ import 'weather_exception.dart';
 
 typedef Json = Map<String, dynamic>;
 
-/// Talks to OpenWeather and returns decoded JSON, or throws a
+/// Talks to OpenWeather through the proxy in `tools/proxy`, and returns decoded JSON, or throws a
 /// [WeatherException].
 ///
-/// Everything is requested in metric units and converted for display.
+/// The proxy has the API key. It asks for everything in metric units, which are
+/// converted for display.
 class OpenWeatherApi {
   OpenWeatherApi({
-    required this.apiKey,
+    required this.proxy,
     required this.client,
     this.timeout = const Duration(seconds: 15),
   });
 
-  static const _host = 'pro.openweathermap.org';
-
-  final String apiKey;
+  final Uri proxy;
   final http.Client client;
   final Duration timeout;
 
   /// Current weather, 60 minutes, 48 hours, 8 days and alerts. OpenWeather updates
   /// it every 10 minutes. https://openweathermap.org/api/one-call-3
-  Future<Json> oneCall(double lat, double lon) => _getMap('data/3.0/onecall', {
-    ..._at(lat, lon),
-    'units': 'metric',
-  });
+  Future<Json> oneCall(double lat, double lon) =>
+      _getMap('data/3.0/onecall', _at(lat, lon));
 
   /// 96 hours, starting from the next full hour.
   /// https://openweathermap.org/api/hourly-forecast
-  Future<Json> hourly(double lat, double lon) => _getMap(
-    'data/2.5/forecast/hourly',
-    {..._at(lat, lon), 'units': 'metric'},
-  );
+  Future<Json> hourly(double lat, double lon) =>
+      _getMap('data/2.5/forecast/hourly', _at(lat, lon));
 
   /// 96 hours of air quality, starting with the current hour.
   /// https://openweathermap.org/api/air-pollution
@@ -46,16 +41,16 @@ class OpenWeatherApi {
   /// Current weather only. Far lighter than [oneCall], and not billed as a One
   /// Call request. https://openweathermap.org/current
   Future<Json> current(double lat, double lon) =>
-      _getMap('data/2.5/weather', {..._at(lat, lon), 'units': 'metric'});
+      _getMap('data/2.5/weather', _at(lat, lon));
 
-  /// Places matching a name. The API returns 5 at most.
+  /// Up to 5 places matching a name.
   /// https://openweathermap.org/api/geocoding-api
   Future<List<Json>> placesNamed(String name) =>
-      _getList('geo/1.0/direct', {'q': name, 'limit': '5'});
+      _getList('geo/1.0/direct', {'q': name});
 
   /// The place at these coordinates. Empty far from any town.
   Future<List<Json>> placesAt(double lat, double lon) =>
-      _getList('geo/1.0/reverse', {..._at(lat, lon), 'limit': '1'});
+      _getList('geo/1.0/reverse', _at(lat, lon));
 
   Map<String, String> _at(double lat, double lon) => {
     'lat': '$lat',
@@ -75,7 +70,7 @@ class OpenWeatherApi {
   }
 
   Future<Object?> _get(String path, Map<String, String> query) async {
-    final uri = Uri.https(_host, path, {...query, 'appid': apiKey});
+    final uri = proxy.replace(path: path, queryParameters: query);
 
     final http.Response response;
     try {
@@ -83,7 +78,7 @@ class OpenWeatherApi {
     } on TimeoutException {
       throw WeatherException(WeatherFailure.timeout, path);
     } on Exception catch (e) {
-      // Only the type: the message can include the URL, and so the API key.
+      // Only the type: the message can include the URL, and so the location.
       throw WeatherException(
         WeatherFailure.offline,
         '$path: ${e.runtimeType}',

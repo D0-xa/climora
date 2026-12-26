@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Climora is a Flutter weather app for Android and iOS, backed by the OpenWeather API.
+Climora is a Flutter weather app for Android and iOS, backed by the OpenWeather API through a small proxy.
 
 ## Commands
 
@@ -15,9 +15,10 @@ flutter test test/state/forecast_test.dart    # one file
 flutter test --plain-name "<test name>"       # one test by name
 ```
 
-- **`.env` is required.** It is gitignored but declared as an asset in `pubspec.yaml`, so builds need it to exist at the repo root. It holds `API_KEY=<OpenWeather key>` and, optionally, `FEEDBACK_URL`, the address of the script in `tools/feedback`. Without it the feedback form is hidden.
+- **`.env` is required.** It is gitignored but declared as an asset in `pubspec.yaml`, so builds need it to exist at the repo root. It holds `PROXY_URL`, the address of the proxy. Everything in it ships inside the app, so never put a key or another secret there.
 - **Tests fake the outside world with `FakeWorld`** (`test/support/fakes.dart`): API, location, storage and clock. `tester.pumpClimora(world)` starts the real app against it. Never call the real API from a test.
-- GitHub Actions runs the analyzer and tests on pushes to `main` and on pull requests.
+- **The proxy** (`tools/proxy`) has its own tests: `npm test` in that folder. Only deploy it, or change its secrets, when the user asks.
+- GitHub Actions runs the analyzer and both sets of tests on pushes to `main` and on pull requests.
 - `flutter analyze` should report no issues.
 - **Import `package:material_ui/material_ui.dart`,** never `package:flutter/material.dart`. The two define separate types, so mixing them breaks theme and `Scaffold` lookups. Check that a new dependency has migrated before adding it.
 
@@ -36,7 +37,7 @@ State is managed with Riverpod 3, without code generation. There are no mutable 
 
 ### Layers
 
-- `lib/data/`: the outside world. `OpenWeatherApi` (HTTP) → `weather_parser.dart` (JSON to models) → `WeatherRepository`. Also `DeviceLocation` (geolocator), `SettingsStore` (Hive) and `FeedbackApi` (a Google Apps Script).
+- `lib/data/`: the outside world. `OpenWeatherApi` (HTTP) → `weather_parser.dart` (JSON to models) → `WeatherRepository`. Also `DeviceLocation` (geolocator), `SettingsStore` (Hive), `FeedbackApi` and `pickScreenshot`.
 - `lib/models/`: immutable models holding **raw metric values** (°C, m/s, hPa, mm).
 - `lib/state/`: the providers. `services.dart` holds everything tests override.
 - `lib/format/`: raw values to text. `WeatherFormat` also formats times, because the user can choose a 12-hour or 24-hour clock. `lib/theme/`: colours and weather pictures.
@@ -61,9 +62,19 @@ State is managed with Riverpod 3, without code generation. There are no mutable 
 - **Search waits 300 ms.** Each keystroke replaces `citySearchProvider`, which cancels the previous wait.
 - **Riverpod's automatic retry is turned off** in `main.dart`, because retries count towards the API quota. Tests must pass the same `retry`.
 
+### The proxy
+
+The app talks only to a Cloudflare Worker (`tools/proxy`), which adds the OpenWeather key and passes feedback on to a Google Apps Script (`tools/feedback`). Both secrets live at Cloudflare.
+
+- **It answers only the requests in its `ROUTES`,** and sets units and limits itself. A new OpenWeather request has to be added there and deployed before an app that uses it is released. Installed versions keep using the old ones, so don't remove or change those.
+- **It keeps no logs,** because they would hold people's locations, and `PrivacyScreen` says so.
+- **Its rate limit is per internet address,** which many people on a mobile network share. Keep it high.
+- **It doesn't cache.** `Forecast.nextHourAt` counts from when the forecast was fetched, so an older answer would be wrong.
+- **Screenshots are redrawn** by `prepareScreenshot` before they are sent, which removes details such as where a photo was taken. Never send a picked file as it is.
+
 ### OpenWeather details
 
-All requests use metric units, and `WeatherFormat` converts, so changing units never refetches. Things the docs don't make obvious, checked against the live API on 2026-12-24:
+The proxy asks for metric units, and `WeatherFormat` converts, so changing units never refetches. Things the docs don't make obvious, checked against the live API on 2026-12-24:
 
 - Anything that isn't happening is left out of a response (rain, snow, gusts), so read fields as optional.
 - In polar day or night, `current` has no `sunrise` or `sunset`, but `daily` sends `0`.
@@ -74,7 +85,7 @@ All requests use metric units, and `WeatherFormat` converts, so changing units n
 - `minutely` is left out for many places (11 of 38 checked, such as Manila and Honolulu). It has 60 amounts in mm per hour, without saying whether they are rain or snow, so `_kindOf` takes that from the current weather and the next hours.
 - `air_pollution/forecast` (96 hours, from the current hour) doesn't say which pollutant decides the level. `Pollutant` holds OpenWeather's published limits, which gave the same level for all 1,920 hours checked in 20 places on 2026-12-25.
 - Geocoding returns `[]` for remote places, and lists some places twice.
-- `WeatherException.detail` must never include the request URL, because it holds the API key.
+- `WeatherException.detail` must never include the request URL, because it holds the location.
 
 ### Alerts
 
