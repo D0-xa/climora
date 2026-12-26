@@ -24,12 +24,14 @@ class NotificationSettings extends ConsumerStatefulWidget {
 class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
   late final AppLifecycleListener _lifecycle;
 
+  /// What the user went to the phone's settings for, to turn on once it is
+  /// allowed there.
+  ({NotificationChoices choices, Future<bool> Function() isAllowed})? _waiting;
+
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(
-      onResume: () => ref.invalidate(notificationAccessProvider),
-    );
+    _lifecycle = AppLifecycleListener(onResume: _onReturn);
   }
 
   @override
@@ -38,11 +40,21 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     super.dispose();
   }
 
-  /// Changes the choices once [allowed], and otherwise offers the phone's
+  Future<void> _onReturn() async {
+    ref.invalidate(notificationAccessProvider);
+    final waiting = _waiting;
+    _waiting = null;
+    if (waiting != null && await waiting.isAllowed() && mounted) {
+      await ref.read(notificationChoicesProvider.notifier).set(waiting.choices);
+    }
+  }
+
+  /// Changes the choices once allowed, and otherwise offers the phone's
   /// settings.
   Future<void> _turnOn(
     NotificationChoices choices, {
     required Future<bool> Function() ask,
+    required Future<bool> Function() isAllowed,
     required String title,
     required String explanation,
   }) async {
@@ -52,7 +64,11 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     if (allowed) {
       await ref.read(notificationChoicesProvider.notifier).set(choices);
     } else {
-      await _explain(title, explanation);
+      await _explain(
+        title,
+        explanation,
+        onOpen: () => _waiting = (choices: choices, isAllowed: isAllowed),
+      );
     }
   }
 
@@ -61,6 +77,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
           ? _turnOn(
             choices,
             ask: ref.read(notificationsProvider).ask,
+          isAllowed: ref.read(notificationsProvider).areAllowed,
             title: 'Allow notifications in settings',
             explanation:
                 'To be notified, open the app settings and allow notifications '
@@ -88,6 +105,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     await _turnOn(
       choices,
       ask: location.askAlways,
+      isAllowed: location.isAlwaysAllowed,
       title: 'Allow location all the time',
       explanation:
           'Open the app settings, then Permissions and Location, and choose '
@@ -95,8 +113,13 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     );
   }
 
-  Future<void> _explain(String title, String text) async {
+  Future<void> _explain(
+    String title,
+    String text, {
+    VoidCallback? onOpen,
+  }) async {
     if (await _dialog(title, text, action: 'Open settings')) {
+      onOpen?.call();
       await ref.read(deviceLocationProvider).openAppSettings();
     }
   }
