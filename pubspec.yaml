@@ -28,6 +28,8 @@ dependencies:
   device_info_plus: ^13.3.0
   image_picker: ^1.2.4
   image: ^4.14.0
+  workmanager: ^0.10.11
+  flutter_local_notifications: ^23.2.0
 
 dev_dependencies:
   flutter_test:

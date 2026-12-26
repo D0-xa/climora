@@ -43,9 +43,17 @@ class SettingsPage extends StatelessWidget {
 /// Each is a Material, not a coloured Container: list tiles paint their ripples
 /// on the nearest Material, so a Container would hide them.
 class SettingsGroup extends StatelessWidget {
-  const SettingsGroup({required this.title, required this.children, super.key});
+  const SettingsGroup({
+    required this.title,
+    required this.children,
+    this.trailing,
+    super.key,
+  });
 
   final String title;
+
+  /// A button beside the title.
+  final Widget? trailing;
   final List<Widget> children;
 
   @override
@@ -55,6 +63,7 @@ class SettingsGroup extends StatelessWidget {
 
     return Section(
       title: title,
+      trailing: trailing,
       child: Column(
         spacing: 2,
         children: [
@@ -97,6 +106,32 @@ class SettingsTile extends StatelessWidget {
       null => null,
     },
     onTap: onTap,
+  );
+}
+
+class SettingsSwitch extends StatelessWidget {
+  const SettingsSwitch({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    secondary: Icon(icon, size: 22, color: context.colors.dialogIcon),
+    title: Text(title, style: Theme.of(context).textTheme.titleSmall),
+    subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+    value: value,
+    onChanged: onChanged,
   );
 }
 

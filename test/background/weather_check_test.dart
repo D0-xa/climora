@@ -1,0 +1,264 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:climora/background/weather_check.dart';
+import 'package:climora/data/notifications.dart';
+import 'package:climora/data/open_weather_api.dart' show Json;
+import 'package:climora/models/city.dart';
+import 'package:climora/models/watch.dart';
+
+import '../support/fake_weather.dart';
+import '../support/fakes.dart';
+
+const _london = City(name: 'London', lat: 51.5, lon: -0.12, country: 'GB');
+
+/// What the phone does by itself while the app is closed.
+void main() {
+  late FakeOpenWeather weather;
+  late FakeNotifications notifications;
+  late FakeWatchFiles files;
+  late FakeLocation location;
+  late DateTime now;
+
+  setUp(() {
+    now = testNow;
+    weather = FakeOpenWeather();
+    notifications = FakeNotifications()..allowed = true;
+    files = FakeWatchFiles();
+    location = FakeLocation(() => now);
+  });
+
+  void watch({
+    bool alerts = false,
+    bool rain = false,
+    bool follow = false,
+    bool picked = false,
+    City? place = _london,
+    List<String> seen = const [],
+  }) =>
+      files.watch = Watch(
+        choices: (alerts: alerts, rain: rain, follow: follow),
+        twentyFourHour: true,
+        savedAt: now,
+        place: place,
+        picked: picked,
+        seen: seen,
+      );
+
+  /// Runs the check this long after the last one.
+  Future<void> check([Duration later = Duration.zero]) async {
+    now = now.add(later);
+    await WeatherCheck(
+      api: weather.api,
+      files: files,
+      location: location,
+      notifications: notifications,
+      now: () => now,
+    ).run();
+  }
+
+  Json alert(String event, {int hours = 6, String? text}) => {
+    ...alertJson(
+      event: event,
+      start: testNow,
+      end: testNow.add(Duration(hours: hours)),
+    ),
+    if (text != null) 'description': text,
+  };
+
+  /// Dry minutes, then rain for a while, then dry again.
+  List<num> rainIn(int minutes, {int lasting = 20}) => [
+    for (var i = 0; i < 60; i++)
+      i >= minutes && i < minutes + lasting ? 1.0 : 0,
+  ];
+
+  void forecast({List<num>? minutes, List<Json> alerts = const []}) =>
+      weather.oneCall =
+          (_) => oneCallJson(now: now, minutes: minutes, alerts: alerts);
+
+  int oneCalls() => weather.paths.where((p) => p.contains('onecall')).length;
+  List<String> titles() => [for (final n in notifications.shown) n.title];
+
+  const halfHour = Duration(minutes: 30);
+  const hour = Duration(hours: 1);
+
+  group('alerts', () {
+    test('each new one is shown once, however often it is checked', () async {
+      watch(alerts: true);
+      forecast(alerts: [alert('Heavy rain', text: 'Roads  may\nflood.')]);
+      await check();
+      final shown = notifications.shown.single;
+      expect(shown.title, 'Heavy rain • London');
+      expect(shown.body, 'Roads may flood.\nIn force until 20:20');
+      expect(shown.target.channel, NotificationChannel.alerts);
+      expect(shown.target.place, _london);
+
+      await check(hour);
+      forecast(alerts: [alert('Heavy rain', hours: 9), alert('Wind')]);
+      await check(hour);
+      expect(titles(), ['Heavy rain • London', 'Wind • London']);
+      expect(
+        notifications.shown.map((n) => n.id).toSet(),
+        hasLength(2),
+        reason: 'one must not replace the other',
+      );
+    });
+
+    test('one that comes back later is new again', () async {
+      watch(alerts: true);
+      forecast(alerts: [alert('Dust')]);
+      await check();
+      forecast();
+      await check(hour);
+      forecast(alerts: [alert('Dust', hours: 24)]);
+      await check(hour);
+      expect(titles(), hasLength(2));
+    });
+
+    test('one that the app has shown is not news', () async {
+      watch(alerts: true, seen: const ['Dust|Met Office']);
+      forecast(alerts: [alert('Dust')]);
+      expect(alert('Dust')['sender_name'], 'Met Office');
+      await check();
+      await check(hour);
+      expect(titles(), isEmpty);
+    });
+
+    test('are fetched once an hour', () async {
+      watch(alerts: true);
+      await check();
+      for (var i = 0; i < 4; i++) {
+        await check(halfHour);
+      }
+      expect(oneCalls(), 3);
+      expect(weather.paths.toSet(), {'/data/3.0/onecall'});
+    });
+  });
+
+  group('rain', () {
+    test('is announced once per shower', () async {
+      watch(rain: true);
+      forecast(minutes: rainIn(25));
+      await check();
+      final shown = notifications.shown.single;
+      expect(shown.title, 'Light rain starting in about 25 min • London');
+      expect(shown.body, 'From about 14:45 until 15:05');
+      expect(shown.target.channel, NotificationChannel.rain);
+
+      // Known, so there is nothing to ask for.
+      await check(halfHour);
+      expect(oneCalls(), 1);
+      // Back after a short break.
+      forecast(minutes: rainIn(20));
+      await check(halfHour);
+      expect(titles(), hasLength(1));
+
+      forecast(minutes: rainIn(10));
+      await check(const Duration(hours: 3));
+      expect(titles(), hasLength(2));
+    });
+
+    test('is not announced once it is raining', () async {
+      watch(rain: true);
+      forecast(minutes: rainIn(0));
+      await check();
+      expect(titles(), isEmpty);
+    });
+
+    test('waits until the morning', () async {
+      now = DateTime.utc(2026, 12, 24, 22);
+      watch(rain: true);
+      forecast(minutes: rainIn(25));
+      await check();
+      now = DateTime.utc(2026, 12, 25, 6, 50);
+      await check();
+      expect(weather.requests, isEmpty);
+
+      // The alerts see the rain at night, which must not use it up.
+      watch(alerts: true, rain: true);
+      await check();
+      expect(oneCalls(), 1);
+      expect(titles(), isEmpty);
+      forecast(minutes: rainIn(12));
+      await check(const Duration(minutes: 13));
+      expect(titles(), ['Light rain starting in about 12 min • London']);
+    });
+
+    test('costs no One Call request while the hours look dry', () async {
+      watch(rain: true);
+      weather.hourly = (_) => hourlyJson(hour: {'pop': 0.1});
+      await check();
+      expect(weather.paths, ['/data/2.5/forecast/hourly']);
+    });
+
+    test('is not looked for again where there are no minutes', () async {
+      watch(rain: true);
+      forecast();
+      await check();
+      await check(halfHour);
+      expect(oneCalls(), 1);
+      await check(const Duration(hours: 24));
+      expect(oneCalls(), 2);
+    });
+  });
+
+  test('nothing is requested without a reason to', () async {
+    await check();
+    watch();
+    await check();
+    watch(alerts: true, rain: true, place: null);
+    await check();
+    watch(alerts: true, rain: true);
+    notifications.allowed = false;
+    await check();
+    expect(weather.requests, isEmpty);
+  });
+
+  test('a failed check is made again next time', () async {
+    watch(alerts: true);
+    forecast(alerts: [alert('Wind')]);
+    weather.offline = true;
+    await check();
+    weather.offline = false;
+    await check(halfHour);
+    expect(titles(), ['Wind • London']);
+  });
+
+  group('following the phone', () {
+    setUp(() {
+      location
+        ..alwaysAllowed = true
+        ..reading = (position: (lat: 9.06, lon: 7.49), problem: null);
+      weather.reverse = (_) => [placeJson('Abuja', country: 'NG')];
+      forecast(alerts: [alert('Dust')]);
+    });
+
+    test('checks where it is now, and looks up the name once', () async {
+      watch(alerts: true, follow: true, seen: const ['Dust|Met Office']);
+      await check(hour);
+      await check(hour);
+      expect(titles(), ['Dust • Abuja']);
+      expect(notifications.shown.single.target.place.lat, 9.06);
+      expect(weather.paths.where((p) => p.contains('reverse')), hasLength(1));
+    });
+
+    test('stays with the app if that found the phone later', () async {
+      location.age = const Duration(hours: 2);
+      watch(alerts: true, follow: true);
+      await check(hour);
+      expect(titles(), ['Dust • London']);
+    });
+
+    test('does not happen unless it was turned on and allowed', () async {
+      watch(alerts: true);
+      await check(hour);
+      files.memory = const WatchMemory();
+      watch(alerts: true, follow: true, picked: true);
+      await check(hour);
+      files.memory = const WatchMemory();
+      location.alwaysAllowed = false;
+      watch(alerts: true, follow: true);
+      await check(hour);
+      expect(titles().toSet(), {'Dust • London'});
+    });
+  });
+}

@@ -4,13 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:climora/background/background.dart';
 import 'package:climora/data/device_info.dart';
 import 'package:climora/data/device_location.dart';
 import 'package:climora/data/feedback_api.dart';
 import 'package:climora/data/launch_theme.dart';
+import 'package:climora/data/notifications.dart';
 import 'package:climora/data/open_weather_api.dart';
 import 'package:climora/data/screenshot.dart';
 import 'package:climora/data/settings_store.dart';
+import 'package:climora/data/watch_files.dart';
 import 'package:climora/data/weather_repository.dart';
 
 // Everything that reaches outside the app. Tests override these.
@@ -49,6 +52,12 @@ final appInfoProvider = FutureProvider((ref) => readAppInfo());
 
 /// Has the next launch screen match the app.
 final launchThemeProvider = Provider((ref) => setLaunchTheme);
+
+final notificationsProvider = Provider((ref) => Notifications());
+
+final watchFilesProvider = Provider((ref) => const WatchFiles());
+
+final scheduleChecksProvider = Provider((ref) => scheduleChecks);
 
 /// Opens a web page in the browser, or an address in the email app. False if the
 /// phone has no app for it.

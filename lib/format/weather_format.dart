@@ -125,7 +125,9 @@ String spokenChance(double pop) =>
     '${formatChance(pop)} chance of precipitation';
 
 /// When rain or snow starts or stops, such as "Light rain starting in 32 min".
-String describeNextHour(NextHour next) {
+///
+/// Set [roughly] where the minutes don't count down.
+String describeNextHour(NextHour next, {bool roughly = false}) {
   final NextHour(:startsIn, :stopsIn, :returnsIn, :peak, :minutes) = next;
   // The usual limits for rain, in mm per hour.
   final strength = switch (peak) {
@@ -139,7 +141,9 @@ String describeNextHour(NextHour next) {
     PrecipitationKind.both => '$strength rain and snow',
   };
 
-  if (startsIn > 0) return '$what starting in $startsIn min';
+  if (startsIn > 0) {
+    return '$what starting in ${roughly ? 'about ' : ''}$startsIn min';
+  }
   if (stopsIn == null) {
     final length = minutes.length;
     return '$what for at least the next '

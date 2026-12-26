@@ -2,6 +2,7 @@ import 'package:hive_ce/hive.dart';
 
 import 'package:climora/models/city.dart';
 import 'package:climora/models/units.dart';
+import 'package:climora/models/watch.dart';
 
 typedef Coordinates = ({double lat, double lon});
 
@@ -50,6 +51,24 @@ class SettingsStore {
   ClockChoice get clock => _named(ClockChoice.values, _box.get('clock'));
 
   Future<void> saveClock(ClockChoice clock) => _box.put('clock', clock.name);
+
+  /// All off until the user turns them on.
+  NotificationChoices get notifications => switch (_box.get('notifications')) {
+    {
+      'alerts': final bool alerts,
+      'rain': final bool rain,
+      'follow': final bool follow,
+    } =>
+      (alerts: alerts, rain: rain, follow: follow),
+    _ => (alerts: false, rain: false, follow: false),
+  };
+
+  Future<void> saveNotifications(NotificationChoices choices) =>
+      _box.put('notifications', {
+        'alerts': choices.alerts,
+        'rain': choices.rain,
+        'follow': choices.follow,
+      });
 
   /// The first value is the default, also for a name from another version.
   static T _named<T extends Enum>(List<T> values, Object? name) =>

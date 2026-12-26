@@ -135,9 +135,17 @@ class Spoken extends StatelessWidget {
 }
 
 class Section extends StatelessWidget {
-  const Section({required this.title, required this.child, super.key});
+  const Section({
+    required this.title,
+    required this.child,
+    this.trailing,
+    super.key,
+  });
 
   final String title;
+
+  /// A button beside the title.
+  final Widget? trailing;
   final Widget child;
 
   @override
@@ -145,14 +153,21 @@ class Section extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: cardGap,
     children: [
-      Semantics(
-        header: true,
-        child: Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall!.copyWith(color: context.colors.heading),
-        ),
+      Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall!.copyWith(color: context.colors.heading),
+              ),
+            ),
+          ),
+          if (trailing case final trailing?) trailing,
+        ],
       ),
       child,
     ],

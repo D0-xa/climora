@@ -37,7 +37,8 @@ State is managed with Riverpod 3, without code generation. There are no mutable 
 
 ### Layers
 
-- `lib/data/`: the outside world. `OpenWeatherApi` (HTTP) → `weather_parser.dart` (JSON to models) → `WeatherRepository`. Also `DeviceLocation` (geolocator), `SettingsStore` (Hive), `FeedbackApi` and `pickScreenshot`.
+- `lib/data/`: the outside world. `OpenWeatherApi` (HTTP) → `weather_parser.dart` (JSON to models) → `WeatherRepository`. Also `DeviceLocation` (geolocator), `SettingsStore` (Hive), `FeedbackApi`, `pickScreenshot`, `Notifications` and `WatchFiles`.
+- `lib/background/`: the check that Android runs while the app is closed.
 - `lib/models/`: immutable models holding **raw metric values** (°C, m/s, hPa, mm).
 - `lib/state/`: the providers. `services.dart` holds everything tests override.
 - `lib/format/`: raw values to text. `WeatherFormat` also formats times, because the user can choose a 12-hour or 24-hour clock. `lib/theme/`: colours and weather pictures.
@@ -71,6 +72,18 @@ The app talks only to a Cloudflare Worker (`tools/proxy`), which adds the OpenWe
 - **Its rate limit is per internet address,** which many people on a mobile network share. Keep it high.
 - **It doesn't cache.** `Forecast.nextHourAt` counts from when the forecast was fetched, so an older answer would be wrong.
 - **Screenshots are redrawn** by `prepareScreenshot` before they are sent, which removes details such as where a photo was taken. Never send a picked file as it is.
+
+### Notifications
+
+Android only. `scheduleChecks` has WorkManager run `WeatherCheck` about every 30 minutes, without the app and sometimes alongside it. The phone decides what is worth a notification; no server is involved.
+
+- **The check must never open the Hive box,** because two isolates can't share one. The app leaves what it needs in `Watch` (`NotificationChoicesNotifier.sync`), and the check keeps its own `WatchMemory`. Each file has one writer.
+- **One Call requests are shared by everyone** (1,000 a day), so the check makes them at most once an hour for alerts. For rain it asks the ordinary hourly forecast first, which is on another plan. Keep it that way.
+- **It is about the place the app opens with,** or where the phone is with "Follow my location". That needs `ACCESS_BACKGROUND_LOCATION`, which Google Play reviews. Explain it before asking.
+- **An alert is known by `WeatherAlert.id`** (event and sender), because agencies keep changing the text and times. One that the app has shown is not announced.
+- **A switch is only on if the phone's settings allow it too** (`notificationAccessProvider`).
+- **Tapping one** goes through `WeatherScreen._onNotification`, which waits for the weather there before opening the alerts.
+- To run the check now on a connected phone: `adb shell cmd jobscheduler run -f com.emmanuel.climora <job>`, with the number from `adb shell dumpsys jobscheduler com.emmanuel.climora`.
 
 ### OpenWeather details
 
@@ -119,7 +132,7 @@ OpenWeather's `d` and `n` icon codes are from when it was fetched, and wrong whe
 
 ### Persistence
 
-One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units` (a map, or a single word from before units were separate), `clock`, `cities` (list of maps), `lastPosition` and `forecast` (OpenWeather's JSON as text, parsed again on launch). Versions up to 1.1.0 used a box called `weather`, which is ignored.
+One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units` (a map, or a single word from before units were separate), `clock`, `cities` (list of maps), `notifications`, `lastPosition` and `forecast` (OpenWeather's JSON as text, parsed again on launch). Versions up to 1.1.0 used a box called `weather`, which is ignored.
 
 ### UI conventions
 

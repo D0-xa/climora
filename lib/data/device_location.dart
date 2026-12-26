@@ -104,6 +104,62 @@ class DeviceLocation {
     }
   }
 
+  /// Where the phone is while the app is closed, without ever asking for anything.
+  ///
+  /// What the phone already knows costs no battery. Other apps usually keep that
+  /// recent.
+  Future<LocationReading> readInBackground() async {
+    const recent = Duration(hours: 2);
+    try {
+      if (!await isAlwaysAllowed()) {
+        return _failed(LocationProblem.permissionNeeded);
+      }
+      final known = await _lastKnown();
+      if (known != null && DateTime.now().difference(known.timestamp) < recent) {
+        return _found(known);
+      }
+      try {
+        return _found(
+          await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.low,
+              timeLimit: Duration(seconds: 15),
+            ),
+          ),
+        );
+      } on Exception {
+        if (known == null) rethrow;
+        return _found(known);
+      }
+    } on Exception catch (e) {
+      debugPrint('Could not get the location: ${e.runtimeType}');
+      return _failed(LocationProblem.unavailable);
+    }
+  }
+
+  /// Whether the app may know where the phone is while it is closed.
+  Future<bool> isAlwaysAllowed() async =>
+      await Geolocator.checkPermission() == LocationPermission.always;
+
+  /// Android wants the ordinary permission first. For this one it opens a page of
+  /// its settings, but ignores the request from people who only share an
+  /// approximate location. They have to go there by themselves.
+  Future<bool> askAlways() async {
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.whileInUse) {
+        permission = await Geolocator.requestPermission();
+      }
+      return permission == LocationPermission.always;
+    } on Exception catch (e) {
+      debugPrint('Could not ask for the location: ${e.runtimeType}');
+      return false;
+    }
+  }
+
   static LocationReading _found(Position p) => (
     position: (lat: p.latitude, lon: p.longitude),
     measuredAt: p.timestamp,

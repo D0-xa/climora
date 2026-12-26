@@ -39,6 +39,10 @@ class WeatherAlert {
               // How every part of a US alert starts.
               .replaceFirst(RegExp(r'^\* WHAT\.\.\.'), '');
 
+  /// The same for as long as the agency keeps the alert going, also if it changes
+  /// the text or the times.
+  String get id => '$event|$sender';
+
   /// [now] must be the local time at the place.
   bool isInForce(DateTime now) => !start.isAfter(now);
 }
