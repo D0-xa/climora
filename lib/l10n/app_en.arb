@@ -1,0 +1,636 @@
+{
+  "@@locale": "en",
+  "now": "Now",
+  "today": "Today",
+  "currentLocation": "Current location",
+  "notNow": "Not now",
+  "openSettings": "Open settings",
+  "tryAgain": "Try again",
+  "save": "Save",
+  "updatedMinutes": "Updated {count} min ago",
+  "@updatedMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "updatedHours": "Updated {count} h ago",
+  "@updatedHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "updatedDays": "Updated {count} days ago",
+  "@updatedDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "updating": "Updating…",
+  "alreadyUpToDate": "Already up to date",
+  "weatherUpdated": "Weather info updated",
+  "turnOn": "Turn on",
+  "saveLocation": "Save this location to your list?",
+  "locationSaved": "Location saved",
+  "allowLocationTitle": "Allow location in settings",
+  "allowLocationText": "To see the weather where you are, open the app settings and allow Climora to use your location.",
+  "loadingWeather": "Loading the weather",
+  "highAndLow": "High: {high} • Low: {low}",
+  "@highAndLow": {
+    "placeholders": {
+      "high": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      }
+    }
+  },
+  "highOf": "High {temperature}",
+  "@highOf": {
+    "placeholders": {
+      "temperature": {
+        "type": "String"
+      }
+    }
+  },
+  "lowOf": "Low {temperature}",
+  "@lowOf": {
+    "placeholders": {
+      "temperature": {
+        "type": "String"
+      }
+    }
+  },
+  "feelsLike": "Feels like {temperature}",
+  "@feelsLike": {
+    "placeholders": {
+      "temperature": {
+        "type": "String"
+      }
+    }
+  },
+  "currentConditions": "Current conditions",
+  "dailyConditions": "Daily conditions",
+  "hourlyForecast": "Hourly forecast",
+  "dayForecast": "{count}-day forecast",
+  "@dayForecast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cannotOpenLink": "Can't open this link",
+  "searchHint": "Search for a location",
+  "useCurrentLocation": "Use current location",
+  "savedLocations": "Saved locations",
+  "manage": "Manage",
+  "done": "Done",
+  "removeCity": "Remove {city}",
+  "@removeCity": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "cityRemoved": "{city} removed",
+  "@cityRemoved": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Undo",
+  "fromDevice": "From your device",
+  "fromPastActivity": "Based on your past activity",
+  "noResults": "No results found for \"{query}\"",
+  "@noResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "weatherUnavailable": "Weather unavailable",
+  "loading": "Loading…",
+  "wind": "Wind",
+  "maxWind": "Max wind",
+  "humidity": "Humidity",
+  "averageHumidity": "Average humidity",
+  "uvIndex": "UV index",
+  "maxUvIndex": "Max UV index",
+  "pressure": "Pressure",
+  "precipitation": "Precipitation",
+  "dewPoint": "Dew point {temperature}",
+  "@dewPoint": {
+    "placeholders": {
+      "temperature": {
+        "type": "String"
+      }
+    }
+  },
+  "northLetter": "N",
+  "sunriseAndSunset": "Sunrise & sunset",
+  "sunrise": "Sunrise",
+  "sunset": "Sunset",
+  "sunriseAt": "Sunrise {time}",
+  "@sunriseAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sunsetAt": "Sunset {time}",
+  "@sunsetAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noSun": "The sun doesn't rise or set here on this day",
+  "windCalm": "Calm",
+  "windLight": "Light",
+  "windModerate": "Moderate",
+  "windStrong": "Strong",
+  "windStorm": "Storm",
+  "windSevere": "Severe",
+  "fromNorth": "From north",
+  "fromNortheast": "From northeast",
+  "fromEast": "From east",
+  "fromSoutheast": "From southeast",
+  "fromSouth": "From south",
+  "fromSouthwest": "From southwest",
+  "fromWest": "From west",
+  "fromNorthwest": "From northwest",
+  "uvLow": "Low",
+  "uvModerate": "Moderate",
+  "uvHigh": "High",
+  "uvVeryHigh": "Very high",
+  "uvExtreme": "Extreme",
+  "hourlyDetails": "Hourly details",
+  "todaysAmount": "Today's amount",
+  "dayAmount": "Day amount",
+  "todaysHigh": "Today's high",
+  "dayHigh": "Day high",
+  "todaysAverage": "Today's average",
+  "dayAverage": "Day average",
+  "noPrecipitation": "No precipitation expected",
+  "chanceOfPrecipitation": "{chance} chance of precipitation",
+  "@chanceOfPrecipitation": {
+    "placeholders": {
+      "chance": {
+        "type": "String"
+      }
+    }
+  },
+  "lessThan": "less than {amount}",
+  "@lessThan": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "humidityOf": "{percent} humidity",
+  "@humidityOf": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "minutes": "{count} min",
+  "@minutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lightRain": "Light rain",
+  "moderateRain": "Moderate rain",
+  "heavyRain": "Heavy rain",
+  "lightSnow": "Light snow",
+  "moderateSnow": "Moderate snow",
+  "heavySnow": "Heavy snow",
+  "lightRainAndSnow": "Light rain and snow",
+  "moderateRainAndSnow": "Moderate rain and snow",
+  "heavyRainAndSnow": "Heavy rain and snow",
+  "startingIn": "{what} starting in {count} min",
+  "@startingIn": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startingInAbout": "{what} starting in about {count} min",
+  "@startingInAbout": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stoppingIn": "{what} stopping in {count} min",
+  "@stoppingIn": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stoppingInAndBack": "{what} stopping in {count} min, back in {back} min",
+  "@stoppingInAndBack": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "back": {
+        "type": "int"
+      }
+    }
+  },
+  "forAtLeastMinutes": "{what} for at least the next {count} min",
+  "@forAtLeastMinutes": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "forAtLeastHour": "{what} for at least the next hour",
+  "@forAtLeastHour": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "weatherAlerts": "Weather alerts",
+  "weatherAlert": "Weather alert",
+  "moreAlerts": "{count} more",
+  "@moreAlerts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "untilTime": "Until {time}",
+  "@untilTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "fromTime": "From {time}",
+  "@fromTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "inForceUntil": "In force until {time}",
+  "@inForceUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "fromUntil": "From {start} until {end}",
+  "@fromUntil": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsOver": "These alerts are over.",
+  "alertsNote": "Alerts come from national weather agencies through OpenWeather. Some may be missing, so follow local advice too.",
+  "issuedBy": "Issued by {agency}",
+  "@issuedBy": {
+    "placeholders": {
+      "agency": {
+        "type": "String"
+      }
+    }
+  },
+  "airQuality": "Air quality",
+  "airUnavailable": "Air quality isn't available right now.",
+  "overview": "Overview",
+  "next24Hours": "Next 24 hours",
+  "inTheAir": "What is in the air",
+  "inTheAirAt": "What is in the air • {level}",
+  "@inTheAirAt": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingInTheAirAt": "Nothing in the air is {level}",
+  "@nothingInTheAirAt": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "airGood": "Good",
+  "airFair": "Fair",
+  "airModerate": "Moderate",
+  "airPoor": "Poor",
+  "airVeryPoor": "Very poor",
+  "fineDust": "Fine dust",
+  "dust": "Dust",
+  "ozone": "Ozone",
+  "nitrogenDioxide": "Nitrogen dioxide",
+  "sulphurDioxide": "Sulphur dioxide",
+  "carbonMonoxide": "Carbon monoxide",
+  "mostly": "Mostly {pollutant}",
+  "@mostly": {
+    "placeholders": {
+      "pollutant": {
+        "type": "String"
+      }
+    }
+  },
+  "levelOutOf": "{level} out of {count}",
+  "@levelOutOf": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "airGoodAdvice": "Enjoy your usual activities outside",
+  "airFairAdvice": "Fine for almost everyone",
+  "airModerateAdvice": "Fine for most people. If you have lung or heart problems, take it easier if you feel symptoms",
+  "airPoorAdvice": "Take it easier outside if you have lung or heart problems, or if you start coughing or feel discomfort",
+  "airVeryPoorAdvice": "Spend less time outside, and avoid hard exercise if you are older or have lung or heart problems",
+  "pollutantCount": "{count, plural, =1{1 pollutant} other{{count} pollutants}}",
+  "@pollutantCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingAtLevel": "{level}, nothing in the air",
+  "@nothingAtLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "wayToLevel": "{percent} of the way to {level}",
+  "@wayToLevel": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "microgramsSpoken": "{amount} micrograms per cubic metre",
+  "@microgramsSpoken": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "offline": "Can't reach the Internet",
+  "timedOut": "The weather service took too long to respond",
+  "badKey": "The weather service didn't accept the app's key",
+  "rateLimited": "Too many weather requests. Try again later",
+  "serviceProblem": "The weather service has a problem. Try again later",
+  "checkConnection": "Check your connection and try again",
+  "dataUnavailable": "Weather data is currently unavailable",
+  "locationNotAllowed": "Climora can't use your location",
+  "locationOff": "Location is turned off on this device",
+  "locationNotFound": "Can't find your location right now",
+  "seeWeatherHere": "See the weather where you are",
+  "locationWhy": "Climora uses your location to look up the weather there. You can also search for a city instead.",
+  "locationAllow": "Allow it to see the weather where you are, or search for a city.",
+  "locationTurnOn": "Turn it on to see the weather where you are, or search for a city.",
+  "locationTryAgain": "Try again, or search for a city.",
+  "useMyLocation": "Use my location",
+  "settings": "Settings",
+  "units": "Units",
+  "temperature": "Temperature",
+  "celsius": "Celsius (°C)",
+  "fahrenheit": "Fahrenheit (°F)",
+  "kmh": "Kilometres per hour (km/h)",
+  "mph": "Miles per hour (mph)",
+  "metresPerSecond": "Metres per second (m/s)",
+  "knots": "Knots (kn)",
+  "mbar": "Millibars (mbar)",
+  "inHg": "Inches of mercury (inHg)",
+  "mmHg": "Millimetres of mercury (mmHg)",
+  "mm": "Millimetres (mm)",
+  "inches": "Inches (in)",
+  "knotsShort": "kn",
+  "inchesShort": "in",
+  "kmhSpoken": "kilometres per hour",
+  "mphSpoken": "miles per hour",
+  "metresPerSecondSpoken": "metres per second",
+  "knotsSpoken": "knots",
+  "mbarSpoken": "millibars",
+  "inHgSpoken": "inches of mercury",
+  "mmHgSpoken": "millimetres of mercury",
+  "mmSpoken": "millimetres",
+  "inchesSpoken": "inches",
+  "display": "Display",
+  "language": "Language",
+  "time": "Time",
+  "sameAsPhone": "Same as the phone",
+  "twelveHour": "12-hour (2:00 PM)",
+  "twentyFourHour": "24-hour (14:00)",
+  "about": "About",
+  "sendFeedback": "Send feedback",
+  "privacy": "Privacy",
+  "licences": "Licences",
+  "version": "Version",
+  "notifications": "Notifications",
+  "newAlertsHint": "New warnings from national weather agencies",
+  "rainSoon": "Rain or snow soon",
+  "rainSoonHint": "Within the hour, in places with a forecast for every minute. Not between {start} and {end}",
+  "@rainSoonHint": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "followLocation": "Follow my location",
+  "followLocationHint": "Otherwise, notifications are about where you last opened the app",
+  "allowNotificationsTitle": "Allow notifications in settings",
+  "allowNotificationsText": "To be notified, open the app settings and allow notifications from Climora.",
+  "followTitle": "Follow your location?",
+  "followText": "Climora then also reads your location while the app is closed or not in use, so that notifications are about where you are.\n\nIt only uses it to get the weather there. Android asks you to choose \"Allow all the time\".",
+  "continueButton": "Continue",
+  "allowAlwaysTitle": "Allow location all the time",
+  "allowAlwaysText": "Open the app settings, then Permissions and Location, and choose \"Allow all the time\".",
+  "lateTitle": "Late or missing notifications",
+  "lateText": "Climora checks the weather about every 30 minutes. To save battery, phones can delay this, or stop it for apps you haven't opened in a while.\n\nIf notifications come late, look in the app settings for battery, and turn off battery saving for Climora. Every phone calls this something different.\n\nNever rely on these notifications in an emergency. Follow local advice too.",
+  "alertsChannelHint": "Warnings from national weather agencies",
+  "rainChannel": "Rain and snow",
+  "rainChannelHint": "When it starts within the hour",
+  "rainFrom": "From about {start}",
+  "@rainFrom": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      }
+    }
+  },
+  "rainFromUntil": "From about {start} until {end}",
+  "@rainFromUntil": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackBug": "Bug",
+  "feedbackWrongWeather": "Wrong weather",
+  "feedbackDesign": "Design",
+  "feedbackIdea": "Idea",
+  "feedbackOther": "Other",
+  "yourMessage": "Your message",
+  "wrongWeatherHint": "Say which city, and what the weather is really like",
+  "messageMissing": "Write a message first",
+  "emailLabel": "Email, if you want a reply",
+  "emailWrong": "Check this address, or leave it empty",
+  "sentWithIt": "Sent with it: {about}",
+  "@sentWithIt": {
+    "placeholders": {
+      "about": {
+        "type": "String"
+      }
+    }
+  },
+  "send": "Send",
+  "sending": "Sending…",
+  "addScreenshot": "Add a screenshot",
+  "yourScreenshot": "Your screenshot",
+  "remove": "Remove",
+  "cannotOpenPicture": "Couldn't open that picture",
+  "feedbackSent": "Thank you. Your feedback was sent",
+  "feedbackOffline": "Couldn't send it. Check your connection and try again",
+  "feedbackTooMany": "Too much feedback right now. Try again in an hour",
+  "feedbackFailed": "Couldn't send it. Try again later",
+  "privacyShortTitle": "In short",
+  "privacyShort": "Climora has no accounts, no adverts and no tracking.",
+  "privacyLocationTitle": "Your location",
+  "privacyLocation": "If you allow it, the app reads your location while it is open and uses it to get the weather there from OpenWeather. While it is closed, it only does so if you turn on \"Follow my location\". Without your location, you can search for a city instead.",
+  "privacyNotifications": "If you turn them on, your phone checks the weather about every 30 minutes, also while the app is closed. It asks for the place you last opened the app with. With \"Follow my location\", it reads your location for this, also while the app is closed or not in use. Your phone decides by itself what to notify you about, so no list of who gets notifications is kept anywhere.",
+  "privacyOpenWeatherTitle": "What OpenWeather receives",
+  "privacyOpenWeather": "The places you view and what you type in the search bar, but not your IP address. OpenWeather handles this under its own privacy policy.",
+  "privacyProxyTitle": "On the way there",
+  "privacyProxy": "Everything the app sends goes through a small server of the developer. It passes it on and keeps no record. It runs at Cloudflare, which can see your IP address, like any website you visit, and handles it under its own privacy policy.",
+  "privacyPhoneTitle": "What stays on your phone",
+  "privacyPhone": "Your settings, saved cities, last location and last forecast. Your phone may include them in its own backups. Clearing the app's data or uninstalling it removes them from the phone.",
+  "privacyFeedbackTitle": "Feedback",
+  "privacyFeedback": "If you send feedback, the message, your email address and a screenshot if you add them, and the versions of the app and the phone's system are saved in a private Google Sheet and Drive folder that the developer reads. The app can only open the picture you pick, and removes hidden details from it, such as where it was taken. Nothing is sent until you press Send.",
+  "sky200": "Thunderstorm with light rain",
+  "sky201": "Thunderstorm with rain",
+  "sky202": "Thunderstorm with heavy rain",
+  "sky210": "Light thunderstorm",
+  "sky211": "Thunderstorm",
+  "sky212": "Heavy thunderstorm",
+  "sky221": "Ragged thunderstorm",
+  "sky230": "Thunderstorm with light drizzle",
+  "sky231": "Thunderstorm with drizzle",
+  "sky232": "Thunderstorm with heavy drizzle",
+  "sky300": "Light intensity drizzle",
+  "sky301": "Drizzle",
+  "sky302": "Heavy intensity drizzle",
+  "sky310": "Light intensity drizzle rain",
+  "sky311": "Drizzle rain",
+  "sky312": "Heavy intensity drizzle rain",
+  "sky313": "Shower rain and drizzle",
+  "sky314": "Heavy shower rain and drizzle",
+  "sky321": "Shower drizzle",
+  "sky500": "Light rain",
+  "sky501": "Moderate rain",
+  "sky502": "Heavy intensity rain",
+  "sky503": "Very heavy rain",
+  "sky504": "Extreme rain",
+  "sky511": "Freezing rain",
+  "sky520": "Light intensity shower rain",
+  "sky521": "Shower rain",
+  "sky522": "Heavy intensity shower rain",
+  "sky531": "Ragged shower rain",
+  "sky600": "Light snow",
+  "sky601": "Snow",
+  "sky602": "Heavy snow",
+  "sky611": "Sleet",
+  "sky612": "Light shower sleet",
+  "sky613": "Shower sleet",
+  "sky615": "Light rain and snow",
+  "sky616": "Rain and snow",
+  "sky620": "Light shower snow",
+  "sky621": "Shower snow",
+  "sky622": "Heavy shower snow",
+  "sky701": "Mist",
+  "sky711": "Smoke",
+  "sky721": "Haze",
+  "sky731": "Sand/dust whirls",
+  "sky741": "Fog",
+  "sky751": "Sand",
+  "sky761": "Dust",
+  "sky762": "Volcanic ash",
+  "sky771": "Squalls",
+  "sky781": "Tornado",
+  "sky800": "Clear sky",
+  "sky801": "Few clouds",
+  "sky802": "Scattered clouds",
+  "sky803": "Broken clouds",
+  "sky804": "Overcast clouds"
+}
