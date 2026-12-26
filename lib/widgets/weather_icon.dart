@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
 
+import 'moon.dart';
+
 /// The picture for an OpenWeather icon code.
 ///
 /// It always takes up its [size]. A picture without one takes up no space until it
@@ -20,19 +22,31 @@ class WeatherIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glow = context.isDark ? iconGlow(code, night: night) : null;
+    final name = weatherIconName(code, night: night);
 
-    return ColorFiltered(
-      // Always there, or the picture would be read anew when the theme changes.
-      colorFilter: glow == null ? _unchanged : _recolour(glow),
-      child: Image.asset(
-        weatherIcon(code, night: night),
-        width: size,
-        height: size,
-        // Keeps the old picture until the new one has been read.
-        gaplessPlayback: true,
-      ),
+    return Image.asset(
+      weatherIcon(code, night: night),
+      width: size,
+      height: size,
+      // Keeps the old picture until the new one has been read.
+      gaplessPlayback: true,
+      frameBuilder:
+          (context, picture, frame, wasReady) => CustomPaint(
+            // Not before the moon itself is there.
+            foregroundPainter:
+                IconMoonPainter.hasMoon(name) && (wasReady || frame != null)
+                    ? IconMoonPainter(name, color: glow ?? _darkGrey)
+                    : null,
+            child: ColorFiltered(
+              colorFilter: glow == null ? _unchanged : _recolour(glow),
+              child: picture,
+            ),
+          ),
     );
   }
+
+  /// The dark grey in the pictures.
+  static const _darkGrey = Color(0xff4a4a4b);
 
   static const _unchanged = ColorFilter.mode(
     Colors.transparent,

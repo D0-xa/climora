@@ -6,9 +6,9 @@ import 'package:climora/models/air_quality.dart';
 
 /// By default [code] itself says whether it is [night].
 String weatherIcon(String code, {bool? night}) =>
-    'assets/icons/${_iconName(code, night)}.png';
+    'assets/icons/${weatherIconName(code, night: night)}.png';
 
-String _iconName(String code, bool? night) {
+String weatherIconName(String code, {bool? night}) {
   // These look the same by day and by night, so there is only one image.
   const shared = ['03', '04', '09', '11', '13', '50'];
   final number = code.substring(0, 2);
@@ -23,7 +23,10 @@ String _iconName(String code, bool? night) {
 /// What to draw the dark grey parts of a [weatherIcon] in on a dark background,
 /// where they would hardly show. Null if it has none, or has colours that this
 /// would change too.
-Color? iconGlow(String code, {bool? night}) => switch (_iconName(code, night)) {
+Color? iconGlow(String code, {bool? night}) => switch (weatherIconName(
+  code,
+  night: night,
+)) {
   // The moon.
   '01n' || '02n' => const Color(0xfff0d890),
   '04' || '09' || '10n' || '13' || '50' => const Color(0xffa9bdd3),
