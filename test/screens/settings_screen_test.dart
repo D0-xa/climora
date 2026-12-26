@@ -5,8 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/models/units.dart';
-import 'package:climora/screens/weather_screen.dart';
-import 'package:climora/theme/climora_colors.dart';
 
 import '../support/fakes.dart';
 import '../support/pump_app.dart';
@@ -54,19 +52,6 @@ void main() {
     expect(find.text('High: 20° • Low: 5°'), findsOneWidget);
     expect(world.store.units, const Units(wind: WindUnit.knots));
     expect(world.weather.requests, isEmpty);
-  });
-
-  testWidgets('the theme can differ from the phone', (tester) async {
-    await tester.pumpClimora(world);
-    ClimoraColors colors() =>
-        tester
-            .element(find.byType(WeatherScreen, skipOffstage: false))
-            .colors;
-    expect(colors(), ClimoraColors.light);
-
-    await tester.choose('Theme', 'Dark');
-    expect(colors(), ClimoraColors.dark);
-    expect(world.store.theme, ThemeChoice.dark);
   });
 
   testWidgets('time follows the phone until chosen', (tester) async {

@@ -55,6 +55,4 @@ class Units {
   int get hashCode => Object.hash(temperature, wind, pressure, precipitation);
 }
 
-enum ThemeChoice { device, light, dark }
-
 enum ClockChoice { device, twelveHour, twentyFourHour }

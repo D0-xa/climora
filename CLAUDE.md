@@ -96,9 +96,17 @@ On the page, a slice of `AirWheel` is as full as its worst pollutant is through 
 
 `PlaceClock` converts to the wall-clock time at the forecast's location. The resulting `DateTime`s are flagged as UTC but hold local time, so compare them only with `forecast.clock.local(now)`, never with `DateTime.now()`.
 
+### Day and night
+
+`daylightProvider` decides between the light and the dark theme, from the sun times of the place on screen. The phone's dark mode and the user have no say in it. `Forecast.isNightAt` uses the sun times of every day in the forecast, so the theme changes on time without a refresh or a connection. While another place loads, the old one's theme stays. Without any forecast, the phone's clock decides.
+
+OpenWeather's `d` and `n` icon codes are from when it was fetched, and wrong where the sun stays up or down all day (McMurdo and Tromsø on 2026-12-26). So give `WeatherIcon` its `night` where the time is known.
+
+`MyApp` fades the whole app with `SoftChange`, slower if the sun sets while someone is looking. `Stars` never stop moving, like `Snowfall`: both are a `SkyMotion`. In tests, `nightJson` gives a place where it is dark.
+
 ### Persistence
 
-One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units` (a map, or a single word from before units were separate), `theme`, `clock`, `cities` (list of maps), `lastPosition` and `forecast` (OpenWeather's JSON as text, parsed again on launch). Versions up to 1.1.0 used a box called `weather`, which is ignored.
+One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units` (a map, or a single word from before units were separate), `clock`, `cities` (list of maps), `lastPosition` and `forecast` (OpenWeather's JSON as text, parsed again on launch). Versions up to 1.1.0 used a box called `weather`, which is ignored.
 
 ### UI conventions
 
@@ -112,5 +120,5 @@ One Hive box (the `hive_ce` package), `climora`, read and written only by `Setti
 - **`test/screens/layout_test.dart`** fails on any overflow, from 320 to 1280 dp and 0.8x to 2x text. Extend it when adding a screen.
 - `Reveal` animates a gauge from its last value to the new one, and waits until it is on screen. It keeps the last value in its state, so don't give a card a key that changes with its data. `ForecastScreen` uses one page for all days for the same reason, so a swipe changes the day on it instead of sliding pages.
 - **`Spoken`** gives a card, hour or row one sentence for screen readers. Use it for anything new that is made of several texts and pictures. `test/screens/accessibility_test.dart` and `test/theme/contrast_test.dart` check labels, button sizes and colours.
-- **`Snowfall` and `LoadingWeather` never stop moving,** so `pumpAndSettle` hangs on them. Pass `settle: false` to `pumpClimora`. Both stay still if animations are turned off.
-- Show weather icons with `WeatherIcon`, never `Image.asset`: without a fixed size they take up no space until decoded, and the cards jump. They are named by OpenWeather icon code; `weatherIcon` drops the day/night suffix for codes that have only one image.
+- **`Snowfall`, `Stars` and `LoadingWeather` never stop moving,** so `pumpAndSettle` hangs on them. Pass `settle: false` to `pumpClimora`. They stay still if animations are turned off.
+- Show weather icons with `WeatherIcon`, never `Image.asset`: without a fixed size they take up no space until decoded, and the cards jump. It also recolours the dark grey parts in the dark theme. They are named by OpenWeather icon code; `weatherIcon` drops the day/night suffix for codes that have only one image.

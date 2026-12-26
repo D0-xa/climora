@@ -153,7 +153,12 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen>
         onHorizontalDragStart: (_) => _dragged = 0,
         onHorizontalDragUpdate: (details) => _dragged += details.primaryDelta!,
         onHorizontalDragEnd: _onSwipe,
-        child: _DayPage(day: days[_index], now: now, isToday: _index == 0),
+        child: _DayPage(
+          forecast,
+          day: days[_index],
+          now: now,
+          isToday: _index == 0,
+        ),
       ),
     );
   }
@@ -340,8 +345,14 @@ class _DayTab extends ConsumerWidget {
 }
 
 class _DayPage extends ConsumerWidget {
-  const _DayPage({required this.day, required this.now, required this.isToday});
+  const _DayPage(
+    this.forecast, {
+    required this.day,
+    required this.now,
+    required this.isToday,
+  });
 
+  final Forecast forecast;
   final DayWeather day;
   final DateTime now;
   final bool isToday;
@@ -365,7 +376,12 @@ class _DayPage extends ConsumerWidget {
                 children: [
                   _headline(context, format),
                   if (day.hours.isNotEmpty)
-                    HourForecast(hours: day.hours, now: now, isToday: isToday),
+                    HourForecast(
+                      hours: day.hours,
+                      now: now,
+                      isNightAt: forecast.isNightAt,
+                      isToday: isToday,
+                    ),
                 ],
               ),
             ),
@@ -378,7 +394,11 @@ class _DayPage extends ConsumerWidget {
                   WindCard(conditions, title: 'Max wind'),
                   HumidityCard(conditions, title: 'Average humidity'),
                   UvCard(conditions, title: 'Max UV index'),
-                  SunCard(conditions, now: isToday ? now : null),
+                  SunCard(
+                    conditions,
+                    now: isToday ? now : null,
+                    isSouthern: forecast.city.lat < 0,
+                  ),
                 ],
               ),
             ),

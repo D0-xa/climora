@@ -24,7 +24,7 @@ All notable changes to Climora are listed here. The format follows
 - Grey shapes show where the weather will be while a place loads.
 - Screen readers read each card, hour and day as one sentence.
 - A settings page. Choose the units for temperature, wind, pressure and
-  precipitation separately, a light or dark theme, and 12-hour or 24-hour time.
+  precipitation separately, and 12-hour or 24-hour time.
 - A form to send feedback, and a page about privacy.
 - The app opens with the last forecast at once, also offline, and updates it.
   Weather older than 10 minutes shows its age.
@@ -35,6 +35,10 @@ All notable changes to Climora are listed here. The format follows
 
 ### Changed
 
+- The app is light by day and dark by night in the city on screen, instead of
+  following the phone. It changes at sunrise and sunset by itself, also offline.
+- Stars come out on clear nights, and the moon has its real phase.
+- The moon and the snowflake are easier to see on dark cards.
 - Android lets you share an approximate location instead of a precise one. The app
   no longer declares background location, which it never used.
 - Long city names shrink to fit the search bar.

@@ -330,7 +330,13 @@ class _WeatherPage extends StatelessWidget {
                               ? null
                               : _soft(NextHourCard(nextHour)),
                     ),
-                    _soft(HourForecast(hours: today.hours, now: now)),
+                    _soft(
+                      HourForecast(
+                        hours: today.hours,
+                        now: now,
+                        isNightAt: forecast.isNightAt,
+                      ),
+                    ),
                   ],
                 ),
                 _soft(DayForecast(days: forecast.days, now: now)),
@@ -355,7 +361,11 @@ class _WeatherPage extends StatelessWidget {
                         gap: cardGap,
                         child: air == null ? null : _soft(AirCard(air)),
                       ),
-                      _soft(SunCard(conditions, now: now)),
+                      _soft(SunCard(
+                          conditions,
+                          now: now,
+                          isSouthern: forecast.city.lat < 0,
+                        )),
                     ],
                   ),
                 ),

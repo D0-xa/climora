@@ -18,20 +18,6 @@ class UnitsNotifier extends Notifier<Units> {
   }
 }
 
-final themeProvider = NotifierProvider<ThemeNotifier, ThemeChoice>(
-  ThemeNotifier.new,
-);
-
-class ThemeNotifier extends Notifier<ThemeChoice> {
-  @override
-  ThemeChoice build() => ref.watch(settingsStoreProvider).theme;
-
-  void set(ThemeChoice theme) {
-    state = theme;
-    ref.read(settingsStoreProvider).saveTheme(theme);
-  }
-}
-
 final clockProvider = NotifierProvider<ClockNotifier, ClockChoice>(
   ClockNotifier.new,
 );

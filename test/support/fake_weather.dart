@@ -99,6 +99,12 @@ Json oneCallJson({
   };
 }
 
+/// Where the sun has just set at [testNow].
+Json nightJson({Json current = const {}}) => oneCallJson(
+  current: current,
+  day: {'sunset': unix(testNow.subtract(const Duration(hours: 1)))},
+);
+
 Json alertJson({
   required String event,
   required DateTime start,

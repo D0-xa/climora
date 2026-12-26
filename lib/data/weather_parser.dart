@@ -61,18 +61,17 @@ Forecast parseForecast({
       temp: _required(current, 'temp'),
       feelsLike: _optional(current, 'feels_like', _required(current, 'temp')),
       sky: parseSky(current),
-      // The day also has the sun times, and unlike these they are today's even
-      // when the forecast was fetched yesterday.
-      conditions: _parseConditions(
-        now == null
-            ? current
-            : {
-              ...current,
-              'sunrise': days.first['sunrise'],
-              'sunset': days.first['sunset'],
-            },
-        clock,
-      ),
+      conditions: _parseConditions({
+        ...current,
+        // Only sent for days.
+        'moon_phase': days.first['moon_phase'],
+        // The day also has the sun times, and unlike these they are today's even
+        // when the forecast was fetched yesterday.
+        if (now != null) ...{
+          'sunrise': days.first['sunrise'],
+          'sunset': days.first['sunset'],
+        },
+      }, clock),
     ),
     days: [
       for (final (i, day) in days.indexed)
@@ -170,6 +169,7 @@ Conditions _parseConditions(Json data, PlaceClock clock) => Conditions(
   pressure: _optional(data, 'pressure'),
   sunrise: _sunTime(data, 'sunrise', clock),
   sunset: _sunTime(data, 'sunset', clock),
+  moonPhase: (data['moon_phase'] as num?)?.toDouble(),
 );
 
 /// In polar regions the sun can stay up or down all day. OpenWeather then

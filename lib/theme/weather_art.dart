@@ -4,12 +4,31 @@ import 'package:climora/models/air_quality.dart';
 
 // The colours and pictures that go with the weather.
 
-String weatherIcon(String code) {
+/// By default [code] itself says whether it is [night].
+String weatherIcon(String code, {bool? night}) =>
+    'assets/icons/${_iconName(code, night)}.png';
+
+String _iconName(String code, bool? night) {
   // These look the same by day and by night, so there is only one image.
   const shared = ['03', '04', '09', '11', '13', '50'];
   final number = code.substring(0, 2);
-  return 'assets/icons/${shared.contains(number) ? number : code}.png';
+  if (shared.contains(number)) return number;
+  return switch (night) {
+    null => code,
+    true => '${number}n',
+    false => '${number}d',
+  };
 }
+
+/// What to draw the dark grey parts of a [weatherIcon] in on a dark background,
+/// where they would hardly show. Null if it has none, or has colours that this
+/// would change too.
+Color? iconGlow(String code, {bool? night}) => switch (_iconName(code, night)) {
+  // The moon.
+  '01n' || '02n' => const Color(0xfff0d890),
+  '04' || '09' || '10n' || '13' || '50' => const Color(0xffa9bdd3),
+  _ => null,
+};
 
 /// The page colour for an OpenWeather condition code.
 Color skyColor(int id, {required bool dark}) {
@@ -25,6 +44,9 @@ Color skyColor(int id, {required bool dark}) {
   return Color(dark ? night : light);
 }
 
+/// With [Stars] in front at night.
+bool isClear(int id) => id == 800 || id == 801;
+
 bool isSnow(int id) => id >= 600 && id < 700;
 
 /// The header picture for an OpenWeather condition code.
@@ -36,7 +58,7 @@ String skyImage(int id, {required bool dark}) {
     // With [Snowfall] in front.
     < 700 => 'Cloudy',
     < 800 => 'Cloudy',
-    < 802 => 'Clear',
+    _ when isClear(id) => 'Clear',
     _ => 'Cloudy',
   };
   return 'assets/images/$name${dark ? '_dark' : ''}.jpg';

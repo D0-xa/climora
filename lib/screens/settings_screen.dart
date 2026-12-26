@@ -78,17 +78,6 @@ class SettingsScreen extends ConsumerWidget {
           title: 'Display',
           children: [
             SettingsChoice(
-              icon: Icons.brightness_6_outlined,
-              title: 'Theme',
-              value: ref.watch(themeProvider),
-              options: const {
-                ThemeChoice.device: 'Same as the phone',
-                ThemeChoice.light: 'Light',
-                ThemeChoice.dark: 'Dark',
-              },
-              onChanged: ref.read(themeProvider.notifier).set,
-            ),
-            SettingsChoice(
               icon: Icons.schedule,
               title: 'Time',
               value: ref.watch(clockProvider),

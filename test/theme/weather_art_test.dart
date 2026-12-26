@@ -4,6 +4,17 @@ import 'package:climora/theme/weather_art.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('an icon can be told whether it is night', () {
+    expect(weatherIcon('01d'), 'assets/icons/01d.png');
+    expect(weatherIcon('01d', night: true), 'assets/icons/01n.png');
+    expect(weatherIcon('10n', night: false), 'assets/icons/10d.png');
+    expect(weatherIcon('04n', night: true), 'assets/icons/04.png');
+
+    // The moon would be dark grey on a dark card. The sun is fine as it is.
+    expect(iconGlow('01d', night: true), isNotNull);
+    expect(iconGlow('01n', night: false), isNull);
+  });
+
   test('an alert shows its most telling tag', () {
     expect(alertIcon(['Coastal event', 'Flood']), Icons.flood);
     expect(alertIcon(['Wind', 'Snow/Ice']), Icons.ac_unit);
