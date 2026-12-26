@@ -12,7 +12,7 @@ All notable changes to Climora are listed here. The format follows
   make room gradually, and the page stays where you have scrolled to. "Updating…"
   shows when newer weather is on its way.
 - Air quality now, with what is behind it and advice. Tap it for the next 24 hours
-  and the amount of each pollutant.
+  and a wheel that shows which pollutants are at which level.
 - A card that says when rain or snow starts or stops within the next hour, in
   places where OpenWeather has a forecast for every minute.
 - Weather alerts from national weather agencies, with a card on the main screen

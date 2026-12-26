@@ -40,16 +40,17 @@ enum Pollutant {
   AirLevel levelOf(double amount) =>
       AirLevel.values[_limits.where((limit) => amount >= limit).length];
 
+  /// How far [amount] is through its level, from 0 to 1. The last level has no
+  /// end, so it counts as full at twice the amount where it starts.
+  double progressOf(double amount) =>
+      (_rank(amount) - levelOf(amount).index).clamp(0, 1);
+
   /// How far [amount] is up the scale, for comparing one pollutant with another.
   double _rank(double amount) {
     final level = levelOf(amount).index;
     final from = level == 0 ? 0 : _limits[level - 1];
-    // The last level has no end, so it goes on at the size of the one before.
-    final size =
-        level < _limits.length
-            ? _limits[level] - from
-            : _limits.last - _limits[_limits.length - 2];
-    return level + (amount - from) / size;
+    final to = level < _limits.length ? _limits[level] : 2 * _limits.last;
+    return level + (amount - from) / (to - from);
   }
 }
 
@@ -73,6 +74,19 @@ class AirQuality {
   List<Pollutant> get worstFirst =>
       amounts.keys.toList()
         ..sort((a, b) => b._rank(amounts[b]!).compareTo(a._rank(amounts[a]!)));
+
+  /// Those at [level], the worst first.
+  List<Pollutant> pollutantsAt(AirLevel level) => [
+    for (final pollutant in worstFirst)
+      if (pollutant.levelOf(amounts[pollutant]!) == level) pollutant,
+  ];
+
+  /// How far the worst pollutant at [level] is towards the next one, from 0 to 1,
+  /// or null if there is none.
+  double? progressAt(AirLevel level) {
+    final worst = pollutantsAt(level).firstOrNull;
+    return worst?.progressOf(amounts[worst]!);
+  }
 
   /// The one mostly behind the level, or null when the air is good.
   Pollutant? get cause =>

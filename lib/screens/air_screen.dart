@@ -11,6 +11,8 @@ import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
 import 'package:climora/widgets/air_card.dart';
+import 'package:climora/widgets/air_icons.dart';
+import 'package:climora/widgets/air_wheel.dart';
 import 'package:climora/widgets/hourly_strip.dart';
 import 'package:climora/widgets/layout.dart';
 import 'package:climora/widgets/settings_group.dart';
@@ -25,6 +27,9 @@ class AirScreen extends ConsumerStatefulWidget {
 
 class _AirScreenState extends ConsumerState<AirScreen> {
   late final Timer _clock;
+
+  /// The slice of the wheel that the user tapped.
+  AirLevel? _selected;
 
   @override
   void initState() {
@@ -54,6 +59,9 @@ class _AirScreenState extends ConsumerState<AirScreen> {
       );
     }
     final current = hours.first;
+    final pollutants = current.worstFirst;
+    bool isSelected(Pollutant pollutant) =>
+        pollutant.levelOf(current.amounts[pollutant]!) == _selected;
 
     return SettingsPage(
       title: 'Air quality',
@@ -61,11 +69,15 @@ class _AirScreenState extends ConsumerState<AirScreen> {
         SettingsGroup(
           title: 'Now',
           children: [
-            Spoken(
-              label: describeAir(current),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: AirSummary(current),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: AirSummary(
+                current,
+                picture: AirWheel(
+                  current,
+                  selected: _selected,
+                  onSelect: (level) => setState(() => _selected = level),
+                ),
               ),
             ),
           ],
@@ -88,7 +100,15 @@ class _AirScreenState extends ConsumerState<AirScreen> {
                     child: Column(
                       spacing: 6,
                       children: [
-                        _LevelBadge(level),
+                        _Badge(
+                          level,
+                          icon:
+                              (size) => AirIcon.level(
+                                level,
+                                size: size,
+                                color: onAirColor,
+                              ),
+                        ),
                         Text(
                           hour,
                           maxLines: 1,
@@ -106,9 +126,20 @@ class _AirScreenState extends ConsumerState<AirScreen> {
           ],
         ),
         SettingsGroup(
-          title: 'What is in the air',
+          title: switch (_selected) {
+            null => 'What is in the air',
+            final level when pollutants.any(isSelected) =>
+              'What is in the air • ${level.label}',
+            final level => 'Nothing in the air is ${level.label.toLowerCase()}',
+          },
+          // They all stay, because cards that come and go are hard to follow.
+          wrap:
+              (i, row) => _Emphasis(
+                _selected == null ? null : isSelected(pollutants[i]),
+                child: row,
+              ),
           children: [
-            for (final pollutant in current.worstFirst)
+            for (final pollutant in pollutants)
               _PollutantRow(pollutant, current.amounts[pollutant]!),
           ],
         ),
@@ -141,7 +172,16 @@ class _PollutantRow extends StatelessWidget {
         child: Row(
           spacing: 12,
           children: [
-            _LevelBadge(level),
+            // The colour is the level, which the text says too.
+            _Badge(
+              level,
+              icon:
+                  (size) => AirIcon.pollutant(
+                    pollutant,
+                    size: size,
+                    color: onAirColor,
+                  ),
+            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,24 +201,46 @@ class _PollutantRow extends StatelessWidget {
   }
 }
 
-/// The level's number on its colour.
-class _LevelBadge extends StatelessWidget {
-  const _LevelBadge(this.level);
+/// Brings a row forward, or lets it step back. Neither if [selected] is null.
+class _Emphasis extends StatelessWidget {
+  const _Emphasis(this.selected, {required this.child});
+
+  final bool? selected;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: switch (selected) {
+      true => 1.035,
+      false => 0.98,
+      null => 1,
+    },
+    duration: Durations.medium4,
+    curve: Curves.easeOutBack,
+    child: AnimatedOpacity(
+      opacity: selected ?? true ? 1 : 0.45,
+      duration: Durations.medium2,
+      child: child,
+    ),
+  );
+}
+
+/// An icon on the colour of a level.
+class _Badge extends StatelessWidget {
+  const _Badge(this.level, {required this.icon});
 
   final AirLevel level;
+  final Widget Function(double size) icon;
 
   @override
   Widget build(BuildContext context) {
-    final size = 30 * context.textScale.clamp(1.0, 2.0);
+    final size = 34 * context.textScale.clamp(1.0, 2.0);
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: airColor(level), shape: BoxShape.circle),
-      child: Text(
-        '${level.number}',
-        style: const TextStyle(fontSize: 14, color: onAirColor),
-      ),
+      child: icon(size * 0.65),
     );
   }
 }

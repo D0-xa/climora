@@ -4,6 +4,7 @@ import 'package:climora/data/air_parser.dart';
 import 'package:climora/format/air_text.dart';
 import 'package:climora/models/air_quality.dart';
 import 'package:climora/models/place_clock.dart';
+import 'package:climora/widgets/air_wheel.dart';
 
 import '../support/fake_weather.dart';
 
@@ -39,12 +40,7 @@ void main() {
     for (final (place, level, amounts, cause) in [
       ('Abuja', 4, [55.01, 97.02, 44.22, 3.97, 1, 581.5], 'fine dust (PM2.5)'),
       // Both dusts are past the last limit, so how far past decides.
-      (
-        'Kano',
-        5,
-        [110.75, 299.55, 68.22, 5.01, 2.18, 453.68],
-        'fine dust (PM2.5)',
-      ),
+      ('Kano', 5, [110.75, 299.55, 68.22, 5.01, 2.18, 453.68], 'dust (PM10)'),
       ('Cairo', 4, [44.28, 126.12, 75.97, 2.15, 0.7, 157.79], 'dust (PM10)'),
       ('London', 2, [2.25, 5, 71.84, 7.55, 3.4, 129.05], 'ozone (O₃)'),
       ('Port Harcourt', 1, [2.38, 4.84, 28.12, 0.1, 0.06, 137.98], null),
@@ -95,6 +91,47 @@ void main() {
     const empty = AirLevel.poor;
     final bare = AirQuality(time: testNow, level: empty, amounts: const {});
     expect(describeCause(bare), isNull);
+  });
+
+  test('a slice is as full as its worst pollutant is through the level', () {
+    // Cairo, on 2026-12-26.
+    final air =
+        parseAir(
+          airJson(level: 3, amounts: [19.5, 78.5, 57.6, 2.15, 0.7, 157.79]),
+          clock,
+        ).first;
+    expect(air.pollutantsAt(AirLevel.good), [
+      Pollutant.ozone,
+      Pollutant.nitrogenDioxide,
+      Pollutant.carbonMonoxide,
+      Pollutant.sulphurDioxide,
+    ]);
+    expect(air.progressAt(AirLevel.good), closeTo(0.96, 0.001));
+    expect(air.progressAt(AirLevel.fair), closeTo(0.633, 0.001));
+    expect(air.progressAt(AirLevel.moderate), closeTo(0.57, 0.001));
+    expect(air.progressAt(AirLevel.poor), isNull);
+
+    expect(
+      describeSlice(air, AirLevel.good),
+      'Good, 4 pollutants, 96% of the way to fair',
+    );
+    expect(
+      describeSlice(air, AirLevel.fair),
+      'Fair, 1 pollutant, 63% of the way to moderate',
+    );
+    expect(describeSlice(air, AirLevel.poor), 'Poor, nothing in the air');
+  });
+
+  test('the last level is full at twice where it starts', () {
+    const dust = Pollutant.fineDust;
+    expect(dust.progressOf(75), 0);
+    expect(dust.progressOf(112.5), 0.5);
+    expect(dust.progressOf(150), 1);
+    expect(dust.progressOf(900), 1);
+    // A level that has only just begun still doesn't look empty.
+    expect(sliceSize(0), greaterThan(0.3));
+    expect(sliceSize(null), 0);
+    expect(sliceSize(1), 1);
   });
 
   test('amounts have a decimal only while they are small', () {

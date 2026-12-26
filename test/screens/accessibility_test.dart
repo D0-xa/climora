@@ -76,11 +76,27 @@ void main() {
     await tester.tap(find.byType(AirCard));
     await tester.pumpAndSettle();
     for (final label in [
+      '2 out of 5, Fair, Mostly dust, Fine for almost everyone',
       '16:00, 2, Fair',
       'Dust, Fair, 21 micrograms per cubic metre',
     ]) {
       expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
     }
+    // The slices are only drawn, so they have no widgets of their own.
+    for (final label in [
+      'Good, 5 pollutants, 93% of the way to fair',
+      'Poor, nothing in the air',
+    ]) {
+      expect(find.semantics.byLabel(label), findsOne, reason: label);
+    }
+    final slice = find.semantics.byLabel(RegExp('^Fair, 1 pollutant'));
+    expect(
+      slice.evaluate().single,
+      isSemantics(isButton: true, isSelected: false, hasTapAction: true),
+    );
+    tester.semantics.tap(slice);
+    await tester.pumpAndSettle();
+    expect(slice.evaluate().single, isSemantics(isSelected: true));
     await tester.pageBack();
     await tester.pumpAndSettle();
 
