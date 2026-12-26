@@ -38,7 +38,7 @@ All notable changes to Climora are listed here. The format follows
 - The app is light by day and dark by night in the city on screen, instead of
   following the phone. It changes at sunrise and sunset by itself, also offline.
   From Android 12, the launch screen matches.
-- Stars come out on clear nights, and the moon has its real phase.
+- Stars come out on clear nights, and the moon has craters and its real phase.
 - The moon and the snowflake are easier to see on dark cards.
 - Android lets you share an approximate location instead of a precise one. The app
   no longer declares background location, which it never used.

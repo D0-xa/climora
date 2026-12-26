@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/theme/climora_colors.dart';
 
+import 'moon.dart';
+
 /// The path of the sun over one day, from midnight to midnight.
 ///
 /// It is one smooth wave: a tall arc for the day, and a shallower one for the
@@ -336,7 +338,16 @@ class SunPathPainter extends CustomPainter {
       ..rotate(isSouthern ? -0.4 : 0.4)
       ..drawCircle(Offset.zero, r, shade(0.22))
       ..drawPath(lit, shade(1))
-      ..restore();
+      ..clipPath(lit);
+    if (isSouthern) canvas.rotate(math.pi);
+    paintCraters(
+      canvas,
+      Offset.zero,
+      r,
+      moonColor.withValues(alpha: 1),
+      opacity: moonColor.a * opacity,
+    );
+    canvas.restore();
   }
 
   @override
