@@ -1,3 +1,4 @@
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/models/next_hour.dart';
@@ -94,6 +95,12 @@ CityWeather parseCityWeather(City city, Json current) => CityWeather(
   sky: parseSky(current),
 );
 
+/// The languages to keep names of places in. English is the usual name.
+final _languages = {
+  for (final language in AppLanguage.values)
+    if (language != AppLanguage.english) language.code,
+}.nonNulls.toSet();
+
 /// Returns null for a place without a name or coordinates.
 City? parseCity(Json place) {
   if (place case {
@@ -107,6 +114,12 @@ City? parseCity(Json place) {
       lon: lon.toDouble(),
       state: place['state'] as String?,
       country: place['country'] as String?,
+      names: {
+        if (place['local_names'] case final Json names)
+          for (final MapEntry(:key, :value) in names.entries)
+            if (_languages.contains(key) && value is String && value != '')
+              key: value,
+      },
     );
   }
   return null;

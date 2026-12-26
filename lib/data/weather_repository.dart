@@ -31,7 +31,7 @@ class WeatherRepository {
   ///
   /// Only One Call has to succeed. Without the hourly forecast the later days
   /// lose their hours, without the air quality its card is left out, and without a
-  /// name the place is "Current location".
+  /// name the place is [City.unnamed].
   Future<Forecast> forecast({
     required double lat,
     required double lon,
@@ -47,7 +47,7 @@ class WeatherRepository {
 
     final forecast = _parse(
       () => parseForecast(
-        city: place ?? City(name: _fallbackName(hourly), lat: lat, lon: lon),
+        city: place ?? _fallback(hourly, lat, lon),
         oneCall: oneCall,
         hourly: hourly,
         air: air,
@@ -123,13 +123,7 @@ class WeatherRepository {
     if (city == null) return null;
 
     // Keep the coordinates asked for, not the town centre's.
-    return City(
-      name: city.name,
-      lat: lat,
-      lon: lon,
-      state: city.state,
-      country: city.country,
-    );
+    return city.copyWith(lat: lat, lon: lon);
   }
 
   Future<List<City>> search(String text) async {
@@ -149,11 +143,36 @@ class WeatherRepository {
     return cities;
   }
 
-  static String _fallbackName(Json? hourly) {
-    if (hourly case {'city': {'name': final String name}} when name != '') {
-      return name;
+  /// The names of a [city] in the app's languages. Empty if OpenWeather doesn't
+  /// have it any more, and null if it couldn't be asked.
+  Future<Map<String, String>?> namesOf(City city) async {
+    try {
+      final places = await search(
+        [city.name, city.country].nonNulls.join(','),
+      );
+      final found =
+          places.where(city.isSamePlace).firstOrNull ??
+          // Many places can share a name, and only a few of them are returned.
+          await cityAt(city.lat, city.lon);
+      return found != null && found.isSamePlace(city) ? found.names : const {};
+    } on WeatherException catch (e) {
+      debugPrint('Could not look up the names: $e');
+      return null;
     }
-    return 'Current location';
+  }
+
+  /// The same [forecast] for a [city] with more names.
+  Forecast rename(Forecast forecast, City city) {
+    final renamed = forecast.withCity(city);
+    _responses[renamed] = _responses[forecast];
+    return renamed;
+  }
+
+  static City _fallback(Json? hourly, double lat, double lon) {
+    if (hourly case {'city': {'name': final String name}} when name != '') {
+      return City(name: name, lat: lat, lon: lon);
+    }
+    return City.unnamed(lat: lat, lon: lon);
   }
 
   static Future<T?> _orNull<T>(Future<T?> request) async {

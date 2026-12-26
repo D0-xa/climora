@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:climora/format/weather_format.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/next_hour.dart';
 import 'package:climora/theme/climora_colors.dart';
 
@@ -17,7 +18,7 @@ class NextHourCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final text = describeNextHour(nextHour);
+    final text = context.texts.nextHour(nextHour);
     final length = nextHour.minutes.length;
     final label = TextStyle(fontSize: 12, color: colors.muted);
 
@@ -59,9 +60,18 @@ class NextHourCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Now', style: label),
-                Text('${(length / 2).round()} min', style: label),
-                Text('$length min', style: label),
+                // Long in some languages, so it makes room for the others.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(context.texts.now, style: label),
+                  ),
+                ),
+                Text(
+                  context.texts.minutes((length / 2).round()),
+                  style: label,
+                ),
+                Text(context.texts.minutes(length), style: label),
               ],
             ),
           ],

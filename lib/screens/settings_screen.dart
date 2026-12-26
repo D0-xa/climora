@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/units.dart';
 import 'package:climora/state/services.dart';
 import 'package:climora/state/settings.dart';
@@ -19,60 +20,61 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final units = ref.watch(unitsProvider);
     final setUnits = ref.read(unitsProvider.notifier).set;
+    final texts = context.texts;
     final version = ref.watch(appInfoProvider).value?.version;
 
     void open(Widget screen) =>
         Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
 
     return SettingsPage(
-      title: 'Settings',
+      title: texts.settings,
       children: [
         // iOS decides by itself when an app may check, which needs its own way.
         if (defaultTargetPlatform == TargetPlatform.android)
           const NotificationSettings(),
         SettingsGroup(
-          title: 'Units',
+          title: texts.units,
           children: [
             SettingsChoice(
               icon: Icons.thermostat_outlined,
-              title: 'Temperature',
+              title: texts.temperature,
               value: units.temperature,
-              options: const {
-                TemperatureUnit.celsius: 'Celsius (°C)',
-                TemperatureUnit.fahrenheit: 'Fahrenheit (°F)',
+              options: {
+                TemperatureUnit.celsius: texts.celsius,
+                TemperatureUnit.fahrenheit: texts.fahrenheit,
               },
               onChanged: (unit) => setUnits(units.copyWith(temperature: unit)),
             ),
             SettingsChoice(
               icon: Icons.air,
-              title: 'Wind',
+              title: texts.wind,
               value: units.wind,
-              options: const {
-                WindUnit.kmh: 'Kilometres per hour (km/h)',
-                WindUnit.mph: 'Miles per hour (mph)',
-                WindUnit.metresPerSecond: 'Metres per second (m/s)',
-                WindUnit.knots: 'Knots (kn)',
+              options: {
+                WindUnit.kmh: texts.kmh,
+                WindUnit.mph: texts.mph,
+                WindUnit.metresPerSecond: texts.metresPerSecond,
+                WindUnit.knots: texts.knots,
               },
               onChanged: (unit) => setUnits(units.copyWith(wind: unit)),
             ),
             SettingsChoice(
               icon: Icons.speed,
-              title: 'Pressure',
+              title: texts.pressure,
               value: units.pressure,
-              options: const {
-                PressureUnit.mbar: 'Millibars (mbar)',
-                PressureUnit.inHg: 'Inches of mercury (inHg)',
-                PressureUnit.mmHg: 'Millimetres of mercury (mmHg)',
+              options: {
+                PressureUnit.mbar: texts.mbar,
+                PressureUnit.inHg: texts.inHg,
+                PressureUnit.mmHg: texts.mmHg,
               },
               onChanged: (unit) => setUnits(units.copyWith(pressure: unit)),
             ),
             SettingsChoice(
               icon: Icons.water_drop_outlined,
-              title: 'Precipitation',
+              title: texts.precipitation,
               value: units.precipitation,
-              options: const {
-                PrecipitationUnit.mm: 'Millimetres (mm)',
-                PrecipitationUnit.inches: 'Inches (in)',
+              options: {
+                PrecipitationUnit.mm: texts.mm,
+                PrecipitationUnit.inches: texts.inches,
               },
               onChanged:
                   (unit) => setUnits(units.copyWith(precipitation: unit)),
@@ -80,37 +82,50 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         SettingsGroup(
-          title: 'Display',
+          title: texts.display,
           children: [
             SettingsChoice(
+              icon: Icons.translate,
+              title: texts.language,
+              value: ref.watch(languageChoiceProvider),
+              options: {
+                for (final language in AppLanguage.values)
+                  language:
+                      language == AppLanguage.device
+                          ? texts.sameAsPhone
+                          : language.label,
+              },
+              onChanged: ref.read(languageChoiceProvider.notifier).set,
+            ),
+            SettingsChoice(
               icon: Icons.schedule,
-              title: 'Time',
+              title: texts.time,
               value: ref.watch(clockProvider),
-              options: const {
-                ClockChoice.device: 'Same as the phone',
-                ClockChoice.twelveHour: '12-hour (2:00 PM)',
-                ClockChoice.twentyFourHour: '24-hour (14:00)',
+              options: {
+                ClockChoice.device: texts.sameAsPhone,
+                ClockChoice.twelveHour: texts.twelveHour,
+                ClockChoice.twentyFourHour: texts.twentyFourHour,
               },
               onChanged: ref.read(clockProvider.notifier).set,
             ),
           ],
         ),
         SettingsGroup(
-          title: 'About',
+          title: texts.about,
           children: [
             SettingsTile(
               icon: Icons.feedback_outlined,
-              title: 'Send feedback',
+              title: texts.sendFeedback,
               onTap: () => open(const FeedbackScreen()),
             ),
             SettingsTile(
               icon: Icons.lock_outline,
-              title: 'Privacy',
+              title: texts.privacy,
               onTap: () => open(const PrivacyScreen()),
             ),
             SettingsTile(
               icon: Icons.description_outlined,
-              title: 'Licences',
+              title: texts.licences,
               onTap:
                   () => showLicensePage(
                     context: context,
@@ -120,7 +135,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             SettingsTile(
               icon: Icons.info_outline,
-              title: 'Version',
+              title: texts.version,
               subtitle: version ?? '…',
             ),
           ],

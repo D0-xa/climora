@@ -10,7 +10,7 @@ final testNow = DateTime.utc(2026, 12, 24, 14, 20);
 
 int unix(DateTime time) => time.millisecondsSinceEpoch ~/ 1000;
 
-List<Json> sky([int id = 803, String icon = '04d', String text = 'clouds']) => [
+List<Json> sky([int id = 803, String icon = '04d', String text = 'broken clouds']) => [
   {'id': id, 'icon': icon, 'description': text},
 ];
 
@@ -183,12 +183,14 @@ Json placeJson(
   double lon = -0.12,
   String? state,
   String? country = 'GB',
+  Json? names,
 }) => {
   'name': name,
   'lat': lat,
   'lon': lon,
   if (state != null) 'state': state,
   if (country != null) 'country': country,
+  if (names != null) 'local_names': names,
 };
 
 /// A stand-in for OpenWeather. Replace a handler to change what it returns.

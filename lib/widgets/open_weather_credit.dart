@@ -27,6 +27,7 @@ class OpenWeatherCredit extends ConsumerWidget {
             spacing: 8,
             children: [
               Text(
+                // The licence sets the wording, so it isn't translated.
                 'Weather data provided by OpenWeather',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: colors.muted),

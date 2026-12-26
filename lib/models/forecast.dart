@@ -23,6 +23,8 @@ class SkyCondition {
 
   /// OpenWeather condition code, such as 500 for light rain.
   final int id;
+
+  /// In English. `AppText.sky` has the one to show.
   final String description;
 
   /// OpenWeather icon code, such as `10d`.
@@ -148,6 +150,18 @@ class Forecast {
 
   final City city;
   final CurrentWeather current;
+
+  Forecast withCity(City city) => Forecast(
+    city: city,
+    current: current,
+    days: days,
+    clock: clock,
+    fetchedAt: fetchedAt,
+    air: air,
+    alerts: alerts,
+    minutes: minutes,
+    minutesKind: minutesKind,
+  );
 
   /// Starts with today, whose hours are the next 24 rather than the calendar
   /// day.

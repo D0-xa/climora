@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/format/names.dart';
 import 'package:climora/format/weather_format.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
@@ -158,27 +160,30 @@ class _LevelMarker extends StatelessWidget {
 }
 
 class WindCard extends ConsumerWidget {
-  const WindCard(this.conditions, {this.title = 'Wind', super.key});
+  const WindCard(this.conditions, {this.title, super.key});
 
   final Conditions conditions;
-  final String title;
+
+  /// If not the usual one.
+  final String? title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final format = ref.watch(formatProvider);
     final speed = conditions.windSpeed;
-    final direction = describeWindDirection(conditions.windDegrees);
+    final strength = format.texts.windStrength(speed);
+    final direction = format.texts.windDirection(conditions.windDegrees);
 
     return _ReadingCard(
-      title: title,
+      title: title ?? format.texts.wind,
       value: format.windSpeed(speed),
       unit: ' ${format.speedUnit}',
-      caption: '${describeWind(speed)} • $direction',
+      caption: '$strength • $direction',
       spoken:
           '${format.windSpeed(speed)} ${format.spokenSpeedUnit}, '
-          '${describeWind(speed)}, $direction',
+          '$strength, $direction',
       gauge: _Scale(
-        top: 'N',
+        top: format.texts.northLetter,
         child: Reveal(
           values: [conditions.windDegrees],
           period: 360,
@@ -198,20 +203,22 @@ class WindCard extends ConsumerWidget {
 }
 
 class HumidityCard extends ConsumerWidget {
-  const HumidityCard(this.conditions, {this.title = 'Humidity', super.key});
+  const HumidityCard(this.conditions, {this.title, super.key});
 
   final Conditions conditions;
-  final String title;
+
+  /// If not the usual one.
+  final String? title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dewPoint = ref.watch(formatProvider).temperature(conditions.dewPoint);
+    final format = ref.watch(formatProvider);
 
     return _ReadingCard(
-      title: title,
+      title: title ?? format.texts.humidity,
       value: '${conditions.humidity.round()}',
-      unit: '%',
-      caption: 'Dew point $dewPoint',
+      unit: format.percentSign,
+      caption: format.texts.dewPoint(format.temperature(conditions.dewPoint)),
       gauge: _Scale(
         top: '100',
         bottom: '0',
@@ -240,17 +247,19 @@ class HumidityCard extends ConsumerWidget {
 }
 
 class UvCard extends StatelessWidget {
-  const UvCard(this.conditions, {this.title = 'UV index', super.key});
+  const UvCard(this.conditions, {this.title, super.key});
 
   final Conditions conditions;
-  final String title;
+
+  /// If not the usual one.
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
     return _ReadingCard(
-      title: title,
+      title: title ?? context.texts.uvIndex,
       value: '${conditions.uvi.round()}',
-      caption: UvLevel.of(conditions.uvi).label,
+      caption: context.texts.uvLevel(UvLevel.of(conditions.uvi)),
       gauge: _Scale(
         top: '11+',
         bottom: '0',
@@ -321,7 +330,7 @@ class PressureCard extends ConsumerWidget {
     final format = ref.watch(formatProvider);
 
     return _ReadingCard(
-      title: 'Pressure',
+      title: format.texts.pressure,
       value: format.pressure(conditions.pressure),
       caption: format.pressureUnit,
       spoken:
@@ -375,13 +384,13 @@ class SunCard extends ConsumerWidget {
     final Conditions(:sunrise, :sunset) = conditions;
     final format = ref.watch(formatProvider);
 
-    const noSun = "The sun doesn't rise or set here on this day";
+    final texts = format.texts;
     final label =
         sunrise == null || sunset == null
-            ? [noSun]
+            ? [texts.noSun]
             : [
-              'Sunrise ${format.time(sunrise)}',
-              'sunset ${format.time(sunset)}',
+              texts.sunriseAt(format.time(sunrise)),
+              texts.inSentence(texts.sunsetAt(format.time(sunset))),
             ];
 
     return Spoken(
@@ -391,13 +400,13 @@ class SunCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Sunrise & sunset'),
+            Text(texts.sunriseAndSunset),
             const SizedBox(height: 8),
             if (sunrise == null || sunset == null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  noSun,
+                  texts.noSun,
                   style: TextStyle(color: context.colors.muted),
                 ),
               )

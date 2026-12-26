@@ -7,7 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:climora/data/device_location.dart';
 import 'package:climora/data/notifications.dart';
 import 'package:climora/data/weather_exception.dart';
-import 'package:climora/format/failure_text.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/state/cities.dart';
@@ -120,7 +121,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 
   Future<void> _onPull() async {
     final wasFresh = await ref.read(forecastProvider.notifier).refresh();
-    if (wasFresh && mounted) _showMessage('Already up to date');
+    if (wasFresh && mounted) _showMessage(context.texts.alreadyUpToDate);
   }
 
   void _onForecastChange(ForecastState? before, ForecastState after) {
@@ -129,7 +130,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     if (after.failure case final failure?) {
       // Quiet retries keep failing the same way.
       if (failure == before?.failure) return;
-      _showMessage(describeFailure(failure));
+      _showMessage(context.texts.failure(failure));
       return;
     }
     final city = after.city;
@@ -138,7 +139,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         !ref.read(savedCitiesProvider).any(city.isSamePlace)) {
       _offerToSave(city);
     } else if (_isUpdate(before?.forecast, after.forecast!)) {
-      _showMessage('Weather info updated');
+      _showMessage(context.texts.weatherUpdated);
     }
   }
 
@@ -156,8 +157,8 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         _offerAppSettings();
       case LocationProblem.serviceOff:
         _showMessage(
-          'Location is turned off on this device',
-          action: 'Turn on',
+          context.texts.locationOff,
+          action: context.texts.turnOn,
           onAction: ref.read(deviceLocationProvider).openLocationSettings,
         );
       // The user has just refused, or can see that nothing was found.
@@ -167,11 +168,11 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
   }
 
   void _offerToSave(City city) => _showMessage(
-    'Save this location to your list?',
-    action: 'Save',
+    context.texts.saveLocation,
+    action: context.texts.save,
     onAction: () {
       ref.read(savedCitiesProvider.notifier).add(city);
-      _showMessage('Location saved');
+      _showMessage(context.texts.locationSaved);
     },
   );
 
@@ -200,22 +201,19 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       context: context,
       builder:
           (context) => AlertDialog.adaptive(
-            title: const Text('Allow location in settings'),
-            content: const Text(
-              'To see the weather where you are, open the app settings and allow '
-              'Climora to use your location.',
-            ),
+            title: Text(context.texts.allowLocationTitle),
+            content: Text(context.texts.allowLocationText),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Not now'),
+                child: Text(context.texts.notNow),
               ),
               TextButton(
                 onPressed: () {
                   Navigator.pop(context);
                   ref.read(deviceLocationProvider).openAppSettings();
                 },
-                child: const Text('Open settings'),
+                child: Text(context.texts.openSettings),
               ),
             ],
           ),
@@ -394,7 +392,7 @@ class _WeatherPage extends StatelessWidget {
               ],
               second: [
                 Section(
-                  title: 'Current conditions',
+                  title: context.texts.currentConditions,
                   child: Column(
                     children: [
                       _soft(

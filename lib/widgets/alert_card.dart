@@ -25,6 +25,7 @@ class AlertCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final format = ref.watch(formatProvider);
+    final texts = format.texts;
     final color = context.colors.onAlert;
     final alert = alerts.first;
     final more = alerts.length - 1;
@@ -47,12 +48,12 @@ class AlertCard extends ConsumerWidget {
                 ),
             child: Spoken(
               label: [
-                'Weather alert',
+                texts.weatherAlert,
                 alert.event,
                 // Only the first sentence, because nothing cuts off speech.
                 preview.split(_sentenceEnd).first,
                 when,
-                if (more > 0) '$more more',
+                if (more > 0) texts.moreAlerts(more),
               ],
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -81,7 +82,7 @@ class AlertCard extends ConsumerWidget {
                               style: TextStyle(fontSize: 14, color: color),
                             ),
                           Text(
-                            more > 0 ? '$when · +$more more' : when,
+                            more > 0 ? '$when · +${texts.moreAlerts(more)}' : when,
                             style: TextStyle(fontSize: 14, color: color),
                           ),
                         ],
@@ -100,6 +101,6 @@ class AlertCard extends ConsumerWidget {
 
   String _describeWhen(WeatherAlert alert, WeatherFormat format) =>
       alert.isInForce(now)
-          ? 'Until ${format.moment(alert.end, now: now)}'
-          : 'From ${format.moment(alert.start, now: now)}';
+          ? format.texts.untilTime(format.moment(alert.end, now: now))
+          : format.texts.fromTime(format.moment(alert.start, now: now));
 }

@@ -8,6 +8,7 @@ import 'package:climora/models/forecast.dart';
 import 'forecast.dart';
 import 'location.dart';
 import 'services.dart';
+import 'settings.dart';
 
 final savedCitiesProvider = NotifierProvider<SavedCitiesNotifier, List<City>>(
   SavedCitiesNotifier.new,
@@ -32,6 +33,28 @@ class SavedCitiesNotifier extends Notifier<List<City>> {
         for (final saved in state)
           if (saved != city) saved,
       ]);
+
+  bool _isNaming = false;
+
+  /// Looks up what cities are called in the app's other languages, if they were
+  /// saved before the app kept that.
+  Future<void> addNames() async {
+    if (_isNaming || ref.read(textsProvider).localeName == 'en') return;
+    _isNaming = true;
+    final repository = ref.read(weatherRepositoryProvider);
+    await Future.wait([
+      for (final city in state)
+        if (city.names == null)
+          repository.namesOf(city).then((names) {
+            if (names == null || !ref.mounted) return;
+            _set([
+              for (final saved in state)
+                saved == city ? saved.copyWith(names: names) : saved,
+            ]);
+          }),
+    ]);
+    _isNaming = false;
+  }
 
   void _set(List<City> cities) {
     state = cities;
@@ -68,8 +91,7 @@ final deviceCityProvider = FutureProvider.autoDispose<City?>((ref) async {
   final city = await ref
       .watch(weatherRepositoryProvider)
       .cityAt(position.lat, position.lon);
-  return city ??
-      City(name: 'Current location', lat: position.lat, lon: position.lon);
+  return city ?? City.unnamed(lat: position.lat, lon: position.lon);
 });
 
 /// How long to wait for typing to stop before searching.

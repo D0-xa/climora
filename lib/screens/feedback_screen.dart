@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/feedback_api.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/state/services.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/widgets/settings_group.dart';
@@ -38,6 +40,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   Future<void> _send() async {
     if (_sending || !_form.currentState!.validate()) return;
     setState(() => _sending = true);
+    final texts = context.texts;
     final messages = ScaffoldMessenger.of(context)..clearSnackBars();
 
     try {
@@ -51,7 +54,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
             screenshot: _screenshot,
           );
       messages.showSnackBar(
-        const SnackBar(content: Text('Thank you. Your feedback was sent')),
+        SnackBar(content: Text(texts.feedbackSent)),
       );
       if (mounted) Navigator.pop(context);
     } on FeedbackException catch (e) {
@@ -59,10 +62,10 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
         SnackBar(
           content: Text(switch (e.failure) {
             FeedbackFailure.offline =>
-              "Couldn't send it. Check your connection and try again",
+              texts.feedbackOffline,
             FeedbackFailure.tooMany =>
-              'Too much feedback right now. Try again in an hour',
-            FeedbackFailure.server => "Couldn't send it. Try again later",
+              texts.feedbackTooMany,
+            FeedbackFailure.server => texts.feedbackFailed,
           }),
         ),
       );
@@ -71,6 +74,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   }
 
   Future<void> _addScreenshot() async {
+    final texts = context.texts;
     final messages = ScaffoldMessenger.of(context)..clearSnackBars();
     try {
       final screenshot = await ref.read(pickScreenshotProvider)();
@@ -80,25 +84,26 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     } on Exception catch (e) {
       debugPrint('Could not open a picture: ${e.runtimeType}');
       messages.showSnackBar(
-        const SnackBar(content: Text("Couldn't open that picture")),
+        SnackBar(content: Text(texts.cannotOpenPicture)),
       );
     }
   }
 
-  static String? _checkEmail(String? text) {
+  String? _checkEmail(String? text) {
     final email = text?.trim() ?? '';
     return email.isEmpty || RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)
         ? null
-        : 'Check this address, or leave it empty';
+        : context.texts.emailWrong;
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final texts = context.texts;
     ref.watch(appInfoProvider);
 
     return SettingsPage(
-      title: 'Send feedback',
+      title: texts.sendFeedback,
       children: [
         Form(
           key: _form,
@@ -111,7 +116,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 children: [
                   for (final kind in FeedbackKind.values)
                     ChoiceChip(
-                      label: Text(kind.label),
+                      label: Text(texts.feedbackKind(kind)),
                       backgroundColor: colors.dialogTile,
                       selected: kind == _kind,
                       onSelected: (_) => setState(() => _kind = kind),
@@ -125,17 +130,17 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 maxLines: 12,
                 maxLength: FeedbackApi.maxLength,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: _decoration('Your message').copyWith(
+                decoration: _decoration(texts.yourMessage).copyWith(
                   helperText:
                       _kind == FeedbackKind.wrongWeather
-                          ? 'Say which city, and what the weather is really like'
+                          ? texts.wrongWeatherHint
                           : null,
                   helperMaxLines: 3,
                 ),
                 validator:
                     (text) =>
                         text == null || text.trim().isEmpty
-                            ? 'Write a message first'
+                            ? texts.messageMissing
                             : null,
               ),
               TextFormField(
@@ -143,7 +148,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 enabled: !_sending,
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
-                decoration: _decoration('Email, if you want a reply'),
+                decoration: _decoration(texts.emailLabel),
                 validator: _checkEmail,
               ),
               Align(
@@ -151,7 +156,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 child: _screenshotPart(),
               ),
               Text(
-                'Sent with it: $_about',
+                texts.sentWithIt(_about),
                 style: TextStyle(fontSize: 12, color: colors.muted),
               ),
               ElevatedButton(
@@ -160,7 +165,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   backgroundColor: colors.accent,
                   foregroundColor: colors.onAccent,
                 ),
-                child: Text(_sending ? 'Sending…' : 'Send'),
+                child: Text(_sending ? texts.sending : texts.send),
               ),
             ],
           ),
@@ -175,7 +180,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       return OutlinedButton.icon(
         onPressed: _sending ? null : _addScreenshot,
         icon: const Icon(Icons.add_photo_alternate_outlined),
-        label: const Text('Add a screenshot'),
+        label: Text(context.texts.addScreenshot),
       );
     }
     return Wrap(
@@ -187,13 +192,13 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
           child: Image.memory(
             screenshot,
             height: 140,
-            semanticLabel: 'Your screenshot',
+            semanticLabel: context.texts.yourScreenshot,
           ),
         ),
         TextButton.icon(
           onPressed: _sending ? null : () => setState(() => _screenshot = null),
           icon: const Icon(Icons.close),
-          label: const Text('Remove'),
+          label: Text(context.texts.remove),
         ),
       ],
     );

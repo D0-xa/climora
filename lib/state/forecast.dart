@@ -11,6 +11,7 @@ import 'package:climora/models/forecast.dart';
 import 'location.dart';
 import 'notifications.dart';
 import 'services.dart';
+import 'settings.dart';
 
 @immutable
 class ForecastState {
@@ -77,6 +78,7 @@ class ForecastNotifier extends Notifier<ForecastState> {
   /// Opens with the last forecast, if it was saved recently enough.
   @override
   ForecastState build() {
+    ref.listen(textsProvider, (_, _) => _addNames());
     final saved = ref.read(weatherRepositoryProvider).saved();
     // A notifier can't change its own state while it is being built.
     _busy = Future.microtask(() async {
@@ -259,6 +261,7 @@ class ForecastNotifier extends Notifier<ForecastState> {
         (city == null || shown.city.isSamePlace(city)) &&
         shown.city.isNear(position.lat, position.lon)) {
       state = ForecastState(forecast: shown, city: city);
+      unawaited(_addNames());
       return true;
     }
 
@@ -295,6 +298,7 @@ class ForecastNotifier extends Notifier<ForecastState> {
       if (city == null || ref.read(locationProvider).problem != null) {
         unawaited(_save(forecast, picked: city != null));
       }
+      unawaited(_addNames());
     } on WeatherException catch (e) {
       debugPrint('$e');
       if (_isStale(request)) return false;
@@ -314,6 +318,36 @@ class ForecastNotifier extends Notifier<ForecastState> {
     if (ref.mounted) {
       await ref.read(notificationChoicesProvider.notifier).sync();
     }
+  }
+
+  /// Looks up what the city on screen is called in the app's language, if it was
+  /// saved before the app kept that.
+  Future<void> _addNames() async {
+    final shown = state.forecast;
+    if (shown == null ||
+        shown.city.names != null ||
+        ref.read(textsProvider).localeName == 'en') {
+      return;
+    }
+    final repository = ref.read(weatherRepositoryProvider);
+    final names = await repository.namesOf(shown.city);
+    if (names == null || !ref.mounted) return;
+    final now = state;
+    if (!identical(now.forecast, shown)) return;
+
+    final city = shown.city.copyWith(names: names);
+    final renamed = repository.rename(shown, city);
+    state = ForecastState(
+      forecast: renamed,
+      city: now.city == city ? city : now.city,
+      isLoading: now.isLoading,
+      next: now.next,
+      failure: now.failure,
+      needsLocation: now.needsLocation,
+      isUpdating: now.isUpdating,
+    );
+    final saved = ref.read(settingsStoreProvider).forecast;
+    if (saved?.city == city) await _save(renamed, picked: saved!.picked);
   }
 
   /// A new hour also counts as stale, because the first hour is labelled "Now".

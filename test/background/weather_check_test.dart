@@ -34,10 +34,12 @@ void main() {
     bool picked = false,
     City? place = _london,
     List<String> seen = const [],
+    String language = 'en',
   }) =>
       files.watch = Watch(
         choices: (alerts: alerts, rain: rain, follow: follow),
         twentyFourHour: true,
+        language: language,
         savedAt: now,
         place: place,
         picked: picked,
@@ -101,6 +103,23 @@ void main() {
         hasLength(2),
         reason: 'one must not replace the other',
       );
+    });
+
+    test('speak the language of the app', () async {
+      watch(
+        alerts: true,
+        rain: true,
+        language: 'fr',
+        place: _london.copyWith(names: const {'fr': 'Londres'}),
+      );
+      forecast(minutes: rainIn(20), alerts: [alert('Heavy rain')]);
+      await check();
+      final [warning, rain] = notifications.shown;
+      // The agency's own words stay as they are.
+      expect(warning.title, 'Heavy rain • Londres');
+      expect(warning.body, endsWith("En vigueur jusqu'à 20:20"));
+      expect(rain.title, 'Pluie faible dans environ 20 min • Londres');
+      expect(rain.body, "D'environ 14:40 à 15:00");
     });
 
     test('one that comes back later is new again', () async {

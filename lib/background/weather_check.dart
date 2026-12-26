@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'package:climora/data/device_location.dart';
 import 'package:climora/data/notifications.dart';
@@ -6,7 +6,9 @@ import 'package:climora/data/open_weather_api.dart';
 import 'package:climora/data/watch_files.dart';
 import 'package:climora/data/weather_exception.dart';
 import 'package:climora/data/weather_parser.dart';
+import 'package:climora/format/names.dart';
 import 'package:climora/format/weather_format.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/models/units.dart';
@@ -103,13 +105,8 @@ class WeatherCheck {
     final (:lat, :lon) = position;
     final found =
         (await api.placesAt(lat, lon)).map(parseCity).nonNulls.firstOrNull;
-    return City(
-      name: found?.name ?? 'Your location',
-      lat: lat,
-      lon: lon,
-      state: found?.state,
-      country: found?.country,
-    );
+    return found?.copyWith(lat: lat, lon: lon) ??
+        City.unnamed(lat: lat, lon: lon);
   }
 
   /// Whether it is worth asking for the minutes.
@@ -157,6 +154,7 @@ class WeatherCheck {
     final format = WeatherFormat(
       Units.metric,
       twentyFourHour: watch.twentyFourHour,
+      texts: lookupAppText(Locale(watch.language)),
     );
     final alerts = forecast.alertsAt(forecast.clock.local(now));
     if (watch.choices.alerts) {
@@ -209,24 +207,26 @@ class WeatherCheck {
     final now = forecast.clock.local(forecast.fetchedAt);
     final end = format.moment(alert.end, now: now);
     final text = alert.preview;
+    final texts = format.texts;
 
     return notifications.show(
       // Any number that differs from the others. Not the hash code, which Dart
       // may calculate differently next time.
       id: 2 + alert.id.codeUnits.fold(7, (sum, c) => (sum * 31 + c) % 1000000),
-      title: '${alert.event} • ${forecast.city.name}',
+      title: '${alert.event} • ${texts.city(forecast.city)}',
       body: [
         if (text.isNotEmpty)
           text.length > longest ? '${text.substring(0, longest)}…' : text,
         alert.isInForce(now)
-            ? 'In force until $end'
-            : 'From ${format.moment(alert.start, now: now)} until $end',
+            ? texts.inForceUntil(end)
+            : texts.fromUntil(format.moment(alert.start, now: now), end),
       ].join('\n'),
       target: NotificationTarget(
         channel: NotificationChannel.alerts,
         place: forecast.city,
         picked: watch.picked,
       ),
+      channel: texts.channel(NotificationChannel.alerts),
       lifetime: alert.end.difference(now),
     );
   }
@@ -253,21 +253,24 @@ class WeatherCheck {
     if (isNew && !wantsRain) return wetUntil;
 
     if (isNew) {
+      final texts = format.texts;
       final from = format.time(forecast.clock.local(start));
       final until = format.time(forecast.clock.local(stop));
       await notifications.show(
         id: _rainId,
         title:
-            '${describeNextHour(next, roughly: true)} • ${forecast.city.name}',
+            '${texts.nextHour(next, roughly: true)} • '
+            '${texts.city(forecast.city)}',
         body:
             stopsIn == null
-                ? 'From about $from'
-                : 'From about $from until $until',
+                ? texts.rainFrom(from)
+                : texts.rainFromUntil(from, until),
         target: NotificationTarget(
           channel: NotificationChannel.rain,
           place: forecast.city,
           picked: watch.picked,
         ),
+        channel: texts.channel(NotificationChannel.rain),
         lifetime: stop.difference(now),
       );
     }

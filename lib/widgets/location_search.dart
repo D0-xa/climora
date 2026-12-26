@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/device_location.dart';
 import 'package:climora/data/weather_exception.dart';
-import 'package:climora/format/failure_text.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/screens/settings_screen.dart';
 import 'package:climora/state/cities.dart';
@@ -26,9 +27,17 @@ class LocationSearch extends ConsumerStatefulWidget {
 class _LocationSearchState extends ConsumerState<LocationSearch> {
   final _controller = SearchController();
 
+  /// What was typed. Closing the list puts the city's name in the bar, which is
+  /// not something to search for while the list is still fading.
+  String _query = '';
+  bool _isClosing = false;
+
   /// Empty while the device's city is still unknown, which shows the hint.
-  static String _nameIn(ForecastState state) =>
-      (state.isLoading ? state.next : state.forecast?.city)?.name ?? '';
+  String _nameIn(ForecastState state) =>
+      switch (state.isLoading ? state.next : state.forecast?.city) {
+        final city? => ref.read(textsProvider).city(city),
+        null => '',
+      };
 
   String get _cityName => _nameIn(ref.read(forecastProvider));
 
@@ -52,9 +61,14 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(forecastProvider.select(_nameIn), (_, _) {
+    void update() {
       if (!_controller.isOpen) _controller.text = _cityName;
-    });
+    }
+
+    ref
+      ..listen(forecastProvider.select(_nameIn), (_, _) => update())
+      ..listen(textsProvider, (_, _) => update())
+      ..watch(textsProvider);
     final name = ref.watch(forecastProvider.select(_nameIn));
     final dark = context.isDark;
     final sky = ref.watch(
@@ -77,13 +91,23 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
       searchController: _controller,
       suggestionsBuilder:
           (context, controller) => [
-            LocationSuggestions(query: controller.text.trim(), onPick: _pick),
+            LocationSuggestions(
+              query:
+                  _isClosing ? _query : _query = controller.text.trim(),
+              onPick: _pick,
+            ),
           ],
-      onOpen: _controller.clear,
-      onClose: () => _controller.text = _cityName,
+      onOpen: () {
+        _isClosing = false;
+        _controller.clear();
+      },
+      onClose: () {
+        _isClosing = true;
+        _controller.text = _cityName;
+      },
       isFullScreen: false,
       // Only seen before there is a city to name.
-      barHintText: 'Search for a location',
+      barHintText: context.texts.searchHint,
       shrinkWrap: true,
       barLeading: Icon(
         Icons.location_on_outlined,
@@ -91,7 +115,7 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
       ),
       barTrailing: [
         IconButton(
-          tooltip: 'Settings',
+          tooltip: context.texts.settings,
           icon: const Icon(Icons.settings_outlined),
           color: dark ? const Color(0xffd4d4d4) : Colors.grey.shade800,
           onPressed:
@@ -123,7 +147,7 @@ class _LocationSearchState extends ConsumerState<LocationSearch> {
         dark ? Colors.black : Colors.white,
         0.4,
       ),
-      viewHintText: 'Search for a location',
+      viewHintText: context.texts.searchHint,
       // The usual one can only be hit within its 40 dp circle.
       viewLeading: BackButton(onPressed: () => _controller.closeView(null)),
       textCapitalization: TextCapitalization.words,
@@ -183,6 +207,15 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
   /// Shown while the next search loads, so the list doesn't flicker.
   List<City> _lastResults = const [];
 
+  @override
+  void initState() {
+    super.initState();
+    // A provider can't change while widgets are being built.
+    Future.microtask(() {
+      if (mounted) ref.read(savedCitiesProvider.notifier).addNames();
+    });
+  }
+
   Future<void> _locate() async {
     // Otherwise the keyboard comes back when a dialog about the location closes.
     // If that is to open the settings, Android can lose track of it, and the app
@@ -231,6 +264,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
 
   List<Widget> _places() {
     final colors = context.colors;
+    final texts = context.texts;
     final isCurrent = ref.watch(isLocationCurrentProvider);
     final deviceCity = ref.watch(deviceCityProvider);
     final saved = ref.watch(savedCitiesProvider);
@@ -243,7 +277,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
             spacing: 8,
             children: [
               Icon(Icons.location_on_outlined, size: 18, color: colors.heading),
-              Expanded(child: _heading('Current location')),
+              Expanded(child: _heading(context.texts.currentLocation)),
             ],
           ),
         )
@@ -254,7 +288,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ElevatedButton.icon(
               onPressed: _locating ? null : _locate,
-              label: const Text('Use current location'),
+              label: Text(texts.useCurrentLocation),
               icon:
                   _locating
                       ? const SizedBox.square(
@@ -273,7 +307,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
         ),
       // The main screen's messages are hidden behind the open list.
       if (_problem case final problem? when !isCurrent)
-        _message(describeLocationProblem(problem)),
+        _message(texts.locationProblem(problem)),
       if (deviceCity.value case final city?)
         _CityTile(
           city: city,
@@ -288,11 +322,11 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
           padding: const EdgeInsets.only(left: 18, right: 8),
           child: Row(
             children: [
-              Expanded(child: _heading('Saved locations')),
+              Expanded(child: _heading(texts.savedLocations)),
               TextButton(
                 onPressed: () => setState(() => _managing = !_managing),
                 style: TextButton.styleFrom(foregroundColor: colors.link),
-                child: Text(_managing ? 'Done' : 'Manage'),
+                child: Text(_managing ? texts.done : texts.manage),
               ),
             ],
           ),
@@ -305,7 +339,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
           trailing:
               _managing
                   ? IconButton(
-                    tooltip: 'Remove ${city.name}',
+                    tooltip: texts.removeCity(texts.city(city)),
                     onPressed: () => _remove(city, i),
                     icon: const Icon(Icons.cancel_outlined),
                   )
@@ -314,21 +348,21 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
       // In the list rather than a snackbar, which the open list would cover.
       if (_removed case (final city, _))
         ListTile(
-          title: Text('${city.name} removed'),
+          title: Text(texts.cityRemoved(texts.city(city))),
           trailing: TextButton(
             onPressed: _undoRemove,
             style: TextButton.styleFrom(foregroundColor: colors.link),
-            child: const Text('Undo'),
+            child: Text(texts.undo),
           ),
         ),
       if (deviceCity.value case final city?) ...[
         const SizedBox(height: 24),
         Text(
-          [city.name, if (city.region.isNotEmpty) city.region].join(', '),
+          [texts.city(city), if (city.region.isNotEmpty) city.region].join(', '),
           textAlign: TextAlign.center,
         ),
         Text(
-          isCurrent ? 'From your device' : 'Based on your past activity',
+          isCurrent ? texts.fromDevice : texts.fromPastActivity,
           textAlign: TextAlign.center,
           style: TextStyle(color: colors.link),
         ),
@@ -349,7 +383,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
             child: Center(child: CircularProgressIndicator.adaptive()),
           )
         else
-          _message('No results found for "${widget.query}"'),
+          _message(context.texts.noResults(widget.query)),
       ];
     }
 
@@ -364,7 +398,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
                     : const Color(0xffc7e4fc),
             child: const Icon(Icons.location_on_outlined),
           ),
-          title: Text(city.name),
+          title: Text(context.texts.city(city)),
           subtitle: city.region.isEmpty ? null : Text(city.region),
           trailing: _saveButton(city, saved),
           contentPadding: const EdgeInsets.only(left: 16, right: 10),
@@ -379,7 +413,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
           : TextButton(
             onPressed: () => _save(city),
             style: TextButton.styleFrom(foregroundColor: context.colors.link),
-            child: const Text('Save'),
+            child: Text(context.texts.save),
           );
 
   Widget _heading(String text) =>
@@ -390,7 +424,7 @@ class _LocationSuggestionsState extends ConsumerState<LocationSuggestions> {
     child: Text(text, textAlign: TextAlign.center),
   );
 
-  static String _errorText(Object? error) => describeFailure(
+  String _errorText(Object? error) => context.texts.failure(
     error is WeatherException ? error.failure : WeatherFailure.server,
   );
 }
@@ -419,13 +453,13 @@ class _CityTile extends ConsumerWidget {
         backgroundImage:
             data == null ? null : AssetImage(weatherIcon(data.sky.icon)),
       ),
-      title: Text(city.name),
+      title: Text(context.texts.city(city)),
       subtitle: Text(
         data != null
-            ? '${format.temperature(data.temp)} • ${data.sky.description}'
+            ? '${format.temperature(data.temp)} • ${format.texts.sky(data.sky)}'
             : weather.hasError
-            ? 'Weather unavailable'
-            : 'Loading…',
+            ? context.texts.weatherUnavailable
+            : context.texts.loading,
       ),
       trailing: trailing,
       contentPadding: const EdgeInsets.only(left: 16, right: 10),

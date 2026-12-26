@@ -38,6 +38,9 @@ class _SlowRepository extends WeatherRepository {
 }
 
 void main() {
+  // For the phone's language and clock.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late FakeWorld world;
   late ProviderContainer container;
 

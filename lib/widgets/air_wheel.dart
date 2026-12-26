@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:climora/format/air_text.dart';
+import 'package:climora/format/weather_format.dart';
 import 'package:climora/models/air_quality.dart';
+import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/theme/weather_art.dart';
 
@@ -15,7 +17,7 @@ import 'air_icons.dart';
 /// A slice for each level, around the current one's number. How full a slice is
 /// says how far the worst pollutant at that level is towards the next. Tapping
 /// one selects it.
-class AirWheel extends StatefulWidget {
+class AirWheel extends ConsumerStatefulWidget {
   const AirWheel(
     this.air, {
     required this.selected,
@@ -30,10 +32,11 @@ class AirWheel extends StatefulWidget {
   final ValueChanged<AirLevel?> onSelect;
 
   @override
-  State<AirWheel> createState() => _AirWheelState();
+  ConsumerState<AirWheel> createState() => _AirWheelState();
 }
 
-class _AirWheelState extends State<AirWheel> with TickerProviderStateMixin {
+class _AirWheelState extends ConsumerState<AirWheel>
+    with TickerProviderStateMixin {
   static const _slices = AirLevel.values;
 
   /// Seconds between one slice starting to fill and the next.
@@ -166,6 +169,7 @@ class _AirWheelState extends State<AirWheel> with TickerProviderStateMixin {
                     size: Size.square(size),
                     painter: AirWheelPainter(
                       air: widget.air,
+                      format: ref.watch(formatProvider),
                       fills: _filled,
                       lifts: _lifted,
                       fade: _faded,
@@ -199,6 +203,7 @@ const _sliceBase = 0.4;
 class AirWheelPainter extends CustomPainter {
   const AirWheelPainter({
     required this.air,
+    required this.format,
     required this.fills,
     required this.lifts,
     required this.fade,
@@ -210,6 +215,9 @@ class AirWheelPainter extends CustomPainter {
   });
 
   final AirQuality air;
+
+  /// For screen readers.
+  final WeatherFormat format;
   final List<double> fills;
   final List<double> lifts;
   final double fade;
@@ -291,7 +299,7 @@ class AirWheelPainter extends CustomPainter {
               height: size.width * 0.3,
             ),
             properties: SemanticsProperties(
-              label: describeSlice(air, level),
+              label: format.airSlice(air, level),
               button: true,
               selected: selected == level,
               textDirection: TextDirection.ltr,
@@ -302,7 +310,9 @@ class AirWheelPainter extends CustomPainter {
 
   @override
   bool shouldRebuildSemantics(AirWheelPainter oldDelegate) =>
-      oldDelegate.air != air || oldDelegate.selected != selected;
+      oldDelegate.air != air ||
+      oldDelegate.selected != selected ||
+      oldDelegate.format != format;
 
   @override
   bool shouldRepaint(AirWheelPainter old) => true;

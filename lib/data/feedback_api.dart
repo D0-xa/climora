@@ -13,6 +13,7 @@ enum FeedbackKind {
 
   const FeedbackKind(this.label);
 
+  /// For the developer. The app shows it in the user's language.
   final String label;
 }
 

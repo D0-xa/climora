@@ -16,12 +16,24 @@ void main() {
   });
   tearDown(() => folder.delete(recursive: true));
 
+  test('reads what a version without languages left', () async {
+    final watch = Watch(
+      choices: (alerts: true, rain: false, follow: false),
+      twentyFourHour: true,
+      language: 'fr',
+      savedAt: DateTime(2026, 12, 24),
+    );
+    final json = watch.toJson()..remove('language');
+    expect(Watch.fromJson(json).language, 'en');
+  });
+
   test('keeps everything', () async {
     const city = City(name: 'Lagos', lat: 6.5, lon: 3.4, country: 'NG');
     final time = DateTime(2026, 12, 24, 14, 20);
     final watch = Watch(
       choices: (alerts: true, rain: false, follow: true),
       twentyFourHour: false,
+      language: 'fr',
       savedAt: time,
       place: city,
       picked: true,

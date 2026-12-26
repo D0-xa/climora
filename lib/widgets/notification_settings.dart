@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/watch.dart';
 import 'package:climora/state/notifications.dart';
 import 'package:climora/state/services.dart';
@@ -77,15 +78,14 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
           ? _turnOn(
             choices,
             ask: ref.read(notificationsProvider).ask,
-          isAllowed: ref.read(notificationsProvider).areAllowed,
-            title: 'Allow notifications in settings',
-            explanation:
-                'To be notified, open the app settings and allow notifications '
-                'from Climora.',
+            isAllowed: ref.read(notificationsProvider).areAllowed,
+            title: context.texts.allowNotificationsTitle,
+            explanation: context.texts.allowNotificationsText,
           )
           : ref.read(notificationChoicesProvider.notifier).set(choices);
 
   Future<void> _setFollow(NotificationChoices choices, bool on) async {
+    final texts = context.texts;
     final location = ref.read(deviceLocationProvider);
     if (!on) {
       return ref.read(notificationChoicesProvider.notifier).set(choices);
@@ -93,12 +93,9 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     if (!await location.isAlwaysAllowed()) {
       if (!mounted) return;
       final goOn = await _dialog(
-        'Follow your location?',
-        'Climora then also reads your location while the app is closed or not in '
-            'use, so that notifications are about where you are.\n\n'
-            'It only uses it to get the weather there. Android asks you to '
-            'choose "Allow all the time".',
-        action: 'Continue',
+        texts.followTitle,
+        texts.followText,
+        action: texts.continueButton,
       );
       if (!goOn || !mounted) return;
     }
@@ -106,10 +103,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
       choices,
       ask: location.askAlways,
       isAllowed: location.isAlwaysAllowed,
-      title: 'Allow location all the time',
-      explanation:
-          'Open the app settings, then Permissions and Location, and choose '
-          '"Allow all the time".',
+      title: texts.allowAlwaysTitle,
+      explanation: texts.allowAlwaysText,
     );
   }
 
@@ -118,7 +113,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     String text, {
     VoidCallback? onOpen,
   }) async {
-    if (await _dialog(title, text, action: 'Open settings')) {
+    if (await _dialog(title, text, action: context.texts.openSettings)) {
       onOpen?.call();
       await ref.read(deviceLocationProvider).openAppSettings();
     }
@@ -139,7 +134,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Not now'),
+                  child: Text(context.texts.notNow),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(context, true),
@@ -155,6 +150,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     final choices = ref.watch(notificationChoicesProvider);
     final access = ref.watch(notificationAccessProvider).value;
     final format = ref.watch(formatProvider);
+    final texts = format.texts;
     String clock(int hour) => format.time(DateTime.utc(2000, 1, 1, hour));
 
     final allowed = access?.notifications ?? false;
@@ -162,28 +158,18 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     final rain = choices.rain && allowed;
 
     return SettingsGroup(
-      title: 'Notifications',
+      title: texts.notifications,
       trailing: IconButton(
         icon: Icon(Icons.info_outline, color: context.colors.dialogIcon),
-        tooltip: 'Late or missing notifications',
+        tooltip: texts.lateTitle,
         onPressed:
-            () => _explain(
-              'Late or missing notifications',
-              'Climora checks the weather about every 30 minutes. To save '
-                  'battery, phones can delay this, or stop it for apps you '
-                  "haven't opened in a while.\n\n"
-                  'If notifications come late, look in the app settings for '
-                  'battery, and turn off battery saving for Climora. Every phone '
-                  'calls this something different.\n\n'
-                  'Never rely on these notifications in an emergency. Follow '
-                  'local advice too.',
-            ),
+            () => _explain(texts.lateTitle, texts.lateText),
       ),
       children: [
         SettingsSwitch(
           icon: Icons.warning_amber,
-          title: 'Weather alerts',
-          subtitle: 'New warnings from national weather agencies',
+          title: texts.weatherAlerts,
+          subtitle: texts.newAlertsHint,
           value: alerts,
           onChanged:
               (on) => _setNotifications((
@@ -194,10 +180,9 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
         ),
         SettingsSwitch(
           icon: Icons.umbrella_outlined,
-          title: 'Rain or snow soon',
+          title: texts.rainSoon,
           subtitle:
-              'Within the hour, in places with a forecast for every minute. Not '
-              'between ${clock(22)} and ${clock(7)}',
+              texts.rainSoonHint(clock(22), clock(7)),
           value: rain,
           onChanged:
               (on) => _setNotifications((
@@ -209,10 +194,9 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
         if (alerts || rain)
           SettingsSwitch(
             icon: Icons.near_me_outlined,
-            title: 'Follow my location',
+            title: texts.followLocation,
             subtitle:
-                'Otherwise, notifications are about where you last opened the '
-                'app',
+                texts.followLocationHint,
             value: choices.follow && (access?.follow ?? false),
             onChanged:
                 (on) =>

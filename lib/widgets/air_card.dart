@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:climora/format/air_text.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/air_quality.dart';
 import 'package:climora/screens/air_screen.dart';
 import 'package:climora/theme/climora_colors.dart';
@@ -30,7 +31,10 @@ class AirCard extends StatelessWidget {
                 MaterialPageRoute<void>(builder: (_) => const AirScreen()),
               ),
           child: Spoken(
-            label: ['Air quality', ...describeAir(air)],
+            label: [
+              context.texts.airQuality,
+              ...context.texts.airSpoken(air),
+            ],
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -39,7 +43,7 @@ class AirCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Expanded(child: Text('Air quality')),
+                      Expanded(child: Text(context.texts.airQuality)),
                       Icon(Icons.chevron_right, color: context.colors.muted),
                     ],
                   ),
@@ -64,6 +68,7 @@ class AirSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     final level = air.level;
     final small = TextStyle(fontSize: 12, color: context.colors.muted);
 
@@ -73,13 +78,13 @@ class AirSummary extends StatelessWidget {
       children: [
         // Everything at once, apart from the picture, which can have buttons.
         Spoken(
-          label: describeAir(air),
-          child: Text(level.label, style: const TextStyle(fontSize: 24)),
+          label: texts.airSpoken(air),
+          child: Text(texts.airLevel(level), style: const TextStyle(fontSize: 24)),
         ),
         picture,
-        if (describeCause(air) case final cause?)
-          ExcludeSemantics(child: Text(cause)),
-        ExcludeSemantics(child: Text(adviceFor(level), style: small)),
+        if (texts.airCause(air) case final cause?)
+          ExcludeSemantics(child: Text('$cause (${air.cause!.symbol})')),
+        ExcludeSemantics(child: Text(texts.airAdvice(level), style: small)),
       ],
     );
   }

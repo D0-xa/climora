@@ -1,5 +1,6 @@
 import 'package:hive_ce/hive.dart';
 
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/models/units.dart';
 import 'package:climora/models/watch.dart';
@@ -51,6 +52,12 @@ class SettingsStore {
   ClockChoice get clock => _named(ClockChoice.values, _box.get('clock'));
 
   Future<void> saveClock(ClockChoice clock) => _box.put('clock', clock.name);
+
+  AppLanguage get language =>
+      _named(AppLanguage.values, _box.get('language'));
+
+  Future<void> saveLanguage(AppLanguage language) =>
+      _box.put('language', language.name);
 
   /// All off until the user turns them on.
   NotificationChoices get notifications => switch (_box.get('notifications')) {
