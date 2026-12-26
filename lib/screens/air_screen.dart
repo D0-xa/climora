@@ -64,7 +64,7 @@ class _AirScreenState extends ConsumerState<AirScreen> {
       title: 'Air quality',
       children: [
         SettingsGroup(
-          title: 'Now',
+          title: 'Overview',
           children: [
             Padding(
               padding: const EdgeInsets.all(16),

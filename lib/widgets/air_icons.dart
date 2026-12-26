@@ -86,23 +86,11 @@ class _Pen {
   void dot(double x, double y, double radius) =>
       _canvas.drawCircle(Offset(x, y), radius, _fill);
 
-  /// A line of wind that curls up or down at its end.
-  void gust(double from, double y, double to, double radius, {bool up = true}) {
-    final side = up ? -1 : 1;
-    outline(
-      Path()
-        ..moveTo(from, y)
-        ..lineTo(to, y)
-        ..addArc(
-          Rect.fromCircle(
-            center: Offset(to, y + side * radius),
-            radius: radius,
-          ),
-          side * -math.pi / 2,
-          side * math.pi * 1.35,
-        ),
-    );
-  }
+  /// Filled, with corners as round as the lines.
+  void solid(Path path) =>
+      _canvas
+        ..drawPath(path, _fill)
+        ..drawPath(path, _stroke);
 }
 
 final Map<AirLevel, _Draw> _levelIcons = {
@@ -118,13 +106,43 @@ final Map<AirLevel, _Draw> _levelIcons = {
                 ..close(),
             )
             ..line(3, 21, 13, 11),
-  // A breeze.
+  // Someone out for a walk.
   AirLevel.fair:
       (pen) =>
           pen
-            ..gust(3, 9.5, 11.5, 3)
-            ..gust(3, 13.5, 17.5, 3.2, up: false)
-            ..line(3, 17.5, 11, 17.5),
+            ..dot(12.8, 3.6, 2.1)
+            ..solid(
+              Path()
+                ..moveTo(11.6, 8)
+                ..quadraticBezierTo(12.3, 7.5, 13, 8)
+                ..lineTo(12.7, 13.6)
+                ..lineTo(11.4, 13.6)
+                ..close(),
+            )
+            ..outline(
+              Path()
+                ..moveTo(11.6, 7.8)
+                ..lineTo(8.5, 9.9)
+                ..lineTo(7.8, 13),
+            )
+            ..outline(
+              Path()
+                ..moveTo(13, 7.9)
+                ..lineTo(15.1, 10.6)
+                ..lineTo(18.2, 11.4),
+            )
+            ..outline(
+              Path()
+                ..moveTo(11.6, 13.6)
+                ..lineTo(10.6, 17)
+                ..lineTo(7.6, 21.3),
+            )
+            ..outline(
+              Path()
+                ..moveTo(12.5, 13.6)
+                ..lineTo(14.7, 17)
+                ..lineTo(16.4, 21.3),
+            ),
   // The sun behind haze.
   AirLevel.moderate:
       (pen) =>
