@@ -65,6 +65,8 @@ class SettingsGroup extends StatelessWidget {
       title: title,
       trailing: trailing,
       child: Column(
+        // A short text would otherwise make its card narrow.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 2,
         children: [
           for (final (i, child) in children.indexed)
