@@ -19,9 +19,12 @@ jobs:
           channel: stable
           flutter-version: 3.50.4
           cache: true
+      # Here because it takes a second. The proxy has no packages to install.
+      - run: node --test
+        working-directory: tools/proxy
       # The app bundles .env as an asset, so it has to exist. Tests never call
-      # the real API, so the key can be anything.
-      - run: echo "API_KEY=test" > .env
+      # the real proxy, so the address can be anything.
+      - run: echo "PROXY_URL=https://proxy.example" > .env
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
