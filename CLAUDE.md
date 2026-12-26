@@ -20,6 +20,7 @@ flutter test --plain-name "<test name>"       # one test by name
 - **The proxy** (`tools/proxy`) has its own tests: `npm test` in that folder. Only deploy it, or change its secrets, when the user asks.
 - GitHub Actions runs the analyzer and both sets of tests on pushes to `main` and on pull requests.
 - `flutter analyze` should report no issues.
+- `flutter pub get` also turns `lib/l10n/*.arb` into the class `AppText`, which isn't in git. After changing a text, run `flutter gen-l10n`.
 - **Import `package:material_ui/material_ui.dart`,** never `package:flutter/material.dart`. The two define separate types, so mixing them breaks theme and `Scaffold` lookups. Check that a new dependency has migrated before adding it.
 
 ## Working practices
@@ -41,7 +42,8 @@ State is managed with Riverpod 3, without code generation. There are no mutable 
 - `lib/background/`: the check that Android runs while the app is closed.
 - `lib/models/`: immutable models holding **raw metric values** (°C, m/s, hPa, mm).
 - `lib/state/`: the providers. `services.dart` holds everything tests override.
-- `lib/format/`: raw values to text. `WeatherFormat` also formats times, because the user can choose a 12-hour or 24-hour clock. `lib/theme/`: colours and weather pictures.
+- `lib/l10n/`: every text, in five languages.
+- `lib/format/`: raw values to text, in the user's language. `WeatherFormat` also formats times, because the user can choose a 12-hour or 24-hour clock. `lib/theme/`: colours and weather pictures.
 - `lib/screens/` and `lib/widgets/`: UI. These never call `lib/data/` directly, except for its enums and exceptions.
 
 ### Flow
@@ -130,9 +132,21 @@ OpenWeather's `d` and `n` icon codes are from when it was fetched, and wrong whe
 
 `MyApp` fades the whole app with `SoftChange`, slower if the sun sets while someone is looking. `Stars` never stop moving, like `Snowfall`: both are a `SkyMotion`. In tests, `nightJson` gives a place where it is dark.
 
+### Languages
+
+English, French, German, Portuguese (Brazil) and Spanish. `textsProvider` holds the texts in the language of the app: the one chosen in the settings, or else the first of the phone's languages that it has, or English. Widgets use `context.texts`.
+
+- **Every new text goes into all five `.arb` files.** `test/l10n/translations_test.dart` fails otherwise, and `test/screens/languages_test.dart` checks that every screen fits in each language.
+- **Models have no words in them.** `names.dart` turns enums, conditions, cities and advice into text, and `WeatherFormat` everything with a number, date or unit. Dates need `loadDates` first.
+- **The descriptions of the weather are our own,** by OpenWeather's condition number, so they work offline and in every language. In English they are OpenWeather's words. An unknown number shows OpenWeather's text.
+- **Weather and air quality words follow the official services** (Météo-France and ATMO, DWD and UBA, AEMET and MITECO, INMET and MMA), and quoted Android buttons follow Android's own translations.
+- **Not translated:** alerts, which are the agency's words; `day.summary`, which is only shown in English; and OpenWeather's credit, because the licence sets its wording. The kind of feedback is translated on screen, but sent in English.
+- **`City.name` is always OpenWeather's usual name,** which is what tells places apart. Show `texts.city(city)`, which uses `City.names`. Those are null for a city saved by a version without them, and `addNames` then looks them up once.
+- Import localization delegates from `material_ui`, not from `flutter_localizations` or `AppText.localizationsDelegates`.
+
 ### Persistence
 
-One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units` (a map, or a single word from before units were separate), `clock`, `cities` (list of maps), `notifications`, `lastPosition` and `forecast` (OpenWeather's JSON as text, parsed again on launch). Versions up to 1.1.0 used a box called `weather`, which is ignored.
+One Hive box (the `hive_ce` package), `climora`, read and written only by `SettingsStore`: `units` (a map, or a single word from before units were separate), `clock`, `language`, `cities` (list of maps), `notifications`, `lastPosition` and `forecast` (OpenWeather's JSON as text, parsed again on launch). Versions up to 1.1.0 used a box called `weather`, which is ignored.
 
 ### UI conventions
 
