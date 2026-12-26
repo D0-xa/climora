@@ -87,6 +87,7 @@ void main() {
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
     expect(top('Fine dust (PM2.5)'), lessThan(top('Dust (PM10)')));
     expect(top('Dust (PM10)'), lessThan(top('Ozone (O₃)')));
+    expect(top('Ozone (O₃)'), lessThan(top('Next 24 hours')));
     expect(find.text('Poor • 55 µg/m³'), findsOneWidget);
     expect(find.text('Good • 582 µg/m³'), findsOneWidget);
   });
@@ -130,6 +131,16 @@ void main() {
     await tap(const Offset(0, -90));
     expect(find.text('What is in the air • Good'), findsOneWidget);
     expect(forward(), all.sublist(2));
+    // They look like one card.
+    Iterable<BorderRadius> corners() => tester
+        .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((box) => box.borderRadius)
+        .whereType<BorderRadius>()
+        .skip(2);
+    expect(corners().map((c) => c.topLeft.x), [20, 0, 0, 0]);
+    expect(corners().map((c) => c.bottomLeft.x), [0, 0, 0, 20]);
     await tap(const Offset(85, -28));
     expect(find.text('What is in the air • Fair'), findsOneWidget);
     expect(forward(), ['Fine dust (PM2.5)']);

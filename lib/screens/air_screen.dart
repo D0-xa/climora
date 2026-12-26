@@ -59,9 +59,6 @@ class _AirScreenState extends ConsumerState<AirScreen> {
       );
     }
     final current = hours.first;
-    final pollutants = current.worstFirst;
-    bool isSelected(Pollutant pollutant) =>
-        pollutant.levelOf(current.amounts[pollutant]!) == _selected;
 
     return SettingsPage(
       title: 'Air quality',
@@ -82,6 +79,7 @@ class _AirScreenState extends ConsumerState<AirScreen> {
             ),
           ],
         ),
+        _Pollutants(current, selected: _selected),
         SettingsGroup(
           title: 'Next 24 hours',
           children: [
@@ -125,25 +123,101 @@ class _AirScreenState extends ConsumerState<AirScreen> {
             ),
           ],
         ),
-        SettingsGroup(
-          title: switch (_selected) {
-            null => 'What is in the air',
-            final level when pollutants.any(isSelected) =>
-              'What is in the air • ${level.label}',
-            final level => 'Nothing in the air is ${level.label.toLowerCase()}',
-          },
-          // They all stay, because cards that come and go are hard to follow.
-          wrap:
-              (i, row) => _Emphasis(
-                _selected == null ? null : isSelected(pollutants[i]),
-                child: row,
-              ),
-          children: [
-            for (final pollutant in pollutants)
-              _PollutantRow(pollutant, current.amounts[pollutant]!),
-          ],
-        ),
       ],
+    );
+  }
+}
+
+/// What is in the air, the worst first. Those at the [selected] level come forward
+/// as one card. The rest stay, because cards that come and go are hard to follow.
+class _Pollutants extends StatelessWidget {
+  const _Pollutants(this.air, {required this.selected});
+
+  static const _gap = 2.0;
+
+  final AirQuality air;
+  final AirLevel? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final pollutants = air.worstFirst;
+    // Always next to each other, because of the order.
+    final forward = selected == null ? null : air.pollutantsAt(selected!);
+
+    return Section(
+      title: switch (selected) {
+        null => 'What is in the air',
+        final level when forward!.isEmpty =>
+          'Nothing in the air is ${level.label.toLowerCase()}',
+        final level => 'What is in the air • ${level.label}',
+      },
+      child: Column(
+        spacing: _gap,
+        children: [
+          for (final (i, pollutant) in pollutants.indexed)
+            _card(
+              context,
+              isForward: forward?.contains(pollutant),
+              isFirst: pollutant == (forward ?? pollutants).firstOrNull,
+              isLast: pollutant == (forward ?? pollutants).lastOrNull,
+              isTop: i == 0,
+              isBottom: i == pollutants.length - 1,
+              child: _PollutantRow(pollutant, air.amounts[pollutant]!),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Neither forward nor back if [isForward] is null.
+  Widget _card(
+    BuildContext context, {
+    required bool? isForward,
+    required bool isFirst,
+    required bool isLast,
+    required bool isTop,
+    required bool isBottom,
+    required Widget child,
+  }) {
+    const outer = Radius.circular(20);
+    const inner = Radius.circular(4);
+    final joined = isForward ?? false;
+    final color = context.colors.dialogTile;
+
+    return AnimatedScale(
+      scale: switch (isForward) {
+        true => 1.035,
+        false => 0.98,
+        null => 1,
+      },
+      duration: Durations.medium4,
+      curve: Curves.easeOutBack,
+      child: AnimatedOpacity(
+        opacity: isForward ?? true ? 1 : 0.45,
+        duration: Durations.medium2,
+        child: AnimatedContainer(
+          duration: Durations.medium2,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.vertical(
+              top:
+                  joined
+                      ? (isFirst ? outer : Radius.zero)
+                      : (isTop ? outer : inner),
+              bottom:
+                  joined
+                      ? (isLast ? outer : Radius.zero)
+                      : (isBottom ? outer : inner),
+            ),
+            // Fills the gap to the next one.
+            boxShadow: [
+              if (joined && !isLast)
+                BoxShadow(color: color, offset: const Offset(0, _gap)),
+            ],
+          ),
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -199,30 +273,6 @@ class _PollutantRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Brings a row forward, or lets it step back. Neither if [selected] is null.
-class _Emphasis extends StatelessWidget {
-  const _Emphasis(this.selected, {required this.child});
-
-  final bool? selected;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => AnimatedScale(
-    scale: switch (selected) {
-      true => 1.035,
-      false => 0.98,
-      null => 1,
-    },
-    duration: Durations.medium4,
-    curve: Curves.easeOutBack,
-    child: AnimatedOpacity(
-      opacity: selected ?? true ? 1 : 0.45,
-      duration: Durations.medium2,
-      child: child,
-    ),
-  );
 }
 
 /// An icon on the colour of a level.

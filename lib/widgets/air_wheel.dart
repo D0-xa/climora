@@ -37,18 +37,22 @@ class _AirWheelState extends State<AirWheel> with TickerProviderStateMixin {
   static const _slices = AirLevel.values;
 
   /// Seconds between one slice starting to fill and the next.
-  static const _stagger = 0.09;
+  static const _stagger = 0.13;
 
   /// The page slides in first.
   static const _start = 0.25;
 
+  /// Seconds that filling and standing out take, until the springs are still.
+  static const _fillTime = 3.0;
+  static const _liftTime = 1.3;
+
   late final _fill = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1900),
+    duration: Duration(milliseconds: (_fillTime * 1000).round()),
   )..forward();
   late final _lift = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 800),
+    duration: Duration(milliseconds: (_liftTime * 1000).round()),
   );
 
   /// How full each slice was, and is about to be. Null is empty.
@@ -71,23 +75,33 @@ class _AirWheelState extends State<AirWheel> with TickerProviderStateMixin {
     for (final (i, from) in _fillFrom.indexed)
       from +
           (_fillTo[i] - from) *
-              _settle(_fill.value * 1.9 - _start - i * _stagger),
+              _settle(
+                _fillSpring,
+                _fill.value * _fillTime - _start - i * _stagger,
+              ),
   ];
 
   List<double> get _lifted => [
     for (final (i, from) in _liftFrom.indexed)
-      from + (_liftTo[i] - from) * _settle(_lift.value * 0.8 * 1.6),
+      from +
+          (_liftTo[i] - from) * _settle(_liftSpring, _lift.value * _liftTime),
   ];
 
   double get _faded =>
       _fadeFrom +
       (_fadeTo - _fadeFrom) *
-          Curves.easeOut.transform((_lift.value * 3).clamp(0, 1));
+          Curves.easeOut.transform((_lift.value * _liftTime * 4).clamp(0, 1));
 
   /// From 0 to 1 like a weight on a spring, going a little past 1 first.
-  static double _settle(double seconds) =>
-      seconds <= 0 ? 0 : _spring.x(seconds);
-  static final _spring = SpringSimulation(
+  static double _settle(SpringSimulation spring, double seconds) =>
+      seconds <= 0 ? 0 : spring.x(seconds);
+  static final _fillSpring = SpringSimulation(
+    const SpringDescription(mass: 1, stiffness: 42, damping: 6.8),
+    0,
+    1,
+    0,
+  );
+  static final _liftSpring = SpringSimulation(
     const SpringDescription(mass: 1, stiffness: 130, damping: 13),
     0,
     1,
@@ -129,7 +143,7 @@ class _AirWheelState extends State<AirWheel> with TickerProviderStateMixin {
     final from = position - Offset(size / 2, size / 2);
     final radius = from.distance / (size / 2);
     // The middle and the corners select nothing.
-    if (radius < _Slice.inner || radius > 1) return _select(null);
+    if (radius < _Slice.hole || radius > 1) return _select(null);
     final turn = (from.direction + math.pi / 2) / (2 * math.pi);
     _select(_slices[(turn * _slices.length).round() % _slices.length]);
   }
@@ -300,7 +314,10 @@ class _Slice {
     : _angle = _step * level.index - math.pi / 2;
 
   /// The hole in the middle, compared with the wheel.
-  static const inner = 0.3;
+  static const hole = 0.24;
+
+  /// Where the round end of a slice turns into its sides.
+  static const _shoulder = 0.34;
 
   /// The wheel's slices at rest, so that one has room to stand out.
   static const _outer = 0.92;
@@ -315,7 +332,7 @@ class _Slice {
 
   /// Paints it from the inside out, for [part] of its length.
   void paint(Canvas canvas, double part, Color color) {
-    final from = full * inner;
+    final from = full * _shoulder;
     final to = from + (full * _outer - from) * part;
     // Rounds the corners, by drawing a smaller shape with a thick outline.
     final corner = math.min(full * 0.115, (to - from) / 2.2);
@@ -330,7 +347,7 @@ class _Slice {
     final far = to - corner;
     final side = Offset.fromDirection(_angle + half(near), near);
     final other = Offset.fromDirection(_angle - half(near), near);
-    final tip = Offset.fromDirection(_angle, near * 0.84);
+    final tip = Offset.fromDirection(_angle, near * 0.58);
     final path =
         Path()
           ..arcTo(
