@@ -81,6 +81,48 @@ void main() {
       expect(world.checksAreOn, isNull);
     });
 
+    testWidgets('turn on after allowing it in the phone\'s settings', (
+      tester,
+    ) async {
+      Future<void> comeBack() async {
+        tester.binding
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pumpAndSettle();
+      }
+
+      world.notifications.allows = false;
+      world.location.allowsAlways = false;
+      await openSettings(tester);
+
+      // Coming back without having allowed it changes nothing.
+      await tap(tester, row(alerts));
+      await tap(tester, find.text('Open settings'));
+      await comeBack();
+      expect(isOn(tester, alerts), isFalse);
+      expect(world.store.notifications.alerts, isFalse);
+
+      // Nor does it happen later, when nobody is asking for it.
+      world.notifications.allowed = true;
+      await comeBack();
+      expect(isOn(tester, alerts), isFalse);
+
+      world.notifications.allowed = false;
+      await tap(tester, row(alerts));
+      await tap(tester, find.text('Open settings'));
+      world.notifications.allowed = true;
+      await comeBack();
+      expect(isOn(tester, alerts), isTrue);
+
+      await tap(tester, row(follow));
+      await tap(tester, find.text('Continue'));
+      await tap(tester, find.text('Open settings'));
+      world.location.alwaysAllowed = true;
+      await comeBack();
+      expect(isOn(tester, follow), isTrue);
+      expect(world.watchFiles.watch!.choices.follow, isTrue);
+    });
+
     testWidgets('notice when the phone turns them off', (tester) async {
       await openSettings(tester);
       await tap(tester, row(alerts));
