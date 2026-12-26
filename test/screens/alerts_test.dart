@@ -73,6 +73,7 @@ void main() {
     expect(find.text('Until 21:00'), findsOneWidget);
     world.now = utc(26, 21);
     await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
     expect(find.byType(AlertCard), findsNothing);
   });
 

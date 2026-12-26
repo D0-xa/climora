@@ -12,6 +12,7 @@ import 'package:climora/theme/weather_art.dart';
 
 import 'layout.dart';
 import 'snowfall.dart';
+import 'weather_icon.dart';
 
 /// The top of the main screen: search, the weather now, and a picture of it.
 class CurrentWeatherHeader extends StatelessWidget {
@@ -19,6 +20,7 @@ class CurrentWeatherHeader extends StatelessWidget {
     this.forecast, {
     required this.search,
     required this.age,
+    this.isUpdating = false,
     super.key,
   });
 
@@ -29,6 +31,9 @@ class CurrentWeatherHeader extends StatelessWidget {
 
   /// How long ago [forecast] was fetched.
   final Duration age;
+
+  /// Whether newer weather is on its way.
+  final bool isUpdating;
 
   /// At least this tall, so the picture has room below the text.
   static double minHeight(BuildContext context) {
@@ -65,6 +70,8 @@ class CurrentWeatherHeader extends StatelessWidget {
             child: Image.asset(
               skyImage(sky, dark: dark),
               filterQuality: FilterQuality.high,
+              // Otherwise blank until another picture has been read.
+              gaplessPlayback: true,
               fit: BoxFit.cover,
               alignment: Alignment.bottomCenter,
             ),
@@ -87,7 +94,14 @@ class CurrentWeatherHeader extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(16, 8, 16, clearance),
                   child: Column(
                     spacing: 20,
-                    children: [search, _CurrentWeather(forecast, age: age)],
+                    children: [search, _CurrentWeather(
+                        forecast,
+                        age:
+                            isUpdating && age >= const Duration(minutes: 10)
+                                ? 'Updating…'
+                                : formatAge(age),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -103,7 +117,8 @@ class _CurrentWeather extends ConsumerWidget {
   const _CurrentWeather(this.forecast, {required this.age});
 
   final Forecast forecast;
-  final Duration age;
+  /// How old the weather is, in words.
+  final String age;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -134,7 +149,7 @@ class _CurrentWeather extends ConsumerWidget {
                   height: 1.1,
                 ),
               ),
-              Image.asset(weatherIcon(current.sky.icon), scale: 1.4),
+              WeatherIcon(current.sky.icon, size: 71),
             ],
           ),
         ),
@@ -150,7 +165,7 @@ class _CurrentWeather extends ConsumerWidget {
       label: [
         city.name,
         city.region,
-        formatAge(age),
+        age,
         format.temperature(current.temp),
         current.sky.description,
         'feels like ${format.temperature(current.feelsLike)}',
@@ -162,7 +177,7 @@ class _CurrentWeather extends ConsumerWidget {
         children: [
           Text(
             [
-              formatAge(age),
+              age,
               if (city.region.isNotEmpty) city.region,
             ].join(' • '),
             style: heading,

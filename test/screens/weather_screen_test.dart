@@ -116,7 +116,8 @@ void main() {
       world.weather
         ..offline = false
         ..delay = const Duration(seconds: 2);
-      await tester.pump(const Duration(seconds: 5));
+      // The message fading in took some of the 5 seconds.
+      await tester.pump(const Duration(milliseconds: 4600));
       expect(message, findsOneWidget);
       await tester.pump(const Duration(milliseconds: 400));
       expect(message, findsNothing);

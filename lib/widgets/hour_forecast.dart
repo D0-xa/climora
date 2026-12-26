@@ -5,10 +5,10 @@ import 'package:climora/format/weather_format.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
-import 'package:climora/theme/weather_art.dart';
 
 import 'hourly_strip.dart';
 import 'layout.dart';
+import 'weather_icon.dart';
 
 /// Later days start here, rather than in the middle of the night.
 int morningOf(List<HourWeather> hours) {
@@ -72,7 +72,7 @@ class HourForecast extends ConsumerWidget {
                       style: TextStyle(color: colors.rain, fontSize: 12),
                     ),
                   ),
-                  Image.asset(weatherIcon(hour.sky.icon), scale: 2.2),
+                  WeatherIcon(hour.sky.icon, size: 45),
                   const SizedBox(height: 4),
                   Text(
                     format.hour(hour.time, now: now),

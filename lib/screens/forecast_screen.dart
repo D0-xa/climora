@@ -15,6 +15,7 @@ import 'package:climora/widgets/day_forecast.dart' show describeDay;
 import 'package:climora/widgets/hour_details.dart';
 import 'package:climora/widgets/hour_forecast.dart';
 import 'package:climora/widgets/layout.dart';
+import 'package:climora/widgets/weather_icon.dart';
 
 /// One tab for each day of the forecast on the main screen.
 class ForecastScreen extends ConsumerStatefulWidget {
@@ -299,7 +300,7 @@ class _DayTab extends ConsumerWidget {
       child: OverflowBox(
         maxWidth: _iconSize,
         maxHeight: _iconSize,
-        child: Image.asset(weatherIcon(day.sky.icon)),
+        child: WeatherIcon(day.sky.icon, size: _iconSize),
       ),
     );
     final temperatures = HighLow(
@@ -419,7 +420,7 @@ class _DayPage extends ConsumerWidget {
                     height: 1.2,
                   ),
                 ),
-                Image.asset(weatherIcon(day.sky.icon), scale: 1.45),
+                WeatherIcon(day.sky.icon, size: 69),
               ],
             ),
           ),
