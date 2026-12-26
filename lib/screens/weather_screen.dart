@@ -95,8 +95,17 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         city != before?.city &&
         !ref.read(savedCitiesProvider).any(city.isSamePlace)) {
       _offerToSave(city);
+    } else if (_isUpdate(before?.forecast, after.forecast!)) {
+      _showMessage('Weather info updated');
     }
   }
+
+  /// Whether [after] is newer weather for the same place. Another place is new
+  /// rather than updated.
+  static bool _isUpdate(Forecast? before, Forecast after) =>
+      before != null &&
+      before.fetchedAt != after.fetchedAt &&
+      before.city.isNear(after.city.lat, after.city.lon);
 
   void _onLocationChange(LocationState? before, LocationState after) {
     if (!after.asked) return;

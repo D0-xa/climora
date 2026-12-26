@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/device_location.dart';
 import 'package:climora/models/city.dart';
+import 'package:climora/state/cities.dart';
 import 'package:climora/state/forecast.dart';
 import 'package:climora/widgets/condition_cards.dart';
 import 'package:climora/widgets/loading_weather.dart';
@@ -335,7 +336,19 @@ void main() {
     world.now = testNow.add(const Duration(minutes: 15));
     await pull(tester);
     expect(message, findsNothing);
+    expect(find.text('Weather info updated'), findsOneWidget);
     expect(oneCalls(), 2);
+  });
+
+  testWidgets('another city is not called an update', (tester) async {
+    final app = await tester.pumpClimora(world);
+    world.now = testNow.add(const Duration(minutes: 30));
+    const tokyo = City(name: 'Tokyo', lat: 35.7, lon: 139.7, country: 'JP');
+    app.read(savedCitiesProvider.notifier).add(tokyo);
+    await app.read(forecastProvider.notifier).show(tokyo);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SearchBar, 'Tokyo'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('says how old the weather is, by the minute', (tester) async {
@@ -356,7 +369,11 @@ void main() {
       comeBack(tester);
       await tester.pumpAndSettle();
       expect(oneCalls(), calls, reason: 'after $minutes min');
-      expect(find.byType(SnackBar), findsNothing);
+      // Only when there is something new.
+      expect(
+        find.text('Weather info updated'),
+        calls == 1 ? findsNothing : findsOneWidget,
+      );
     }
   });
 
