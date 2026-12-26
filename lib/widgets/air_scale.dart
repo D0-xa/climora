@@ -112,14 +112,14 @@ class ShardKick {
     );
   }
 
-  static const duration = Duration(milliseconds: 2200);
+  static const duration = Duration(milliseconds: 2550);
 
   /// Seconds to notice the scale before it moves, and seconds of shaking.
   static const _rest = 0.3;
-  static const _shake = 0.5;
+  static const _shake = 0.85;
 
   /// Back and forth, per second.
-  static const _rattles = 10;
+  static const _rattles = 6;
   static const _maxAngle = 5.5 * math.pi / 180;
 
   /// Starts at its normal size, but with speed. Little damping, so that it swings

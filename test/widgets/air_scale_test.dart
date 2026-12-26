@@ -42,10 +42,10 @@ void main() {
           .single
           .kick;
 
-  /// Everything it goes through in the next 2.5 seconds.
+  /// Everything it goes through in the next 3 seconds.
   Future<List<ShardKick>> watch(WidgetTester tester) async {
     final kicks = <ShardKick>[];
-    for (var i = 0; i < 150; i++) {
+    for (var i = 0; i < 190; i++) {
       await tester.pump(const Duration(milliseconds: 16));
       kicks.add(kick(tester));
     }
@@ -58,10 +58,11 @@ void main() {
     ShardKick at(int ms) => ShardKick.at(Duration(milliseconds: ms));
     expect(at(0), rest);
     expect(at(300), rest);
-    expect(at(2200), rest);
+    final end = ShardKick.duration.inMilliseconds;
+    expect(at(end), rest);
 
-    final all = [for (var ms = 0; ms <= 2200; ms += 4) at(ms)];
-    final shaking = all.sublist(0, 200);
+    final all = [for (var ms = 0; ms <= end; ms += 4) at(ms)];
+    final shaking = all.sublist(0, 280);
     expect(shaking.every((k) => k.growth == 0), isTrue);
     expect(shaking.any((k) => k.angle > 0.05), isTrue);
     expect(shaking.any((k) => k.angle < -0.05), isTrue);
@@ -75,8 +76,8 @@ void main() {
     expect(AirScale.selectedScale + least, greaterThan(1));
 
     // No visible jump at the end.
-    expect(at(2196).growth.abs(), lessThan(0.005));
-    expect(at(2196).angle.abs(), lessThan(0.001));
+    expect(at(end - 4).growth.abs(), lessThan(0.005));
+    expect(at(end - 4).angle.abs(), lessThan(0.001));
   });
 
   testWidgets('it plays once, when it can be seen', (tester) async {
