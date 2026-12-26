@@ -100,6 +100,8 @@ class SunPathPainter extends CustomPainter {
     required this.nightColor,
     required this.lineColor,
     required this.moonColor,
+    this.moonPhase,
+    this.isSouthern = false,
   });
 
   final double sunrise;
@@ -114,6 +116,8 @@ class SunPathPainter extends CustomPainter {
   final Color nightColor;
   final Color lineColor;
   final Color moonColor;
+  final double? moonPhase;
+  final bool isSouthern;
 
   /// Follows the height of the sun, so day and night meet in one colour.
   Color _colorAt(double height) {
@@ -301,21 +305,38 @@ class SunPathPainter extends CustomPainter {
     );
   }
 
+  /// As it looks in the sky tonight.
   void _paintMoon(Canvas canvas, Offset center, double radius, double opacity) {
-    final crescent = Path.combine(
-      PathOperation.difference,
-      Path()..addOval(Rect.fromCircle(center: center, radius: radius * 0.92)),
-      Path()..addOval(
-        Rect.fromCircle(
-          center: center + Offset(radius * 0.42, -radius * 0.26),
-          radius: radius * 0.76,
-        ),
-      ),
-    );
-    canvas.drawPath(
-      crescent,
-      Paint()..color = moonColor.withValues(alpha: opacity),
-    );
+    final r = radius * 0.92;
+    // Without a phase, the crescent that everyone knows.
+    final phase = moonPhase ?? 0.88;
+    // It grows from the right, or from the left south of the equator.
+    final side = (phase < 0.5) == isSouthern ? -1.0 : 1.0;
+    // From 1 at new moon to -1 at full moon. At new moon there would be nothing
+    // left to see.
+    final edge = math.min(0.8, math.cos(2 * math.pi * phase));
+
+    const steps = 24;
+    final lit = Path()..moveTo(0, -r);
+    for (var i = 1; i <= steps; i++) {
+      final angle = math.pi * (i / steps - 0.5);
+      lit.lineTo(side * r * math.cos(angle), r * math.sin(angle));
+    }
+    for (var i = steps - 1; i >= 0; i--) {
+      final angle = math.pi * (i / steps - 0.5);
+      lit.lineTo(side * edge * r * math.cos(angle), r * math.sin(angle));
+    }
+    lit.close();
+
+    Paint shade(double strength) =>
+        Paint()..color = moonColor.withValues(alpha: moonColor.a * opacity * strength);
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..rotate(isSouthern ? -0.4 : 0.4)
+      ..drawCircle(Offset.zero, r, shade(0.22))
+      ..drawPath(lit, shade(1))
+      ..restore();
   }
 
   @override
@@ -329,7 +350,9 @@ class SunPathPainter extends CustomPainter {
       duskColor != old.duskColor ||
       nightColor != old.nightColor ||
       lineColor != old.lineColor ||
-      moonColor != old.moonColor;
+      moonColor != old.moonColor ||
+      moonPhase != old.moonPhase ||
+      isSouthern != old.isSouthern;
 }
 
 /// The sunrise and sunset times below a [SunPath] of the same width.

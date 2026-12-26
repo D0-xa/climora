@@ -51,7 +51,6 @@ void main() {
     final before = await open();
     const units = Units(wind: WindUnit.knots, pressure: PressureUnit.mmHg);
     await before.saveUnits(units);
-    await before.saveTheme(ThemeChoice.dark);
     await before.saveClock(ClockChoice.twelveHour);
     await before.saveCities(const [paris]);
     await before.saveLastPosition((lat: 10, lon: 20));
@@ -68,7 +67,6 @@ void main() {
 
     final after = await open();
     expect(after.units, units);
-    expect(after.theme, ThemeChoice.dark);
     expect(after.clock, ClockChoice.twelveHour);
     expect(after.cities, const [paris]);
     expect(after.lastPosition, (lat: 10.0, lon: 20.0));
@@ -104,16 +102,15 @@ void main() {
   test('an unknown choice falls back to the default', () async {
     final store = await open();
     final box = Hive.box<dynamic>(SettingsStore.boxName);
-    await box.put('theme', 'sepia');
+    await box.put('clock', 'sundial');
     await box.put('units', {'temperature': 'kelvin', 'wind': 'mph'});
-    expect(store.theme, ThemeChoice.device);
+    expect(store.clock, ClockChoice.device);
     expect(store.units, const Units(wind: WindUnit.mph));
   });
 
   test('starts empty', () async {
     final store = await open();
     expect(store.units, Units.metric);
-    expect(store.theme, ThemeChoice.device);
     expect(store.clock, ClockChoice.device);
     expect(store.cities, isEmpty);
     expect(store.lastPosition, isNull);

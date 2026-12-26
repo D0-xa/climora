@@ -21,6 +21,7 @@ class HourForecast extends ConsumerWidget {
   const HourForecast({
     required this.hours,
     required this.now,
+    required this.isNightAt,
     this.isToday = true,
     super.key,
   });
@@ -29,6 +30,7 @@ class HourForecast extends ConsumerWidget {
 
   /// The local time at the forecast's location.
   final DateTime now;
+  final bool Function(DateTime time) isNightAt;
   final bool isToday;
 
   @override
@@ -72,7 +74,11 @@ class HourForecast extends ConsumerWidget {
                       style: TextStyle(color: colors.rain, fontSize: 12),
                     ),
                   ),
-                  WeatherIcon(hour.sky.icon, size: 45),
+                  WeatherIcon(
+                    hour.sky.icon,
+                    size: 45,
+                    night: isNightAt(hour.time),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     format.hour(hour.time, now: now),

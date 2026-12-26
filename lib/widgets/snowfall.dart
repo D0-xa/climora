@@ -1,85 +1,27 @@
 import 'dart:math' as math;
 
-import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:visibility_detector/visibility_detector.dart';
+
+import 'sky_motion.dart';
 
 /// Falling snow, in front of the picture in the header.
-class Snowfall extends StatefulWidget {
+class Snowfall extends StatelessWidget {
   const Snowfall({required this.id, super.key});
 
   /// The OpenWeather condition code, which says how heavy the snow is.
   final int id;
 
   @override
-  State<Snowfall> createState() => _SnowfallState();
-}
-
-class _SnowfallState extends State<Snowfall>
-    with SingleTickerProviderStateMixin {
-  final _key = UniqueKey();
-
-  /// In seconds. Starts well in, so the first frame is already full of snow.
-  final _time = ValueNotifier(100.0);
-  late final Ticker _ticker = createTicker(_onTick);
-  Duration _last = Duration.zero;
-
-  bool _still = false;
-  bool _visible = true;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _still = MediaQuery.disableAnimationsOf(context);
-    _update();
-  }
-
-  @override
-  void dispose() {
-    _ticker.dispose();
-    _time.dispose();
-    super.dispose();
-  }
-
-  /// Drawing every frame costs battery, so it stops when scrolled out of sight.
-  void _update() {
-    final shouldRun = _visible && !_still;
-    if (shouldRun == _ticker.isActive) return;
-    if (shouldRun) {
-      _last = Duration.zero;
-      _ticker.start();
-    } else {
-      _ticker.stop();
-    }
-  }
-
-  void _onTick(Duration elapsed) {
-    _time.value += (elapsed - _last).inMicroseconds / 1e6;
-    _last = elapsed;
-  }
-
-  void _onVisibilityChanged(VisibilityInfo info) {
-    if (!mounted) return;
-    _visible = info.visibleFraction > 0;
-    _update();
-  }
-
-  @override
-  Widget build(BuildContext context) => VisibilityDetector(
-    key: _key,
-    onVisibilityChanged: _onVisibilityChanged,
-    child: RepaintBoundary(
-      child: CustomPaint(
-        painter: SnowPainter(
-          time: _time,
-          flakes: switch (widget.id) {
+  Widget build(BuildContext context) => SkyMotion(
+    painter:
+        (time) => SnowPainter(
+          time: time,
+          flakes: switch (id) {
             600 || 612 || 615 || 620 => 45,
             602 || 622 => 150,
             _ => 90,
           },
         ),
-      ),
-    ),
   );
 }
 

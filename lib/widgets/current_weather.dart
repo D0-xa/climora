@@ -12,6 +12,7 @@ import 'package:climora/theme/weather_art.dart';
 
 import 'layout.dart';
 import 'snowfall.dart';
+import 'stars.dart';
 import 'weather_icon.dart';
 
 /// The top of the main screen: search, the weather now, and a picture of it.
@@ -77,6 +78,7 @@ class CurrentWeatherHeader extends StatelessWidget {
             ),
           ),
         ),
+        if (dark && isClear(sky)) const Positioned.fill(child: Stars()),
         if (isSnow(sky)) Positioned.fill(child: Snowfall(id: sky)),
         ConstrainedBox(
           constraints: BoxConstraints(
@@ -149,7 +151,7 @@ class _CurrentWeather extends ConsumerWidget {
                   height: 1.1,
                 ),
               ),
-              WeatherIcon(current.sky.icon, size: 71),
+              WeatherIcon(current.sky.icon, size: 71, night: context.isDark),
             ],
           ),
         ),

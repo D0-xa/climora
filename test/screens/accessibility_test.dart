@@ -169,7 +169,9 @@ void main() {
       'every button has a label and is easy to hit, ${brightness.name}',
       (tester) async {
         final semantics = tester.ensureSemantics();
-        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        if (brightness == Brightness.dark) {
+          world.weather.oneCall = (_) => nightJson();
+        }
 
         Future<void> check(String screen) async {
           await tester.loadImages();

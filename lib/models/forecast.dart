@@ -41,6 +41,7 @@ class Conditions {
     required this.pressure,
     this.sunrise,
     this.sunset,
+    this.moonPhase,
   });
 
   final double windSpeed;
@@ -55,6 +56,9 @@ class Conditions {
   /// Null in polar regions while the sun stays up or down all day.
   final DateTime? sunrise;
   final DateTime? sunset;
+
+  /// From 0 at new moon through 0.5 at full moon to 1 at the next new moon.
+  final double? moonPhase;
 }
 
 @immutable
@@ -150,6 +154,30 @@ class Forecast {
   final List<DayWeather> days;
   final PlaceClock clock;
   final DateTime fetchedAt;
+
+  /// Whether the sun is down. [now] must be the local time at the place.
+  ///
+  /// The last sunrise or sunset decides, whichever day it belongs to. That stays
+  /// right without a refresh, and where the sun sets after midnight.
+  bool isNightAt(DateTime now) {
+    final changes = [
+      for (final DayWeather(:conditions) in days) ...[
+        if (conditions.sunrise case final time?) (time: time, isNight: false),
+        if (conditions.sunset case final time?) (time: time, isNight: true),
+      ],
+    ]..sort((a, b) => a.time.compareTo(b.time));
+
+    if (changes.isEmpty) {
+      // The sun stays up or down for days, which only depends on the season.
+      // OpenWeather's own day and night icons are wrong there.
+      final isNorthernSummer =
+          now.isAfter(DateTime.utc(now.year, 3, 20)) &&
+          now.isBefore(DateTime.utc(now.year, 9, 23));
+      return (city.lat > 0) != isNorthernSummer;
+    }
+    final past = changes.where((change) => !change.time.isAfter(now));
+    return past.isEmpty ? !changes.first.isNight : past.last.isNight;
+  }
 
   /// Hour by hour, or empty if it couldn't be loaded. Read it with [airFrom].
   final List<AirQuality> air;

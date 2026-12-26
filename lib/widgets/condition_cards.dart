@@ -348,9 +348,17 @@ class PressureCard extends ConsumerWidget {
 /// When the sun rises and sets, and where it is now. At night the moon takes
 /// its place.
 class SunCard extends ConsumerWidget {
-  const SunCard(this.conditions, {this.now, super.key});
+  const SunCard(
+    this.conditions, {
+    this.now,
+    this.isSouthern = false,
+    super.key,
+  });
 
   final Conditions conditions;
+
+  /// The moon is upside down south of the equator.
+  final bool isSouthern;
 
   /// The local time there. Null for a day other than today, which is shown from
   /// its start, at midnight.
@@ -448,6 +456,8 @@ class SunCard extends ConsumerWidget {
                   nightColor: colors.night,
                   lineColor: colors.outline,
                   moonColor: colors.moon,
+                  moonPhase: conditions.moonPhase,
+                  isSouthern: isSouthern,
                 ),
               ),
             ),

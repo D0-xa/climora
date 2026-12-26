@@ -47,10 +47,6 @@ class SettingsStore {
     'precipitation': units.precipitation.name,
   });
 
-  ThemeChoice get theme => _named(ThemeChoice.values, _box.get('theme'));
-
-  Future<void> saveTheme(ThemeChoice theme) => _box.put('theme', theme.name);
-
   ClockChoice get clock => _named(ClockChoice.values, _box.get('clock'));
 
   Future<void> saveClock(ClockChoice clock) => _box.put('clock', clock.name);

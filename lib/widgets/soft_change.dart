@@ -56,7 +56,9 @@ class _SoftChangeState extends State<SoftChange>
     _forget();
     if (before == null) return;
     _before = before;
-    _controller.forward(from: 0);
+    _controller
+      ..duration = widget.duration
+      ..forward(from: 0);
   }
 
   void _forget() {

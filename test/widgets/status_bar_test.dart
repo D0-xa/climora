@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/widgets/status_bar.dart';
 
+import '../support/fake_weather.dart';
 import '../support/fakes.dart';
 import '../support/pump_app.dart';
 
@@ -20,7 +21,9 @@ void main() {
 
   Future<void> start(WidgetTester tester, Brightness brightness) async {
     tester.view.padding = const FakeViewPadding(top: 30);
-    tester.platformDispatcher.platformBrightnessTestValue = brightness;
+    if (brightness == Brightness.dark) {
+      world.weather.oneCall = (_) => nightJson();
+    }
     await tester.pumpClimora(world);
   }
 
@@ -86,7 +89,9 @@ void main() {
   }
 
   testWidgets('icons stand out when nothing could be loaded', (tester) async {
-    world.weather.offline = true;
+    world
+      ..weather.offline = true
+      ..now = DateTime.utc(2026, 12, 24, 22);
     await start(tester, Brightness.dark);
     expect(icons(), Brightness.light);
   });
