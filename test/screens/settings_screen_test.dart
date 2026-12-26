@@ -40,6 +40,28 @@ void main() {
     );
   });
 
+  testWidgets('a card with a short text is as wide as the others', (
+    tester,
+  ) async {
+    await tester.pumpClimora(world);
+    await open(tester, 'Privacy');
+    Rect card(String text) => tester.getRect(
+      find.ancestor(
+        of: find.textContaining(text),
+        matching: find.byType(Material),
+      ).first,
+    );
+
+    final short = card('no accounts');
+    final long = card('If you allow it');
+    expect(short.width, 411 - 2 * 16);
+    expect((short.left, short.right), (long.left, long.right));
+    expect(
+      tester.getTopLeft(find.textContaining('no accounts')).dx,
+      tester.getTopLeft(find.textContaining('If you allow it')).dx,
+    );
+  });
+
   testWidgets('each unit changes on its own, without a request', (
     tester,
   ) async {
