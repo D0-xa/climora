@@ -1,0 +1,8 @@
+# `flutter pub get` turns the .arb files into the Dart class AppText.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_text.dart
+output-class: AppText
+nullable-getter: false
+# The first is for phones in a language that Climora doesn't have.
+preferred-supported-locales: [en]
