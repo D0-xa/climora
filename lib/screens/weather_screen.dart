@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/device_location.dart';
+import 'package:climora/data/notifications.dart';
 import 'package:climora/data/weather_exception.dart';
 import 'package:climora/format/failure_text.dart';
 import 'package:climora/models/city.dart';
@@ -31,6 +33,8 @@ import 'package:climora/widgets/quiet_retry.dart';
 import 'package:climora/widgets/soft_change.dart';
 import 'package:climora/widgets/status_bar.dart';
 import 'package:climora/widgets/unfold.dart';
+
+import 'alerts_screen.dart';
 
 /// The main screen: the weather, or why there is none.
 class WeatherScreen extends ConsumerStatefulWidget {
@@ -60,6 +64,9 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       const Duration(minutes: 1),
       (_) => setState(() {}),
     );
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      ref.read(notificationsProvider).listen(_onNotification);
+    }
   }
 
   @override
@@ -74,6 +81,41 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     // [QuietRetry] sees to a lost connection.
     if (ref.read(forecastProvider).failure == WeatherFailure.offline) return;
     ref.read(forecastProvider.notifier).refreshOnReturn();
+  }
+
+  /// Shows what a notification is about, once its weather is there.
+  Future<void> _onNotification(NotificationTarget target) async {
+    if (!mounted) return;
+    Navigator.popUntil(context, (route) => route.isFirst);
+
+    final forecasts = ref.read(forecastProvider.notifier);
+    bool isThere(Forecast? forecast) =>
+        forecast?.city.isNear(target.place.lat, target.place.lon) ?? false;
+
+    // Usually the app opens there anyway.
+    await forecasts.settled();
+    if (!mounted) return;
+    if (isThere(ref.read(forecastProvider).forecast)) {
+      await forecasts.refresh();
+    } else {
+      await (target.picked
+          ? forecasts.show(target.place)
+          : forecasts.showDeviceLocation());
+      // The phone has moved since.
+      if (mounted && !isThere(ref.read(forecastProvider).forecast)) {
+        await forecasts.show(target.place);
+      }
+    }
+    if (!mounted || target.channel != NotificationChannel.alerts) return;
+
+    final forecast = ref.read(forecastProvider).forecast;
+    if (forecast == null || !isThere(forecast)) return;
+    final now = forecast.clock.local(ref.read(nowProvider)());
+    if (forecast.alertsAt(now).isEmpty) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const AlertsScreen()),
+    );
   }
 
   Future<void> _onPull() async {

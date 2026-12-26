@@ -8,7 +8,10 @@ import 'package:image/image.dart' show Image, encodeJpg;
 
 import 'package:climora/data/device_location.dart';
 import 'package:climora/data/feedback_api.dart';
+import 'package:climora/data/notifications.dart';
 import 'package:climora/data/settings_store.dart';
+import 'package:climora/data/watch_files.dart';
+import 'package:climora/models/watch.dart';
 import 'package:climora/state/services.dart';
 
 import 'fake_weather.dart';
@@ -34,6 +37,25 @@ class FakeLocation implements DeviceLocation {
   int appSettingsOpened = 0;
   int locationSettingsOpened = 0;
 
+  /// Whether the app may locate the phone while it is closed.
+  bool alwaysAllowed = false;
+
+  /// What the user answers when asked for that.
+  bool allowsAlways = true;
+
+  @override
+  Future<bool> isAlwaysAllowed() async => alwaysAllowed;
+
+  @override
+  Future<bool> askAlways() async => alwaysAllowed = allowsAlways;
+
+  @override
+  Future<LocationReading> readInBackground() async => (
+    position: alwaysAllowed ? reading.position : null,
+    measuredAt: _now().subtract(age),
+    problem: alwaysAllowed ? null : LocationProblem.permissionNeeded,
+  );
+
   void fail(LocationProblem problem) =>
       reading = (position: null, problem: problem);
 
@@ -54,6 +76,65 @@ class FakeLocation implements DeviceLocation {
 
   @override
   Future<void> openLocationSettings() async => locationSettingsOpened++;
+}
+
+typedef ShownNotification =
+    ({int id, String title, String body, NotificationTarget target});
+
+class FakeNotifications implements Notifications {
+  bool allowed = false;
+
+  /// What the user answers when asked.
+  bool allows = true;
+  final shown = <ShownNotification>[];
+
+  /// Taps a notification, once the app listens.
+  late void Function(NotificationTarget) tap;
+
+  /// The notification that opens the app, if any.
+  NotificationTarget? launch;
+
+  @override
+  Future<void> listen(void Function(NotificationTarget) onTap) async {
+    tap = onTap;
+    if (launch case final target?) onTap(target);
+  }
+
+  @override
+  Future<bool> areAllowed() async => allowed;
+
+  @override
+  Future<bool> ask() async => allowed = allows;
+
+  @override
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    required NotificationTarget target,
+    required Duration lifetime,
+  }) async => shown.add((id: id, title: title, body: body, target: target));
+}
+
+/// In memory, because real files never finish under the fake clock.
+class FakeWatchFiles implements WatchFiles {
+  Watch? watch;
+  WatchMemory memory = const WatchMemory();
+
+  @override
+  Never get directory => throw UnimplementedError();
+
+  @override
+  Future<Watch?> readWatch() async => watch;
+
+  @override
+  Future<void> saveWatch(Watch watch) async => this.watch = watch;
+
+  @override
+  Future<WatchMemory> readMemory() async => memory;
+
+  @override
+  Future<void> saveMemory(WatchMemory memory) async => this.memory = memory;
 }
 
 /// A picture that was picked: a wide JPEG.
@@ -83,6 +164,11 @@ class FakeWorld {
   /// What the user picks as a screenshot. Null if they go back.
   Future<Uint8List?> Function() screenshot = () async => null;
   final links = <Uri>[];
+  final notifications = FakeNotifications();
+  final watchFiles = FakeWatchFiles();
+
+  /// Whether Android runs the background check. Null if never set up.
+  bool? checksAreOn;
 
   /// What the launch screens were set to, oldest first. Null follows the phone.
   final launchThemes = <bool?>[];
@@ -108,6 +194,11 @@ class FakeWorld {
     pickScreenshotProvider.overrideWithValue(() => screenshot()),
     appInfoProvider.overrideWith(
       (ref) async => (version: '1.2.3 (4)', system: 'Android 17'),
+    ),
+    notificationsProvider.overrideWithValue(notifications),
+    watchFilesProvider.overrideWithValue(watchFiles),
+    scheduleChecksProvider.overrideWithValue(
+      ({required on}) async => checksAreOn = on,
     ),
     launchThemeProvider.overrideWithValue(
       (isNight) async => launchThemes.add(isNight),

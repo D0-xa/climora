@@ -1,0 +1,276 @@
+import 'package:flutter/foundation.dart';
+
+import 'package:climora/data/device_location.dart';
+import 'package:climora/data/notifications.dart';
+import 'package:climora/data/open_weather_api.dart';
+import 'package:climora/data/watch_files.dart';
+import 'package:climora/data/weather_exception.dart';
+import 'package:climora/data/weather_parser.dart';
+import 'package:climora/format/weather_format.dart';
+import 'package:climora/models/city.dart';
+import 'package:climora/models/forecast.dart';
+import 'package:climora/models/units.dart';
+import 'package:climora/models/watch.dart';
+import 'package:climora/models/weather_alert.dart';
+
+/// Looks for new alerts and coming rain while the app is closed.
+///
+/// One Call requests are few and shared by everyone, so it makes them sparingly:
+/// once an hour for alerts, and for rain only when the ordinary hourly forecast
+/// says there may be some.
+class WeatherCheck {
+  const WeatherCheck({
+    required this.api,
+    required this.files,
+    required this.location,
+    required this.notifications,
+    required this.now,
+  });
+
+  /// A little under an hour, because checks don't come exactly on time.
+  static const _alertsEvery = Duration(minutes: 55);
+
+  /// Rain that starts again sooner than this counts as the same shower.
+  static const _dryBetweenShowers = Duration(hours: 1);
+
+  /// Low, because the minutes then tell for sure.
+  static const _rainIsPossible = 0.2;
+
+  static const _rainId = 1;
+
+  final OpenWeatherApi api;
+  final WatchFiles files;
+  final DeviceLocation location;
+  final Notifications notifications;
+  final DateTime Function() now;
+
+  Future<void> run() async {
+    final watch = await files.readWatch();
+    if (watch == null) return;
+
+    final now = this.now();
+    // By the phone's clock: it is about when its owner sleeps.
+    final isNight = now.hour >= 22 || now.hour < 7;
+    final wantsRain = watch.choices.rain && !isNight;
+    if (!watch.choices.alerts && !wantsRain) return;
+    if (!await notifications.areAllowed()) return;
+
+    try {
+      final before = await files.readMemory();
+      final place = await _place(watch, before);
+      if (place == null) return;
+
+      final known = before.place;
+      final memory =
+          known != null && known.isNear(place.lat, place.lon)
+              ? before
+              : WatchMemory(place: place);
+      if (memory != before) await files.saveMemory(memory);
+
+      final alertsAreDue =
+          watch.choices.alerts &&
+          !_isWithin(_alertsEvery, memory.checkedAt, now);
+      if (alertsAreDue || wantsRain && await _mayRain(place, memory, now)) {
+        await _check(watch, memory, place, now, wantsRain: wantsRain);
+      }
+    } on WeatherException catch (e) {
+      // The next check is soon enough.
+      debugPrint('$e');
+    }
+  }
+
+  /// False for a [time] in the future, after the phone's clock was changed.
+  static bool _isWithin(Duration age, DateTime? time, DateTime now) =>
+      time != null && !time.isAfter(now) && now.difference(time) < age;
+
+  /// Where the phone is if it should be followed, or else what the app opens
+  /// with.
+  Future<City?> _place(Watch watch, WatchMemory memory) async {
+    final home = watch.place;
+    if (!watch.choices.follow || watch.picked) return home;
+
+    final reading = await location.readInBackground();
+    final position = reading.position;
+    // The app may have found the phone more recently.
+    if (position == null ||
+        home != null && !reading.measuredAt!.isAfter(watch.savedAt)) {
+      return home;
+    }
+    for (final known in [home, memory.place].nonNulls) {
+      if (known.isNear(position.lat, position.lon)) return known;
+    }
+
+    final (:lat, :lon) = position;
+    final found =
+        (await api.placesAt(lat, lon)).map(parseCity).nonNulls.firstOrNull;
+    return City(
+      name: found?.name ?? 'Your location',
+      lat: lat,
+      lon: lon,
+      state: found?.state,
+      country: found?.country,
+    );
+  }
+
+  /// Whether it is worth asking for the minutes.
+  Future<bool> _mayRain(City place, WatchMemory memory, DateTime now) async {
+    final WatchMemory(:hasMinutes, :checkedAt, :wetUntil) = memory;
+    if (!hasMinutes && _isWithin(const Duration(days: 1), checkedAt, now)) {
+      return false;
+    }
+    if (wetUntil != null && now.isBefore(wetUntil)) return false;
+
+    return switch (await api.hourly(place.lat, place.lon)) {
+      {'list': final List<dynamic> hours} => hours
+          .take(2)
+          .any(
+            (hour) => switch (hour) {
+              {'pop': final num pop} => pop >= _rainIsPossible,
+              _ => false,
+            },
+          ),
+      _ => false,
+    };
+  }
+
+  Future<void> _check(
+    Watch watch,
+    WatchMemory memory,
+    City place,
+    DateTime now, {
+    required bool wantsRain,
+  }) async {
+    final json = await api.oneCall(place.lat, place.lon);
+    final Forecast forecast;
+    try {
+      forecast = parseForecast(
+        city: place,
+        oneCall: json,
+        hourly: null,
+        air: null,
+        fetchedAt: now,
+      );
+    } on Object catch (e) {
+      throw WeatherException(WeatherFailure.badData, '${e.runtimeType}');
+    }
+
+    final format = WeatherFormat(
+      Units.metric,
+      twentyFourHour: watch.twentyFourHour,
+    );
+    final alerts = forecast.alertsAt(forecast.clock.local(now));
+    if (watch.choices.alerts) {
+      final known = _knownAlerts(watch, memory, place);
+      for (final alert in alerts) {
+        // An agency can list the same alert for several days.
+        if (known.add(alert.id)) {
+          await _showAlert(watch, alert, forecast, format);
+        }
+      }
+    }
+
+    final wetUntil = await _checkRain(
+      watch,
+      memory.wetUntil,
+      forecast,
+      format,
+      wantsRain: wantsRain,
+    );
+    await files.saveMemory(
+      WatchMemory(
+        place: memory.place,
+        checkedAt: now,
+        hasMinutes: forecast.minutes.isNotEmpty,
+        // Only what there is now, so an alert that comes back counts as new.
+        alerts: [for (final alert in alerts) alert.id],
+        wetUntil: wetUntil,
+      ),
+    );
+  }
+
+  static Set<String> _knownAlerts(Watch watch, WatchMemory memory, City place) {
+    final home = watch.place;
+    final checkedAt = memory.checkedAt;
+    final appWasLater = checkedAt == null || watch.savedAt.isAfter(checkedAt);
+    return {
+      ...memory.alerts,
+      if (appWasLater && home != null && home.isNear(place.lat, place.lon))
+        ...watch.seen,
+    };
+  }
+
+  Future<void> _showAlert(
+    Watch watch,
+    WeatherAlert alert,
+    Forecast forecast,
+    WeatherFormat format,
+  ) {
+    const longest = 300;
+    final now = forecast.clock.local(forecast.fetchedAt);
+    final end = format.moment(alert.end, now: now);
+    final text = alert.preview;
+
+    return notifications.show(
+      // Any number that differs from the others. Not the hash code, which Dart
+      // may calculate differently next time.
+      id: 2 + alert.id.codeUnits.fold(7, (sum, c) => (sum * 31 + c) % 1000000),
+      title: '${alert.event} • ${forecast.city.name}',
+      body: [
+        if (text.isNotEmpty)
+          text.length > longest ? '${text.substring(0, longest)}…' : text,
+        alert.isInForce(now)
+            ? 'In force until $end'
+            : 'From ${format.moment(alert.start, now: now)} until $end',
+      ].join('\n'),
+      target: NotificationTarget(
+        channel: NotificationChannel.alerts,
+        place: forecast.city,
+        picked: watch.picked,
+      ),
+      lifetime: alert.end.difference(now),
+    );
+  }
+
+  /// Returns until when the user knows about the rain, by the phone's clock.
+  Future<DateTime?> _checkRain(
+    Watch watch,
+    DateTime? wetUntil,
+    Forecast forecast,
+    WeatherFormat format, {
+    required bool wantsRain,
+  }) async {
+    final next = forecast.nextHourAt(Duration.zero);
+    if (next == null) return wetUntil;
+
+    final now = forecast.fetchedAt;
+    final start = now.add(Duration(minutes: next.startsIn));
+    final stopsIn = next.stopsIn;
+    final stop = now.add(Duration(minutes: stopsIn ?? next.minutes.length));
+    final isNew =
+        next.startsIn > 0 &&
+        (wetUntil == null || start.isAfter(wetUntil.add(_dryBetweenShowers)));
+    // At night it isn't mentioned, so it is still news in the morning.
+    if (isNew && !wantsRain) return wetUntil;
+
+    if (isNew) {
+      final from = format.time(forecast.clock.local(start));
+      final until = format.time(forecast.clock.local(stop));
+      await notifications.show(
+        id: _rainId,
+        title:
+            '${describeNextHour(next, roughly: true)} • ${forecast.city.name}',
+        body:
+            stopsIn == null
+                ? 'From about $from'
+                : 'From about $from until $until',
+        target: NotificationTarget(
+          channel: NotificationChannel.rain,
+          place: forecast.city,
+          picked: watch.picked,
+        ),
+        lifetime: stop.difference(now),
+      );
+    }
+    return wetUntil == null || stop.isAfter(wetUntil) ? stop : wetUntil;
+  }
+}

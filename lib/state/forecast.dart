@@ -9,6 +9,7 @@ import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
 
 import 'location.dart';
+import 'notifications.dart';
 import 'services.dart';
 
 @immutable
@@ -70,13 +71,16 @@ class ForecastNotifier extends Notifier<ForecastState> {
   /// The request being waited for, if any.
   int? _running;
 
+  /// The last thing that was started, for [settled].
+  Future<void>? _busy;
+
   /// Opens with the last forecast, if it was saved recently enough.
   @override
   ForecastState build() {
     final saved = ref.read(weatherRepositoryProvider).saved();
     // A notifier can't change its own state while it is being built.
-    Future.microtask(() {
-      if (ref.mounted) _open(saved.picked);
+    _busy = Future.microtask(() async {
+      if (ref.mounted) await _open(saved.picked);
     });
     return ForecastState(
       forecast: saved.forecast,
@@ -96,6 +100,15 @@ class ForecastNotifier extends Notifier<ForecastState> {
       if (ref.read(locationProvider).isLive) picked = null;
     }
     await _load(picked, quietly: quietly);
+  }
+
+  /// Waits until nothing is loading any more.
+  Future<void> settled() async {
+    Future<void>? waited;
+    while (waited != _busy) {
+      waited = _busy;
+      await waited;
+    }
   }
 
   /// Set [ask] when the user has just asked to be located.
@@ -157,6 +170,24 @@ class ForecastNotifier extends Notifier<ForecastState> {
     bool showLoading = true,
     bool quietly = false,
     bool locate = true,
+  }) {
+    final load = _start(
+      city,
+      ask: ask,
+      showLoading: showLoading,
+      quietly: quietly,
+      locate: locate,
+    );
+    _busy = load;
+    return load;
+  }
+
+  Future<bool> _start(
+    City? city, {
+    required bool ask,
+    required bool showLoading,
+    required bool quietly,
+    required bool locate,
   }) async {
     final request = _running = ++_latest;
     final before = state;
@@ -262,7 +293,7 @@ class ForecastNotifier extends Notifier<ForecastState> {
       // The app opens where the device is. It only opens with a picked city if
       // the device can't be located.
       if (city == null || ref.read(locationProvider).problem != null) {
-        unawaited(repository.save(forecast, picked: city != null));
+        unawaited(_save(forecast, picked: city != null));
       }
     } on WeatherException catch (e) {
       debugPrint('$e');
@@ -275,6 +306,14 @@ class ForecastNotifier extends Notifier<ForecastState> {
       );
     }
     return false;
+  }
+
+  Future<void> _save(Forecast forecast, {required bool picked}) async {
+    await ref.read(weatherRepositoryProvider).save(forecast, picked: picked);
+    // The background check looks at the place the app opens with.
+    if (ref.mounted) {
+      await ref.read(notificationChoicesProvider.notifier).sync();
+    }
   }
 
   /// A new hour also counts as stale, because the first hour is labelled "Now".

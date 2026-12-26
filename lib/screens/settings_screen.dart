@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/models/units.dart';
 import 'package:climora/state/services.dart';
 import 'package:climora/state/settings.dart';
+import 'package:climora/widgets/notification_settings.dart';
 import 'package:climora/widgets/open_weather_credit.dart';
 import 'package:climora/widgets/settings_group.dart';
 
@@ -25,6 +27,9 @@ class SettingsScreen extends ConsumerWidget {
     return SettingsPage(
       title: 'Settings',
       children: [
+        // iOS decides by itself when an app may check, which needs its own way.
+        if (defaultTargetPlatform == TargetPlatform.android)
+          const NotificationSettings(),
         SettingsGroup(
           title: 'Units',
           children: [

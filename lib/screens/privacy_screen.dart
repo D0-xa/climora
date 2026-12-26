@@ -15,8 +15,18 @@ class PrivacyScreen extends StatelessWidget {
     (
       'Your location',
       'If you allow it, the app reads your location while it is open and uses '
-          'it to get the weather there from OpenWeather. Without it, you can '
-          'search for a city instead.',
+          'it to get the weather there from OpenWeather. While it is closed, it '
+          'only does so if you turn on "Follow my location". Without your '
+          'location, you can search for a city instead.',
+    ),
+    (
+      'Notifications',
+      'If you turn them on, your phone checks the weather about every 30 minutes, '
+          'also while the app is closed. It asks for the place you last opened '
+          'the app with. With "Follow my location", it reads your location for '
+          'this, also while the app is closed or not in use. Your phone '
+          'decides by itself what to notify you about, so no list of who gets '
+          'notifications is kept anywhere.',
     ),
     (
       'What OpenWeather receives',
