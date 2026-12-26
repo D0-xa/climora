@@ -10,38 +10,104 @@ void main() {
     VisibilityDetectorController.instance.updateInterval = Duration.zero;
   });
 
-  Future<void> show(WidgetTester tester, AirLevel level) =>
-      tester.pumpWidget(MaterialApp(home: Scaffold(body: AirScale(level))));
+  Future<void> show(
+    WidgetTester tester,
+    AirLevel level, {
+    double above = 0,
+    bool still = false,
+  }) => tester.pumpWidget(
+    MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: still),
+        child: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                SizedBox(height: above),
+                AirScale(level),
+                const SizedBox(height: 2000),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
-  List<double> sizes(WidgetTester tester) => [
-    for (final paint in tester.widgetList<CustomPaint>(
-      find.byType(CustomPaint),
-    ))
-      if (paint.painter case final AirScalePainter painter) ...painter.scales,
-  ];
+  ShardKick kick(WidgetTester tester) =>
+      tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<AirScalePainter>()
+          .single
+          .kick;
 
-  testWidgets('the shards bounce in, and the current one stays larger', (
-    tester,
-  ) async {
-    await show(tester, AirLevel.poor);
-    expect(sizes(tester), everyElement(lessThan(1)));
-
-    var largest = 0.0;
-    for (var i = 0; i < 100; i++) {
+  /// Everything it goes through in the next 2.5 seconds.
+  Future<List<ShardKick>> watch(WidgetTester tester) async {
+    final kicks = <ShardKick>[];
+    for (var i = 0; i < 150; i++) {
       await tester.pump(const Duration(milliseconds: 16));
-      final size = sizes(tester)[AirLevel.poor.index];
-      if (size > largest) largest = size;
+      kicks.add(kick(tester));
     }
-    // Past its final size, and back.
-    expect(largest, greaterThan(AirScale.selectedScale + 0.05));
-    expect(sizes(tester), [1, 1, 1, AirScale.selectedScale, 1]);
+    return kicks;
+  }
+
+  const rest = ShardKick();
+
+  test('it shakes first, then springs out and swings back', () {
+    ShardKick at(int ms) => ShardKick.at(Duration(milliseconds: ms));
+    expect(at(0), rest);
+    expect(at(300), rest);
+    expect(at(2200), rest);
+
+    final all = [for (var ms = 0; ms <= 2200; ms += 4) at(ms)];
+    final shaking = all.sublist(0, 200);
+    expect(shaking.every((k) => k.growth == 0), isTrue);
+    expect(shaking.any((k) => k.angle > 0.05), isTrue);
+    expect(shaking.any((k) => k.angle < -0.05), isTrue);
+
+    final growth = all.map((k) => k.growth);
+    final most = growth.reduce((a, b) => a > b ? a : b);
+    final least = growth.reduce((a, b) => a < b ? a : b);
+    expect(most, inInclusiveRange(0.15, 0.3));
+    // Swings past its size, but never smaller than the other shards.
+    expect(least, lessThan(-0.05));
+    expect(AirScale.selectedScale + least, greaterThan(1));
+
+    // No visible jump at the end.
+    expect(at(2196).growth.abs(), lessThan(0.005));
+    expect(at(2196).angle.abs(), lessThan(0.001));
   });
 
-  testWidgets('another level swaps the larger shard', (tester) async {
+  testWidgets('it plays once, when it can be seen', (tester) async {
+    await show(tester, AirLevel.poor, above: 1000);
+    expect((await watch(tester)).toSet(), {rest});
+
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -700),
+    );
+    expect((await watch(tester)).toSet().length, greaterThan(50));
+    expect(kick(tester), rest);
+
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 700));
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -700),
+    );
+    expect((await watch(tester)).toSet(), {rest});
+  });
+
+  testWidgets('it plays again for another level', (tester) async {
     await show(tester, AirLevel.good);
     await tester.pumpAndSettle();
     await show(tester, AirLevel.fair);
-    await tester.pumpAndSettle();
-    expect(sizes(tester), [1, AirScale.selectedScale, 1, 1, 1]);
+    expect((await watch(tester)).toSet().length, greaterThan(50));
+  });
+
+  testWidgets('it stays still if animations are turned off', (tester) async {
+    await show(tester, AirLevel.poor, still: true);
+    expect((await watch(tester)).toSet(), {rest});
   });
 }

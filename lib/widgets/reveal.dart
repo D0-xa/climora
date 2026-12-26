@@ -12,7 +12,6 @@ class Reveal extends StatefulWidget {
     required this.builder,
     this.initial,
     this.period,
-    this.curve = Curves.easeInOut,
     super.key,
   });
 
@@ -23,7 +22,6 @@ class Reveal extends StatefulWidget {
   /// For values that wrap around, such as 360 for degrees. They then take the
   /// short way: from 350 to 10 is a step of 20, not of 340.
   final double? period;
-  final Curve curve;
 
   @override
   State<Reveal> createState() => _RevealState();
@@ -39,7 +37,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   );
   late final _progress = CurvedAnimation(
     parent: _controller,
-    curve: widget.curve,
+    curve: Curves.easeInOut,
   );
 
   late List<double> _from =
