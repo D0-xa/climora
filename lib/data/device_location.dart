@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'settings_store.dart' show Coordinates;
@@ -134,7 +135,8 @@ class DeviceLocation {
         return _failed(LocationProblem.permissionNeeded);
       }
       final known = await _lastKnown();
-      if (known != null && DateTime.now().difference(known.timestamp) < recent) {
+      if (known != null &&
+          DateTime.now().difference(known.timestamp) < recent) {
         return _found(known);
       }
       try {
@@ -159,6 +161,20 @@ class DeviceLocation {
   /// Whether the app may know where the phone is while it is closed.
   Future<bool> isAlwaysAllowed() async =>
       await Geolocator.checkPermission() == LocationPermission.always;
+
+  /// What the phone calls the option that allows this. It is in the phone's
+  /// language, which can differ from the app's. Null before Android 11.
+  Future<String?> alwaysOption() async {
+    try {
+      final name = await const MethodChannel(
+        'climora/location',
+      ).invokeMethod<String>('alwaysOption');
+      return name == null || name.isEmpty ? null : name;
+    } on Exception catch (e) {
+      debugPrint('No name for the option: ${e.runtimeType}');
+      return null;
+    }
+  }
 
   /// Android wants the ordinary permission first. For this one it opens a page of
   /// its settings, but ignores the request from people who only share an
@@ -185,8 +201,11 @@ class DeviceLocation {
     problem: null,
   );
 
-  static LocationReading _failed(LocationProblem problem) =>
-      (position: null, measuredAt: null, problem: problem);
+  static LocationReading _failed(LocationProblem problem) => (
+    position: null,
+    measuredAt: null,
+    problem: problem,
+  );
 
   Future<void> openAppSettings() => Geolocator.openAppSettings();
 
