@@ -6,6 +6,7 @@ import 'package:climora/models/city.dart';
 import 'package:climora/models/units.dart';
 import 'package:climora/state/cities.dart';
 import 'package:climora/state/forecast.dart';
+import 'package:climora/state/services.dart';
 import 'package:climora/state/settings.dart';
 
 import '../support/fake_weather.dart';
@@ -98,6 +99,86 @@ void main() {
     expect(world.weather.requests, isEmpty);
   });
 
+  group('the search list makes no needless requests', () {
+    Future<void> open(City city) async {
+      final list = container.listen(cityWeatherProvider(city), (_, _) {});
+      await pumpEventQueue();
+      expect(list.read().hasValue, isTrue);
+      list.close();
+      await pumpEventQueue();
+    }
+
+    test('for weather that the main screen has', () async {
+      container.listen(forecastProvider, (_, _) {});
+      await pumpEventQueue();
+      final shown = container.read(forecastProvider).forecast!;
+      world.weather.requests.clear();
+      await open(shown.city);
+      expect(world.weather.requests, isEmpty);
+
+      world.now = testNow.add(const Duration(minutes: 11));
+      await open(shown.city);
+      expect(world.weather.paths, ['/data/2.5/weather']);
+    });
+
+    test('when it closes before the answer', () async {
+      container.listen(forecastProvider, (_, _) {});
+      await pumpEventQueue();
+      const delay = Duration(milliseconds: 50);
+      world.weather
+        ..requests.clear()
+        ..delay = delay;
+      final list = container.listen(cityWeatherProvider(_paris), (_, _) {});
+      await pumpEventQueue();
+      list.close();
+      await Future<void>.delayed(delay * 2);
+      world.weather.delay = Duration.zero;
+      await open(_paris);
+      expect(world.weather.paths, ['/data/2.5/weather']);
+    });
+
+    test('for the name of where the device is', () async {
+      container.listen(forecastProvider, (_, _) {});
+      await pumpEventQueue();
+      await container.read(forecastProvider.notifier).show(_paris);
+      world.weather.requests.clear();
+      for (var i = 0; i < 2; i++) {
+        final list = container.listen(deviceCityProvider.future, (_, _) {});
+        expect((await list.read())!.name, 'London');
+        list.close();
+        await pumpEventQueue();
+      }
+      expect(world.weather.requests, isEmpty);
+    });
+
+    test('for names that are already being looked up', () async {
+      world.weather.direct =
+          (_) => [placeJson('Paris', lat: 48.85, lon: 2.35, country: null)];
+      final repository = container.read(weatherRepositoryProvider);
+      await Future.wait([
+        repository.namesOf(_paris),
+        repository.namesOf(_paris),
+      ]);
+      expect(world.weather.requests, hasLength(1));
+    });
+  });
+
+  testWidgets('searching for the same text again makes no request', (
+    tester,
+  ) async {
+    world.weather.direct = (_) => [placeJson('Paris')];
+    for (final text in ['Paris', 'Pari', 'Paris']) {
+      final typed = container.listen(citySearchProvider(text), (_, _) {});
+      await tester.pump(searchDelay);
+      await tester.pump();
+      expect(typed.read().value, hasLength(1));
+      typed.close();
+      await tester.pump();
+    }
+    expect(world.weather.requests, hasLength(2));
+    container.dispose();
+  });
+
   testWidgets('searches once, after typing stops', (tester) async {
     world.weather.direct = (_) => [placeJson('Paris')];
     for (final text in ['P', 'Pa', 'Par', 'Paris']) {
@@ -114,5 +195,7 @@ void main() {
       container.read(citySearchProvider('Paris')).value!.single.name,
       'Paris',
     );
+    // The results are kept for a while.
+    container.dispose();
   });
 }

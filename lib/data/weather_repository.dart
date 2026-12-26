@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -27,6 +28,18 @@ class WeatherRepository {
   /// What each forecast was made from, for [save]. Forgotten along with it.
   final _responses = Expando<({Json oneCall, Json? hourly, Json? air})>();
 
+  /// Forecasts on their way. Asking for one again waits for it instead, such as
+  /// when pulling to refresh while the app is already updating.
+  final _underway =
+      <({double lat, double lon, City? city, Future<Forecast> forecast})>[];
+
+  /// What was found where, so each place is only looked up once. The city is null
+  /// far from any town.
+  final _places = <({double lat, double lon, City? city})>[];
+
+  /// The names that were looked up, or are being.
+  final _names = <City, Future<Map<String, String>?>>{};
+
   /// Pass [city] when the place is already known, to save looking up its name.
   ///
   /// Only One Call has to succeed. Without the hourly forecast the later days
@@ -37,6 +50,33 @@ class WeatherRepository {
     required double lon,
     City? city,
   }) async {
+    for (final other in _underway) {
+      if (other.city == city && _isNear(other.lat, other.lon, lat, lon)) {
+        return other.forecast;
+      }
+    }
+    final request = (
+      lat: lat,
+      lon: lon,
+      city: city,
+      forecast: _load(lat, lon, city),
+    );
+    _underway.add(request);
+    try {
+      return await request.forecast;
+    } finally {
+      _underway.remove(request);
+    }
+  }
+
+  static bool _isNear(
+    double lat,
+    double lon,
+    double otherLat,
+    double otherLon,
+  ) => City.unnamed(lat: lat, lon: lon).isNear(otherLat, otherLon);
+
+  Future<Forecast> _load(double lat, double lon, City? city) async {
     final hourlyRequest = _orNull(_api.hourly(lat, lon));
     final airRequest = _orNull(_api.air(lat, lon));
     final cityRequest = city == null ? _orNull(cityAt(lat, lon)) : null;
@@ -117,7 +157,29 @@ class WeatherRepository {
   }
 
   /// The named place at these coordinates, or null far from any town.
+  ///
+  /// Its coordinates can be those of an earlier search close by.
   Future<City?> cityAt(double lat, double lon) async {
+    for (final known in _places) {
+      if (_isNear(known.lat, known.lon, lat, lon)) return known.city;
+    }
+    // Where the device was before. Without names it was a stand-in, or comes from
+    // an older version.
+    final saved = store.forecast;
+    if (saved != null &&
+        !saved.picked &&
+        saved.city.country != null &&
+        saved.city.names != null &&
+        saved.city.isNear(lat, lon)) {
+      return saved.city;
+    }
+
+    final city = await _lookUp(lat, lon);
+    _places.add((lat: lat, lon: lon, city: city));
+    return city;
+  }
+
+  Future<City?> _lookUp(double lat, double lon) async {
     final places = await _api.placesAt(lat, lon);
     final city = places.map(parseCity).nonNulls.firstOrNull;
     if (city == null) return null;
@@ -146,14 +208,18 @@ class WeatherRepository {
   /// The names of a [city] in the app's languages. Empty if OpenWeather doesn't
   /// have it any more, and null if it couldn't be asked.
   Future<Map<String, String>?> namesOf(City city) async {
+    final names = await (_names[city] ??= _lookUpNames(city));
+    if (names == null) unawaited(_names.remove(city));
+    return names;
+  }
+
+  Future<Map<String, String>?> _lookUpNames(City city) async {
     try {
-      final places = await search(
-        [city.name, city.country].nonNulls.join(','),
-      );
+      final places = await search([city.name, city.country].nonNulls.join(','));
       final found =
           places.where(city.isSamePlace).firstOrNull ??
           // Many places can share a name, and only a few of them are returned.
-          await cityAt(city.lat, city.lon);
+          await _lookUp(city.lat, city.lon);
       return found != null && found.isSamePlace(city) ? found.names : const {};
     } on WeatherException catch (e) {
       debugPrint('Could not look up the names: $e');

@@ -75,11 +75,19 @@ class ForecastNotifier extends Notifier<ForecastState> {
   /// The last thing that was started, for [settled].
   Future<void>? _busy;
 
+  /// What was loaded lately, so that going back to a place doesn't load it again.
+  /// Whether it was picked matters because a picked city can be next to the
+  /// device, under another name.
+  final _recent = <({Forecast forecast, bool picked})>[];
+
   /// Opens with the last forecast, if it was saved recently enough.
   @override
   ForecastState build() {
     ref.listen(textsProvider, (_, _) => _addNames());
     final saved = ref.read(weatherRepositoryProvider).saved();
+    if (saved.forecast case final forecast?) {
+      _recent.add((forecast: forecast, picked: saved.picked != null));
+    }
     // A notifier can't change its own state while it is being built.
     _busy = Future.microtask(() async {
       if (ref.mounted) await _open(saved.picked);
@@ -243,10 +251,28 @@ class ForecastNotifier extends Notifier<ForecastState> {
   Future<void> _follow(Future<Coordinates?> locating, int request) async {
     final found = await locating;
     if (_isStale(request) || found == null) return;
+    // Then another place is on screen, and this would only fail again.
+    if (state.failure != null) return;
     final shown = state.forecast;
     if (shown == null || shown.city.isNear(found.lat, found.lon)) return;
     await _show(found, null, state, request);
   }
+
+  /// Weather for [city], or for the device if null, that is still fresh.
+  Forecast? _recentAt(Coordinates position, City? city) {
+    for (final (:forecast, :picked) in _recent.reversed) {
+      if (forecast.city.isNear(position.lat, position.lon) &&
+          (city == null ? !picked : forecast.city.isSamePlace(city)) &&
+          _isFresh(forecast)) {
+        return forecast;
+      }
+    }
+    return null;
+  }
+
+  /// The weather in [city], if it was loaded lately.
+  Forecast? recent(City city) =>
+      _recentAt((lat: city.lat, lon: city.lon), city);
 
   /// Shows the weather at [position], and returns whether it already was.
   Future<bool> _show(
@@ -274,8 +300,13 @@ class ForecastNotifier extends Notifier<ForecastState> {
             ? shown.city
             : null;
 
+    final recent = _recentAt(position, city);
+
     // Not for quiet retries, which would say so every few seconds.
-    if (shown != null && !state.isLoading && state.failure == null) {
+    if (recent == null &&
+        shown != null &&
+        !state.isLoading &&
+        state.failure == null) {
       state = ForecastState(
         forecast: shown,
         city: before.city,
@@ -285,11 +316,20 @@ class ForecastNotifier extends Notifier<ForecastState> {
 
     final repository = ref.read(weatherRepositoryProvider);
     try {
-      final forecast = await repository.forecast(
-        lat: position.lat,
-        lon: position.lon,
-        city: city ?? known,
-      );
+      final forecast =
+          recent ??
+          await repository.forecast(
+            lat: position.lat,
+            lon: position.lon,
+            city: city ?? known,
+          );
+      if (!ref.mounted) return false;
+      // Also if the user has moved on, because they may come back.
+      if (recent == null) {
+        _recent
+          ..removeWhere((old) => !_isFresh(old.forecast))
+          ..add((forecast: forecast, picked: city != null));
+      }
       if (_isStale(request)) return false;
       state = ForecastState(forecast: forecast, city: city);
 
