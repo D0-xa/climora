@@ -90,11 +90,13 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
     if (!on) {
       return ref.read(notificationChoicesProvider.notifier).set(choices);
     }
+    // Named as on the phone, or people would look for words that aren't there.
+    final option = await location.alwaysOption() ?? texts.allowAlwaysOption;
     if (!await location.isAlwaysAllowed()) {
       if (!mounted) return;
       final goOn = await _dialog(
         texts.followTitle,
-        texts.followText,
+        texts.followText(option),
         action: texts.continueButton,
       );
       if (!goOn || !mounted) return;
@@ -104,7 +106,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
       ask: location.askAlways,
       isAllowed: location.isAlwaysAllowed,
       title: texts.allowAlwaysTitle,
-      explanation: texts.allowAlwaysText,
+      explanation: texts.allowAlwaysText(option),
     );
   }
 

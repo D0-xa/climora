@@ -18,6 +18,20 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "climora/location")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "alwaysOption") {
+                    result.success(alwaysOption())
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+
+    /** What the phone's settings call allowing the location all the time. */
+    private fun alwaysOption(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return packageManager.backgroundPermissionOptionLabel.toString()
     }
 
     /**

@@ -43,6 +43,12 @@ class FakeLocation implements DeviceLocation {
   /// What the user answers when asked for that.
   bool allowsAlways = true;
 
+  /// What the phone calls the option for that, in its own language.
+  String? option;
+
+  @override
+  Future<String?> alwaysOption() async => option;
+
   @override
   Future<bool> isAlwaysAllowed() async => alwaysAllowed;
 

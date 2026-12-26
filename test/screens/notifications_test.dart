@@ -152,6 +152,24 @@ void main() {
       expect(world.watchFiles.watch!.choices.follow, isTrue);
     });
 
+    testWidgets('name the option for that as the phone does', (tester) async {
+      world.location
+        ..allowsAlways = false
+        ..option = 'Toujours autoriser';
+      await openSettings(tester);
+      await tap(tester, row(rain));
+      await tap(tester, row(follow));
+      expect(find.textContaining('"Toujours autoriser"'), findsOneWidget);
+      await tap(tester, find.text('Continue'));
+      expect(find.textContaining('"Toujours autoriser"'), findsOneWidget);
+      await tap(tester, find.text('Not now'));
+
+      // Older versions of Android don't say what it is called.
+      world.location.option = null;
+      await tap(tester, row(follow));
+      expect(find.textContaining('"Allow all the time"'), findsOneWidget);
+    });
+
     testWidgets('help when following is refused', (tester) async {
       world.location.allowsAlways = false;
       await openSettings(tester);

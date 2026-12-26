@@ -509,10 +509,25 @@
   "allowNotificationsTitle": "Allow notifications in settings",
   "allowNotificationsText": "To be notified, open the app settings and allow notifications from Climora.",
   "followTitle": "Follow your location?",
-  "followText": "Climora then also reads your location while the app is closed or not in use, so that notifications are about where you are.\n\nIt only uses it to get the weather there. Android asks you to choose \"Allow all the time\".",
+  "followText": "Climora then also reads your location while the app is closed or not in use, so that notifications are about where you are.\n\nIt only uses it to get the weather there. Android asks you to choose \"{option}\".",
+  "@followText": {
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
   "continueButton": "Continue",
+  "allowAlwaysOption": "Allow all the time",
   "allowAlwaysTitle": "Allow location all the time",
-  "allowAlwaysText": "Open the app settings, then Permissions and Location, and choose \"Allow all the time\".",
+  "allowAlwaysText": "Open the app settings, then Permissions and Location, and choose \"{option}\".",
+  "@allowAlwaysText": {
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
   "lateTitle": "Late or missing notifications",
   "lateText": "Climora checks the weather about every 30 minutes. To save battery, phones can delay this, or stop it for apps you haven't opened in a while.\n\nIf notifications come late, look in the app settings for battery, and turn off battery saving for Climora. Every phone calls this something different.\n\nNever rely on these notifications in an emergency. Follow local advice too.",
   "alertsChannelHint": "Warnings from national weather agencies",
