@@ -8,6 +8,9 @@ All notable changes to Climora are listed here. The format follows
 
 ### Added
 
+- French, German, Portuguese (Brazil) and Spanish, next to English. The app follows
+  the phone, or you can choose a language in the settings. That includes
+  notifications, dates, numbers and the names of cities, also of those you saved.
 - Notifications for new weather alerts, and for rain or snow that starts within the
   hour. Both are off until you turn them on in the settings. They can follow your
   location while the app is closed, if you allow it. Android only.
@@ -92,6 +95,7 @@ All notable changes to Climora are listed here. The format follows
 
 ### Fixed
 
+- Closing the search list no longer looks up the city you were already on.
 - With only an approximate location shared, finding it often took 15 seconds and
   then failed. The app now starts with the position the phone already has. If that
   fails too, the search list says so.
