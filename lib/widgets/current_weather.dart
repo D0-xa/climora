@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:soft_edge_blur/soft_edge_blur.dart';
 
-import 'package:climora/format/weather_format.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
@@ -100,8 +101,8 @@ class CurrentWeatherHeader extends StatelessWidget {
                         forecast,
                         age:
                             isUpdating && age >= const Duration(minutes: 10)
-                                ? 'Updating…'
-                                : formatAge(age),
+                                ? context.texts.updating
+                                : context.texts.age(age),
                       ),
                     ],
                   ),
@@ -125,6 +126,7 @@ class _CurrentWeather extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final format = ref.watch(formatProvider);
+    final texts = format.texts;
     final colors = context.colors;
     final Forecast(:city, :current, :days) = forecast;
     final today = days.first;
@@ -156,8 +158,10 @@ class _CurrentWeather extends ConsumerWidget {
           ),
         ),
         Text(
-          'High: ${format.temperature(today.max)} • '
-          'Low: ${format.temperature(today.min)}',
+          texts.highAndLow(
+            format.temperature(today.max),
+            format.temperature(today.min),
+          ),
           style: detail,
         ),
       ],
@@ -165,14 +169,17 @@ class _CurrentWeather extends ConsumerWidget {
 
     return Spoken(
       label: [
-        city.name,
+        texts.city(city),
         city.region,
         age,
         format.temperature(current.temp),
-        current.sky.description,
-        'feels like ${format.temperature(current.feelsLike)}',
-        'high ${format.temperature(today.max)}',
-        'low ${format.temperature(today.min)}',
+        texts.sky(current.sky),
+        for (final part in [
+          texts.feelsLike(format.temperature(current.feelsLike)),
+          texts.highOf(format.temperature(today.max)),
+          texts.lowOf(format.temperature(today.min)),
+        ])
+          texts.inSentence(part),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -195,12 +202,12 @@ class _CurrentWeather extends ConsumerWidget {
                         : CrossAxisAlignment.start,
                 children: [
                   Text(
-                    current.sky.description,
+                    texts.sky(current.sky),
                     style: heading,
                     textAlign: sideBySide ? TextAlign.end : TextAlign.start,
                   ),
                   Text(
-                    'Feels like ${format.temperature(current.feelsLike)}',
+                    texts.feelsLike(format.temperature(current.feelsLike)),
                     style: detail,
                     textAlign: sideBySide ? TextAlign.end : TextAlign.start,
                   ),

@@ -1,14 +1,20 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:climora/data/air_parser.dart';
-import 'package:climora/format/air_text.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/format/weather_format.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/air_quality.dart';
 import 'package:climora/models/place_clock.dart';
+import 'package:climora/models/units.dart';
 import 'package:climora/widgets/air_wheel.dart';
 
 import '../support/fake_weather.dart';
 
 void main() {
+  final texts = lookupAppText(const Locale('en'));
+  final format = WeatherFormat(Units.metric);
   const clock = PlaceClock.fixed(Duration(hours: 1));
 
   test('levels start at the limits OpenWeather gives', () {
@@ -38,18 +44,18 @@ void main() {
 
   test('reads real answers, and finds what is behind the level', () {
     for (final (place, level, amounts, cause) in [
-      ('Abuja', 4, [55.01, 97.02, 44.22, 3.97, 1, 581.5], 'fine dust (PM2.5)'),
+      ('Abuja', 4, [55.01, 97.02, 44.22, 3.97, 1, 581.5], 'fine dust'),
       // Both dusts are past the last limit, so how far past decides.
-      ('Kano', 5, [110.75, 299.55, 68.22, 5.01, 2.18, 453.68], 'dust (PM10)'),
-      ('Cairo', 4, [44.28, 126.12, 75.97, 2.15, 0.7, 157.79], 'dust (PM10)'),
-      ('London', 2, [2.25, 5, 71.84, 7.55, 3.4, 129.05], 'ozone (O₃)'),
+      ('Kano', 5, [110.75, 299.55, 68.22, 5.01, 2.18, 453.68], 'dust'),
+      ('Cairo', 4, [44.28, 126.12, 75.97, 2.15, 0.7, 157.79], 'dust'),
+      ('London', 2, [2.25, 5, 71.84, 7.55, 3.4, 129.05], 'ozone'),
       ('Port Harcourt', 1, [2.38, 4.84, 28.12, 0.1, 0.06, 137.98], null),
     ]) {
       final air =
           parseAir(airJson(level: level, amounts: amounts), clock).first;
       expect(air.level.number, level, reason: place);
       expect(
-        describeCause(air),
+        texts.airCause(air),
         cause == null ? null : 'Mostly $cause',
         reason: place,
       );
@@ -90,7 +96,7 @@ void main() {
 
     const empty = AirLevel.poor;
     final bare = AirQuality(time: testNow, level: empty, amounts: const {});
-    expect(describeCause(bare), isNull);
+    expect(texts.airCause(bare), isNull);
   });
 
   test('a slice is as full as its worst pollutant is through the level', () {
@@ -112,14 +118,14 @@ void main() {
     expect(air.progressAt(AirLevel.poor), isNull);
 
     expect(
-      describeSlice(air, AirLevel.good),
+      format.airSlice(air, AirLevel.good),
       'Good, 4 pollutants, 96% of the way to fair',
     );
     expect(
-      describeSlice(air, AirLevel.fair),
+      format.airSlice(air, AirLevel.fair),
       'Fair, 1 pollutant, 63% of the way to moderate',
     );
-    expect(describeSlice(air, AirLevel.poor), 'Poor, nothing in the air');
+    expect(format.airSlice(air, AirLevel.poor), 'Poor, nothing in the air');
   });
 
   test('the last level is full at twice where it starts', () {
@@ -135,7 +141,7 @@ void main() {
   });
 
   test('amounts have a decimal only while they are small', () {
-    expect([0.0, 3.97, 55.01, 581.5].map(formatAmount), [
+    expect([0.0, 3.97, 55.01, 581.5].map(format.concentration), [
       '0.0 µg/m³',
       '4.0 µg/m³',
       '55 µg/m³',

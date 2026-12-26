@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'package:climora/data/settings_store.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/screens/weather_screen.dart';
 import 'package:climora/state/daylight.dart';
 import 'package:climora/state/services.dart';
+import 'package:climora/state/settings.dart';
 import 'package:climora/theme/app_theme.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/widgets/soft_change.dart';
@@ -20,6 +22,7 @@ Future<void> main() async {
   if (!kIsWeb) Hive.init((await getApplicationDocumentsDirectory()).path);
   final box = await Hive.openBox<dynamic>(SettingsStore.boxName);
   await dotenv.load();
+  await loadDates();
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(const ['Roboto'], text);
@@ -47,6 +50,12 @@ class MyApp extends ConsumerWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Climora',
+      locale: Locale(ref.watch(textsProvider).localeName),
+      supportedLocales: AppText.supportedLocales,
+      localizationsDelegates: [
+        AppText.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       theme: isNight ? darkTheme : lightTheme,
       // [SoftChange] fades instead, also between the pictures.
       themeAnimationStyle: AnimationStyle.noAnimation,

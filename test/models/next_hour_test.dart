@@ -1,9 +1,13 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:climora/format/weather_format.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/next_hour.dart';
 
 void main() {
+  final texts = lookupAppText(const Locale('en'));
+
   /// Runs of the same amount, as (minutes, mm per hour).
   String? describe(
     List<(int, double)> runs, {
@@ -12,7 +16,7 @@ void main() {
     final next = NextHour.of([
       for (final (length, amount) in runs) ...List.filled(length, amount),
     ], kind);
-    return next == null ? null : describeNextHour(next);
+    return next == null ? null : texts.nextHour(next);
   }
 
   test('says when it starts and stops', () {

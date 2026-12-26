@@ -7,21 +7,11 @@ import 'package:climora/models/city.dart';
 
 /// The user can turn each of these off in the phone's settings.
 enum NotificationChannel {
-  alerts(
-    'Weather alerts',
-    'Warnings from national weather agencies',
-    Importance.high,
-  ),
-  rain(
-    'Rain and snow',
-    'When it starts within the hour',
-    Importance.defaultImportance,
-  );
+  alerts(Importance.high),
+  rain(Importance.defaultImportance);
 
-  const NotificationChannel(this.label, this.description, this.importance);
+  const NotificationChannel(this.importance);
 
-  final String label;
-  final String description;
   final Importance importance;
 }
 
@@ -101,12 +91,14 @@ class Notifications {
       await _android?.requestNotificationsPermission() ?? false;
 
   /// Replaces any notification with the same [id]. It goes away by itself after
-  /// [lifetime], when it is no longer true.
+  /// [lifetime], when it is no longer true. The phone's settings list it under
+  /// [channel].
   Future<void> show({
     required int id,
     required String title,
     required String body,
     required NotificationTarget target,
+    required ({String name, String hint}) channel,
     required Duration lifetime,
   }) async {
     await _plugin.initialize(settings: _setup);
@@ -118,8 +110,8 @@ class Notifications {
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           target.channel.name,
-          target.channel.label,
-          channelDescription: target.channel.description,
+          channel.name,
+          channelDescription: channel.hint,
           importance: target.channel.importance,
           styleInformation: BigTextStyleInformation(body),
           timeoutAfter: lifetime.inMilliseconds,

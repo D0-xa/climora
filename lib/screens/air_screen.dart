@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:climora/format/air_text.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/air_quality.dart';
 import 'package:climora/state/forecast.dart';
 import 'package:climora/state/services.dart';
@@ -48,23 +49,24 @@ class _AirScreenState extends ConsumerState<AirScreen> {
   Widget build(BuildContext context) {
     final forecast = ref.watch(forecastProvider).forecast;
     final format = ref.watch(formatProvider);
+    final texts = format.texts;
     final now = forecast?.clock.local(ref.watch(nowProvider)());
     final hours = now == null ? const <AirQuality>[] : forecast!.airFrom(now);
 
     // Such as after a refresh that came without it.
     if (hours.isEmpty) {
-      return const SettingsPage(
-        title: 'Air quality',
-        children: [Text("Air quality isn't available right now.")],
+      return SettingsPage(
+        title: texts.airQuality,
+        children: [Text(texts.airUnavailable)],
       );
     }
     final current = hours.first;
 
     return SettingsPage(
-      title: 'Air quality',
+      title: texts.airQuality,
       children: [
         SettingsGroup(
-          title: 'Overview',
+          title: texts.overview,
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
@@ -81,7 +83,7 @@ class _AirScreenState extends ConsumerState<AirScreen> {
         ),
         _Pollutants(current, selected: _selected),
         SettingsGroup(
-          title: 'Next 24 hours',
+          title: texts.next24Hours,
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
@@ -94,7 +96,7 @@ class _AirScreenState extends ConsumerState<AirScreen> {
                   final AirQuality(:time, :level) = hours[i];
                   final hour = format.hour(time, now: now!);
                   return Spoken(
-                    label: [hour, '${level.number}', level.label],
+                    label: [hour, '${level.number}', texts.airLevel(level)],
                     child: Column(
                       spacing: 6,
                       children: [
@@ -140,16 +142,18 @@ class _Pollutants extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     final pollutants = air.worstFirst;
     // Always next to each other, because of the order.
     final forward = selected == null ? null : air.pollutantsAt(selected!);
 
     return Section(
       title: switch (selected) {
-        null => 'What is in the air',
-        final level when forward!.isEmpty =>
-          'Nothing in the air is ${level.label.toLowerCase()}',
-        final level => 'What is in the air • ${level.label}',
+        null => texts.inTheAir,
+        final level when forward!.isEmpty => texts.nothingInTheAirAt(
+          texts.inSentence(texts.airLevel(level)),
+        ),
+        final level => texts.inTheAirAt(texts.airLevel(level)),
       },
       child: Column(
         spacing: _gap,
@@ -222,24 +226,25 @@ class _Pollutants extends StatelessWidget {
   }
 }
 
-class _PollutantRow extends StatelessWidget {
+class _PollutantRow extends ConsumerWidget {
   const _PollutantRow(this.pollutant, this.amount);
 
   final Pollutant pollutant;
   final double amount;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final format = ref.watch(formatProvider);
+    final name = format.texts.pollutant(pollutant);
     final level = pollutant.levelOf(amount);
+    final levelName = format.texts.airLevel(level);
     final small = TextStyle(fontSize: 12, color: context.colors.muted);
 
     return Spoken(
       label: [
-        pollutant.label,
-        level.label,
-        formatAmount(
-          amount,
-        ).replaceFirst('µg/m³', 'micrograms per cubic metre'),
+        name,
+        levelName,
+        format.spokenConcentration(amount),
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -260,9 +265,9 @@ class _PollutantRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${pollutant.label} (${pollutant.symbol})'),
+                  Text('$name (${pollutant.symbol})'),
                   Text(
-                    '${level.label} • ${formatAmount(amount)}',
+                    '$levelName • ${format.concentration(amount)}',
                     style: small,
                   ),
                 ],

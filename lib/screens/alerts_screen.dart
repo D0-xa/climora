@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/format/weather_format.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/weather_alert.dart';
 import 'package:climora/state/forecast.dart';
 import 'package:climora/state/services.dart';
@@ -49,14 +50,13 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         now == null ? const <WeatherAlert>[] : forecast!.alertsAt(now);
 
     return SettingsPage(
-      title: 'Weather alerts',
+      title: context.texts.weatherAlerts,
       children: [
-        if (alerts.isEmpty) const Text('These alerts are over.'),
+        if (alerts.isEmpty) Text(context.texts.alertsOver),
         for (final alert in alerts) _Alert(alert, now: now!, format: format),
         // So nobody takes a missing alert as a sign that it is safe.
         Text(
-          'Alerts come from national weather agencies through OpenWeather. Some '
-          'may be missing, so follow local advice too.',
+          context.texts.alertsNote,
           style: TextStyle(fontSize: 12, color: context.colors.muted),
         ),
       ],
@@ -74,6 +74,7 @@ class _Alert extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = TextStyle(fontSize: 13, color: context.colors.muted);
+    final texts = format.texts;
     final end = format.moment(alert.end, now: now);
 
     return Material(
@@ -110,9 +111,11 @@ class _Alert extends StatelessWidget {
                       ),
                       Text(
                         alert.isInForce(now)
-                            ? 'In force until $end'
-                            : 'From ${format.moment(alert.start, now: now)} '
-                                'until $end',
+                            ? texts.inForceUntil(end)
+                            : texts.fromUntil(
+                              format.moment(alert.start, now: now),
+                              end,
+                            ),
                         style: muted,
                       ),
                     ],
@@ -122,7 +125,7 @@ class _Alert extends StatelessWidget {
             ),
             for (final part in alert.texts) LinkedText(part),
             if (alert.sender.isNotEmpty)
-              Text('Issued by ${alert.sender}', style: muted),
+              Text(texts.issuedBy(alert.sender), style: muted),
           ],
         ),
       ),

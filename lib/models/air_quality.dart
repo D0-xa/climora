@@ -3,31 +3,26 @@ import 'package:flutter/foundation.dart';
 /// OpenWeather's own scale, from 1 to 5. Other apps use other scales, so the
 /// number always goes with its name.
 enum AirLevel {
-  good('Good'),
-  fair('Fair'),
-  moderate('Moderate'),
-  poor('Poor'),
-  veryPoor('Very poor');
-
-  const AirLevel(this.label);
-
-  final String label;
+  good,
+  fair,
+  moderate,
+  poor,
+  veryPoor;
 
   int get number => index + 1;
 }
 
 /// The pollutants that decide the level.
 enum Pollutant {
-  fineDust('Fine dust', 'PM2.5', 'pm2_5', [10, 25, 50, 75]),
-  dust('Dust', 'PM10', 'pm10', [20, 50, 100, 200]),
-  ozone('Ozone', 'O₃', 'o3', [60, 100, 140, 180]),
-  nitrogenDioxide('Nitrogen dioxide', 'NO₂', 'no2', [40, 70, 150, 200]),
-  sulphurDioxide('Sulphur dioxide', 'SO₂', 'so2', [20, 80, 250, 350]),
-  carbonMonoxide('Carbon monoxide', 'CO', 'co', [4400, 9400, 12400, 15400]);
+  fineDust('PM2.5', 'pm2_5', [10, 25, 50, 75]),
+  dust('PM10', 'pm10', [20, 50, 100, 200]),
+  ozone('O₃', 'o3', [60, 100, 140, 180]),
+  nitrogenDioxide('NO₂', 'no2', [40, 70, 150, 200]),
+  sulphurDioxide('SO₂', 'so2', [20, 80, 250, 350]),
+  carbonMonoxide('CO', 'co', [4400, 9400, 12400, 15400]);
 
-  const Pollutant(this.label, this.symbol, this.key, this._limits);
+  const Pollutant(this.symbol, this.key, this._limits);
 
-  final String label;
   final String symbol;
 
   /// OpenWeather's name for it.

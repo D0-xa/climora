@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/theme/climora_colors.dart';
 
 import 'current_weather.dart';
@@ -48,7 +49,7 @@ class _LoadingWeatherState extends State<LoadingWeather>
         56;
 
     return Semantics(
-      label: 'Loading the weather',
+      label: context.texts.loadingWeather,
       liveRegion: true,
       container: true,
       child: FadeTransition(

@@ -1,11 +1,16 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:climora/format/names.dart';
 import 'package:climora/format/weather_format.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/units.dart';
 
 void main() {
+  final texts = lookupAppText(const Locale('en'));
+
   test('age', () {
-    String age(int minutes) => formatAge(Duration(minutes: minutes));
+    String age(int minutes) => texts.age(Duration(minutes: minutes));
     expect(age(-5), 'Now');
     expect(age(9), 'Now');
     expect(age(12), 'Updated 12 min ago');
@@ -15,8 +20,8 @@ void main() {
     expect(age(48 * 60), 'Updated 2 days ago');
   });
 
-  const metric = WeatherFormat(Units.metric);
-  const imperial = WeatherFormat(Units.imperial);
+  final metric = WeatherFormat(Units.metric);
+  final imperial = WeatherFormat(Units.imperial);
 
   test('temperature', () {
     expect(metric.temperature(21.4), '21°');
@@ -41,7 +46,7 @@ void main() {
     expect(metric.pressure(1013), '1,013');
     expect(metric.pressure(998), '998');
     expect(imperial.pressure(1013), '29.91');
-    const mmHg = WeatherFormat(Units(pressure: PressureUnit.mmHg));
+    final mmHg = WeatherFormat(const Units(pressure: PressureUnit.mmHg));
     expect(mmHg.pressure(1013.25), '760');
   });
 
@@ -60,17 +65,17 @@ void main() {
   });
 
   test('chance of rain rounds down to the nearest ten percent', () {
-    expect(formatChance(0), '0%');
-    expect(formatChance(0.09), '0%');
-    expect(formatChance(0.47), '40%');
+    expect(metric.chance(0), '0%');
+    expect(metric.chance(0.09), '0%');
+    expect(metric.chance(0.47), '40%');
     for (var i = 0; i <= 10; i++) {
-      expect(formatChance(i / 10), '${i * 10}%');
+      expect(metric.chance(i / 10), '${i * 10}%');
     }
   });
 
   test('wind description uses km/h thresholds', () {
     expect(
-      [1, 5, 10, 15, 20, 30].map((v) => describeWind(v.toDouble())),
+      [1, 5, 10, 15, 20, 30].map((v) => texts.windStrength(v.toDouble())),
       ['Calm', 'Light', 'Moderate', 'Strong', 'Storm', 'Severe'],
     );
   });
@@ -78,10 +83,10 @@ void main() {
   test('days and hours', () {
     final now = DateTime.utc(2026, 12, 24, 14, 20);
     final later = DateTime.utc(2026, 12, 30, 14);
-    expect(formatDay(now, DayStyle.long, now: now), 'Today');
-    expect(formatDay(later, DayStyle.weekday, now: now), 'Wed');
-    expect(formatDay(later, DayStyle.short, now: now), 'Wed 30 Dec');
-    expect(formatDay(later, DayStyle.medium, now: now), 'Wednesday 30 Dec');
+    expect(metric.day(now, DayStyle.long, now: now), 'Today');
+    expect(metric.day(later, DayStyle.weekday, now: now), 'Wed');
+    expect(metric.day(later, DayStyle.short, now: now), 'Wed 30 Dec');
+    expect(metric.day(later, DayStyle.medium, now: now), 'Wednesday 30 Dec');
     expect(metric.hour(DateTime.utc(2026, 12, 24, 14), now: now), 'Now');
     expect(metric.hour(later, now: now), '14:00');
   });
@@ -99,7 +104,7 @@ void main() {
   });
 
   test('12-hour time', () {
-    const format = WeatherFormat(Units.metric, twentyFourHour: false);
+    final format = WeatherFormat(Units.metric, twentyFourHour: false);
     final now = DateTime.utc(2026, 12, 24, 14, 20);
     DateTime at(int hour, [int minute = 0]) =>
         DateTime.utc(2026, 12, 25, hour, minute);

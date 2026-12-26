@@ -20,6 +20,7 @@ class Watch {
   const Watch({
     required this.choices,
     required this.twentyFourHour,
+    required this.language,
     required this.savedAt,
     this.place,
     this.picked = false,
@@ -33,6 +34,8 @@ class Watch {
       follow: json['follow'] as bool,
     ),
     twentyFourHour: json['twentyFourHour'] as bool,
+    // Missing from one that an older version saved.
+    language: json['language'] as String? ?? 'en',
     savedAt: _time(json['savedAt'])!,
     place: _city(json['place']),
     picked: json['picked'] as bool,
@@ -41,6 +44,9 @@ class Watch {
 
   final NotificationChoices choices;
   final bool twentyFourHour;
+
+  /// The code of the language that the app is in.
+  final String language;
 
   /// When the weather at [place] was fetched.
   final DateTime savedAt;
@@ -59,6 +65,7 @@ class Watch {
     'rain': choices.rain,
     'follow': choices.follow,
     'twentyFourHour': twentyFourHour,
+    'language': language,
     'savedAt': savedAt.millisecondsSinceEpoch,
     'place': place?.toMap(),
     'picked': picked,

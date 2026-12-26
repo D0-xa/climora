@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/format/names.dart';
 import 'package:climora/format/weather_format.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/state/forecast.dart';
 import 'package:climora/state/services.dart';
@@ -110,7 +112,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen>
       appBar: AppBar(
         backgroundColor: background,
         scrolledUnderElevation: 2,
-        title: Text('${days.length}-day forecast'),
+        title: Text(context.texts.dayForecast(days.length)),
         bottom: TabBar(
           controller: _tabs,
           padding: const EdgeInsets.symmetric(horizontal: _TabSizes.barPadding),
@@ -197,7 +199,7 @@ class _TabSizes {
         (
           day: textWidth(
             context,
-            formatDay(day.date, DayStyle.weekday, now: now),
+            format.day(day.date, DayStyle.weekday, now: now),
             _DayTab.dayStyle(context),
           ),
           temperatures: textWidth(
@@ -296,7 +298,7 @@ class _DayTab extends ConsumerWidget {
     final colors = context.colors;
 
     final name = Text(
-      formatDay(day.date, DayStyle.weekday, now: now),
+      format.day(day.date, DayStyle.weekday, now: now),
       style: dayStyle(context),
       maxLines: 1,
     );
@@ -388,12 +390,12 @@ class _DayPage extends ConsumerWidget {
           ],
           second: [
             Section(
-              title: 'Daily conditions',
+              title: context.texts.dailyConditions,
               child: CardGrid(
                 children: [
-                  WindCard(conditions, title: 'Max wind'),
-                  HumidityCard(conditions, title: 'Average humidity'),
-                  UvCard(conditions, title: 'Max UV index'),
+                  WindCard(conditions, title: context.texts.maxWind),
+                  HumidityCard(conditions, title: context.texts.averageHumidity),
+                  UvCard(conditions, title: context.texts.maxUvIndex),
                   SunCard(
                     conditions,
                     now: isToday ? now : null,
@@ -413,19 +415,22 @@ class _DayPage extends ConsumerWidget {
   Widget _headline(BuildContext context, WeatherFormat format) {
     final text = Theme.of(context).textTheme.bodySmall!;
     final description = [
-      day.sky.description,
-      day.summary,
+      format.texts.sky(day.sky),
+      // OpenWeather only writes these in English.
+      if (format.texts.localeName == 'en') day.summary,
     ].where((text) => text.isNotEmpty).join('\n');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        Text(formatDay(day.date, DayStyle.long, now: now), style: text),
+        Text(format.day(day.date, DayStyle.long, now: now), style: text),
         Spoken(
           label: [
-            'High ${format.temperature(day.max)}',
-            'low ${format.temperature(day.min)}',
+            format.texts.highOf(format.temperature(day.max)),
+            format.texts.inSentence(
+              format.texts.lowOf(format.temperature(day.min)),
+            ),
           ],
           child: FittedBox(
             fit: BoxFit.scaleDown,

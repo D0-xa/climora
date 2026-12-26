@@ -1,21 +1,39 @@
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:intl/intl.dart';
 
-import 'package:climora/models/next_hour.dart';
+import 'package:climora/l10n/l10n.dart';
+import 'package:climora/models/air_quality.dart';
 import 'package:climora/models/units.dart';
 
+import 'names.dart';
+
 /// Turns the raw metric values in the models into text, the way the user chose to
-/// read them.
+/// read them, in their language.
+///
+/// Languages other than English need `loadDates` first.
 class WeatherFormat {
-  const WeatherFormat(this.units, {this.twentyFourHour = true});
+  WeatherFormat(this.units, {this.twentyFourHour = true, AppText? texts})
+    : texts = texts ?? lookupAppText(const Locale('en'));
 
   final Units units;
   final bool twentyFourHour;
+  final AppText texts;
+
+  String get _locale => texts.localeName;
+  bool get _isEnglish => _locale == 'en';
+
+  String _number(double value, {required int decimals}) =>
+      (NumberFormat.decimalPattern(_locale)
+            ..turnOffGrouping()
+            ..minimumFractionDigits = decimals
+            ..maximumFractionDigits = decimals)
+          .format(value);
 
   String get speedUnit => switch (units.wind) {
     WindUnit.kmh => 'km/h',
     WindUnit.mph => 'mph',
     WindUnit.metresPerSecond => 'm/s',
-    WindUnit.knots => 'kn',
+    WindUnit.knots => texts.knotsShort,
   };
 
   String get pressureUnit => switch (units.pressure) {
@@ -26,7 +44,7 @@ class WeatherFormat {
 
   String get precipitationUnit => switch (units.precipitation) {
     PrecipitationUnit.mm => 'mm',
-    PrecipitationUnit.inches => 'in',
+    PrecipitationUnit.inches => texts.inchesShort,
   };
 
   String temperature(double celsius) {
@@ -50,47 +68,52 @@ class WeatherFormat {
   }
 
   String pressure(double hPa) => switch (units.pressure) {
-    PressureUnit.mbar => NumberFormat('#,##0', 'en').format(hPa),
-    PressureUnit.inHg => (hPa * 0.02953).toStringAsFixed(2),
+    // Other languages leave a number this short in one piece.
+    PressureUnit.mbar =>
+      _isEnglish
+          ? NumberFormat('#,##0', 'en').format(hPa)
+          : '${hPa.round()}',
+    PressureUnit.inHg => _number(hPa * 0.02953, decimals: 2),
     PressureUnit.mmHg => '${(hPa * 0.750062).round()}',
   };
 
   /// A total, such as a whole day's.
   String precipitation(double mm) => switch (units.precipitation) {
-    PrecipitationUnit.mm => mm.toStringAsFixed(1),
-    PrecipitationUnit.inches => (mm / 25.4).toStringAsFixed(2),
+    PrecipitationUnit.mm => _number(mm, decimals: 1),
+    PrecipitationUnit.inches => _number(mm / 25.4, decimals: 2),
   };
 
   /// A single hour's amount, where a trace would otherwise round to zero.
   String hourlyPrecipitation(double mm) {
-    if (units.precipitation == PrecipitationUnit.mm) {
-      return mm < 0.25 ? '<0.25' : mm.toStringAsFixed(1);
-    }
-    final inches = mm / 25.4;
-    return inches < 0.01 ? '<0.01' : inches.toStringAsFixed(2);
+    final isMm = units.precipitation == PrecipitationUnit.mm;
+    final least = isMm ? 0.25 : 0.01;
+    final amount = isMm ? mm : mm / 25.4;
+    return amount < least
+        ? '<${_number(least, decimals: 2)}'
+        : _number(amount, decimals: isMm ? 1 : 2);
   }
 
   /// Units the way a screen reader should say them.
   String get spokenSpeedUnit => switch (units.wind) {
-    WindUnit.kmh => 'kilometres per hour',
-    WindUnit.mph => 'miles per hour',
-    WindUnit.metresPerSecond => 'metres per second',
-    WindUnit.knots => 'knots',
+    WindUnit.kmh => texts.kmhSpoken,
+    WindUnit.mph => texts.mphSpoken,
+    WindUnit.metresPerSecond => texts.metresPerSecondSpoken,
+    WindUnit.knots => texts.knotsSpoken,
   };
 
   String get spokenPrecipitationUnit => switch (units.precipitation) {
-    PrecipitationUnit.mm => 'millimetres',
-    PrecipitationUnit.inches => 'inches',
+    PrecipitationUnit.mm => texts.mmSpoken,
+    PrecipitationUnit.inches => texts.inchesSpoken,
   };
 
   String get spokenPressureUnit => switch (units.pressure) {
-    PressureUnit.mbar => 'millibars',
-    PressureUnit.inHg => 'inches of mercury',
-    PressureUnit.mmHg => 'millimetres of mercury',
+    PressureUnit.mbar => texts.mbarSpoken,
+    PressureUnit.inHg => texts.inHgSpoken,
+    PressureUnit.mmHg => texts.mmHgSpoken,
   };
 
   String time(DateTime time) =>
-      DateFormat(twentyFourHour ? 'HH:mm' : 'h:mm a').format(time);
+      DateFormat(twentyFourHour ? 'HH:mm' : 'h:mm a', _locale).format(time);
 
   /// A time within a few weeks of [now], with the day unless it is today.
   ///
@@ -101,56 +124,81 @@ class WeatherFormat {
     // A weekday alone could mean this week or the next.
     final isNear = time.difference(now).inDays.abs() < 6;
     final style = isNear ? DayStyle.weekday : DayStyle.short;
-    return '${formatDay(time, style, now: now)} $clock';
+    return '${_date(time, style)} $clock';
   }
 
   /// The start of an hour, kept short because many sit side by side.
   ///
   /// [now] must be the local time at the same place as [hour].
   String hour(DateTime hour, {required DateTime now}) {
-    if (isSameDay(hour, now) && hour.hour == now.hour) return 'Now';
+    if (isSameDay(hour, now) && hour.hour == now.hour) return texts.now;
     // Some places are half an hour off, so theirs don't start at zero minutes.
     return twentyFourHour || hour.minute != 0
         ? time(hour)
-        : DateFormat('h a').format(hour);
+        : DateFormat('h a', _locale).format(hour);
   }
-}
 
-/// Rounds down to the nearest ten percent, so a small chance isn't overstated.
-String formatChance(double pop) =>
-    // Nudged up first: 0.7 * 10 can come out just below 7.
-    '${((pop * 10 + 1e-9).floor() * 10).clamp(0, 100)}%';
-
-String spokenChance(double pop) =>
-    '${formatChance(pop)} chance of precipitation';
-
-/// When rain or snow starts or stops, such as "Light rain starting in 32 min".
-///
-/// Set [roughly] where the minutes don't count down.
-String describeNextHour(NextHour next, {bool roughly = false}) {
-  final NextHour(:startsIn, :stopsIn, :returnsIn, :peak, :minutes) = next;
-  // The usual limits for rain, in mm per hour.
-  final strength = switch (peak) {
-    < 2.5 => 'Light',
-    < 7.6 => 'Moderate',
-    _ => 'Heavy',
-  };
-  final what = switch (next.kind) {
-    PrecipitationKind.rain => '$strength rain',
-    PrecipitationKind.snow => '$strength snow',
-    PrecipitationKind.both => '$strength rain and snow',
-  };
-
-  if (startsIn > 0) {
-    return '$what starting in ${roughly ? 'about ' : ''}$startsIn min';
+  /// [day] by itself, or "Today".
+  String day(DateTime day, DayStyle style, {required DateTime now}) {
+    if (isSameDay(day, now)) return texts.today;
+    final date = _date(day, style);
+    // Many languages write days in lower case, but not at the start of a line.
+    return date[0].toUpperCase() + date.substring(1);
   }
-  if (stopsIn == null) {
-    final length = minutes.length;
-    return '$what for at least the next '
-        '${length < 55 ? '$length min' : 'hour'}';
+
+  String _date(DateTime day, DayStyle style) {
+    if (_isEnglish) return DateFormat(style.english).format(day);
+
+    final short = DateFormat.MMMEd(_locale);
+    return switch (style) {
+      DayStyle.weekday => DateFormat.E(_locale),
+      DayStyle.short => short,
+      DayStyle.medium => DateFormat(
+        short.pattern!.replaceFirst(RegExp('E+'), 'EEEE'),
+        _locale,
+      ),
+      DayStyle.long => DateFormat.MMMMEEEEd(_locale),
+    }.format(day);
   }
-  return '$what stopping in $stopsIn min'
-      '${returnsIn == null ? '' : ', back in $returnsIn min'}';
+
+  String percent(num whole) => '${whole.round()}$percentSign';
+
+  /// Some languages put a space in front.
+  String get percentSign =>
+      NumberFormat.percentPattern(_locale).format(0).substring(1);
+
+  /// Rounds down to the nearest ten percent, so a small chance isn't overstated.
+  String chance(double pop) =>
+      // Nudged up first: 0.7 * 10 can come out just below 7.
+      percent(((pop * 10 + 1e-9).floor() * 10).clamp(0, 100));
+
+  String spokenChance(double pop) => texts.chanceOfPrecipitation(chance(pop));
+
+  /// How much of a pollutant there is.
+  String concentration(double amount) => '${_concentration(amount)} µg/m³';
+
+  String spokenConcentration(double amount) =>
+      texts.microgramsSpoken(_concentration(amount));
+
+  String _concentration(double amount) =>
+      _number(amount, decimals: amount < 10 ? 1 : 0);
+
+  /// A slice of the air quality wheel, for screen readers.
+  String airSlice(AirQuality air, AirLevel level) {
+    final name = texts.airLevel(level);
+    final progress = air.progressAt(level);
+    if (progress == null) return texts.nothingAtLevel(name);
+    return [
+      name,
+      texts.pollutantCount(air.pollutantsAt(level).length),
+      // Nothing comes after the last level.
+      if (level != AirLevel.values.last)
+        texts.wayToLevel(
+          percent((progress * 100).round()),
+          texts.inSentence(texts.airLevel(AirLevel.values[level.index + 1])),
+        ),
+    ].join(', ');
+  }
 }
 
 bool isSameDay(DateTime a, DateTime b) =>
@@ -169,39 +217,8 @@ enum DayStyle {
   /// Wednesday 24 September
   long('EEEE d MMMM');
 
-  const DayStyle(this.pattern);
+  const DayStyle(this.english);
 
-  final String pattern;
-}
-
-String formatDay(DateTime day, DayStyle style, {required DateTime now}) =>
-    isSameDay(day, now) ? 'Today' : DateFormat(style.pattern).format(day);
-
-String describeWind(double metresPerSecond) {
-  final kmPerHour = metresPerSecond * 3.6;
-  if (kmPerHour < 6) return 'Calm';
-  if (kmPerHour < 20) return 'Light';
-  if (kmPerHour < 39) return 'Moderate';
-  if (kmPerHour < 62) return 'Strong';
-  if (kmPerHour < 101) return 'Storm';
-  return 'Severe';
-}
-
-String describeWindDirection(double degrees) {
-  if (degrees < 11 || degrees > 349) return 'From north';
-  if (degrees < 80) return 'From northeast';
-  if (degrees < 101) return 'From east';
-  if (degrees < 170) return 'From southeast';
-  if (degrees < 191) return 'From south';
-  if (degrees < 260) return 'From southwest';
-  if (degrees < 281) return 'From west';
-  return 'From northwest';
-}
-
-/// How old weather is, or "Now" for as long as OpenWeather has nothing newer.
-String formatAge(Duration age) {
-  if (age.inMinutes < 10) return 'Now';
-  if (age.inHours < 1) return 'Updated ${age.inMinutes} min ago';
-  if (age.inDays < 2) return 'Updated ${age.inHours} h ago';
-  return 'Updated ${age.inDays} days ago';
+  /// Other languages have an order of their own.
+  final String english;
 }

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/theme/climora_colors.dart';
 
 import 'moon.dart';
@@ -410,9 +411,9 @@ class SunTimes extends StatelessWidget {
         timeHeight: _heightOf(time, scaler),
       ),
       children: [
-        text(_SunText.sunriseLabel, 'Sunrise', label),
+        text(_SunText.sunriseLabel, context.texts.sunrise, label),
         text(_SunText.sunriseTime, sunrise, time),
-        text(_SunText.sunsetLabel, 'Sunset', label),
+        text(_SunText.sunsetLabel, context.texts.sunset, label),
         text(_SunText.sunsetTime, sunset, time),
       ],
     );

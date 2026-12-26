@@ -112,6 +112,7 @@ class FakeNotifications implements Notifications {
     required String title,
     required String body,
     required NotificationTarget target,
+    required ({String name, String hint}) channel,
     required Duration lifetime,
   }) async => shown.add((id: id, title: title, body: body, target: target));
 }

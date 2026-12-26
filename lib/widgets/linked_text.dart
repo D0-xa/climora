@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/format/links.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/state/services.dart';
 import 'package:climora/theme/climora_colors.dart';
 
@@ -58,11 +59,12 @@ class _LinkedTextState extends ConsumerState<LinkedText> {
   }
 
   Future<void> _open(Uri link) async {
+    final texts = context.texts;
     final messages = ScaffoldMessenger.of(context);
     if (await ref.read(openLinkProvider)(link)) return;
     messages
       ..clearSnackBars()
-      ..showSnackBar(const SnackBar(content: Text("Can't open this link")));
+      ..showSnackBar(SnackBar(content: Text(texts.cannotOpenLink)));
   }
 
   @override

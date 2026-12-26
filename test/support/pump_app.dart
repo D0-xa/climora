@@ -53,7 +53,12 @@ extension PumpApp on WidgetTester {
     await pumpAndSettle();
     await tap(find.text(option).last);
     await pumpAndSettle();
-    await pageBack();
+    await goBack();
+  }
+
+  /// Like `pageBack`, which only knows the button in English.
+  Future<void> goBack() async {
+    await tap(find.byType(BackButton));
     await pumpAndSettle();
   }
 

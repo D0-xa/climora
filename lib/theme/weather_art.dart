@@ -106,13 +106,13 @@ IconData alertIcon(List<String> tags) {
 
 /// The World Health Organization's levels, with the colours it gives them.
 enum UvLevel {
-  low('Low', Color(0xff3ea72d)),
-  moderate('Moderate', Color(0xfffff300)),
-  high('High', Color(0xfff18b00)),
-  veryHigh('Very high', Color(0xffe53210)),
-  extreme('Extreme', Color(0xffb567a4));
+  low(Color(0xff3ea72d)),
+  moderate(Color(0xfffff300)),
+  high(Color(0xfff18b00)),
+  veryHigh(Color(0xffe53210)),
+  extreme(Color(0xffb567a4));
 
-  const UvLevel(this.label, this.color);
+  const UvLevel(this.color);
 
   factory UvLevel.of(double index) => switch (index.round()) {
     < 3 => low,
@@ -122,7 +122,6 @@ enum UvLevel {
     _ => extreme,
   };
 
-  final String label;
   final Color color;
 }
 

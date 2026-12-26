@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/data/device_location.dart';
 import 'package:climora/data/weather_exception.dart';
-import 'package:climora/format/failure_text.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/state/forecast.dart';
 import 'package:climora/state/location.dart';
 import 'package:climora/theme/climora_colors.dart';
@@ -17,13 +18,13 @@ class ProblemView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => _Message(
     icon: Icons.error_outline,
-    title: describeFailure(failure),
+    title: context.texts.failure(failure),
     text: switch (failure) {
       WeatherFailure.offline ||
-      WeatherFailure.timeout => 'Check your connection and try again',
-      _ => 'Weather data is currently unavailable',
+      WeatherFailure.timeout => context.texts.checkConnection,
+      _ => context.texts.dataUnavailable,
     },
-    button: 'Try again',
+    button: context.texts.tryAgain,
     buttonIcon: Icons.refresh_rounded,
     onPressed:
         () => ref.read(forecastProvider.notifier).refresh(retrying: true),
@@ -40,28 +41,28 @@ class LocationNeededView extends ConsumerWidget {
     final problem =
         ref.watch(locationProvider.select((s) => s.problem)) ??
         LocationProblem.unavailable;
+    final texts = context.texts;
     final isNew = problem == LocationProblem.permissionNeeded;
 
     return _Message(
       icon: isNew ? Icons.location_on_outlined : Icons.location_off_outlined,
       title:
           isNew
-              ? 'See the weather where you are'
-              : describeLocationProblem(problem),
+              ? texts.seeWeatherHere
+              : texts.locationProblem(problem),
       text: switch (problem) {
         LocationProblem.permissionNeeded =>
-          'Climora uses your location to look up the weather there. '
-              'You can also search for a city instead.',
+          texts.locationWhy,
         LocationProblem.permissionDenied || LocationProblem.permissionBlocked =>
-          'Allow it to see the weather where you are, or search for a city.',
+          texts.locationAllow,
         LocationProblem.serviceOff =>
-          'Turn it on to see the weather where you are, or search for a city.',
-        LocationProblem.unavailable => 'Try again, or search for a city.',
+          texts.locationTurnOn,
+        LocationProblem.unavailable => texts.locationTryAgain,
       },
       button:
           problem == LocationProblem.unavailable
-              ? 'Try again'
-              : 'Use my location',
+              ? texts.tryAgain
+              : texts.useMyLocation,
       buttonIcon: Icons.my_location_rounded,
       onPressed:
           () => ref

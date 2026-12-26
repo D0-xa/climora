@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/format/names.dart';
 import 'package:climora/format/weather_format.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
@@ -14,14 +16,19 @@ import 'hourly_strip.dart';
 import 'layout.dart';
 
 enum _Detail {
-  precipitation('Precipitation', Icons.cloudy_snowing),
-  wind('Wind', Icons.navigation),
-  humidity('Humidity', Icons.water_drop);
+  precipitation(Icons.cloudy_snowing),
+  wind(Icons.navigation),
+  humidity(Icons.water_drop);
 
-  const _Detail(this.label, this.icon);
+  const _Detail(this.icon);
 
-  final String label;
   final IconData icon;
+
+  String name(AppText texts) => switch (this) {
+    precipitation => texts.precipitation,
+    wind => texts.wind,
+    humidity => texts.humidity,
+  };
 }
 
 /// Hour by hour precipitation, wind or humidity, whichever is picked.
@@ -51,25 +58,26 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
   @override
   Widget build(BuildContext context) {
     final format = ref.watch(formatProvider);
+    final texts = format.texts;
     final day = widget.day;
 
     final (heading, value, unit, item) = switch (_selected) {
       _Detail.precipitation => (
-        'amount',
+        widget.isToday ? texts.todaysAmount : texts.dayAmount,
         format.precipitation(day.precipitation),
         ' ${format.precipitationUnit}',
         _precipitation,
       ),
       _Detail.wind => (
-        'high',
+        widget.isToday ? texts.todaysHigh : texts.dayHigh,
         format.windSpeed(day.conditions.windSpeed),
-        ' ${format.speedUnit} • ${describeWind(day.conditions.windSpeed)}',
+        ' ${format.speedUnit} • ${texts.windStrength(day.conditions.windSpeed)}',
         _wind,
       ),
       _Detail.humidity => (
-        'average',
+        widget.isToday ? texts.todaysAverage : texts.dayAverage,
         '${day.conditions.humidity.round()}',
-        '%',
+        format.percentSign,
         _humidity,
       ),
     };
@@ -78,7 +86,7 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
         _hours.every((hour) => hour.precipitation == 0 && hour.pop == 0);
 
     return Section(
-      title: 'Hourly details',
+      title: texts.hourlyDetails,
       child: WeatherCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
         child: Column(
@@ -99,7 +107,7 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.isToday ? "Today's $heading" : 'Day $heading',
+                    heading,
                     style: TextStyle(fontSize: 12, color: context.colors.muted),
                   ),
                   Text.rich(
@@ -122,7 +130,7 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Center(
                   child: Text(
-                    'No precipitation expected',
+                    texts.noPrecipitation,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16, color: context.colors.muted),
                   ),
@@ -163,18 +171,27 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
     format.hour(hour.time, now: widget.now),
     ...switch (_selected) {
       _Detail.precipitation => [
-        spokenChance(hour.pop),
+        format.spokenChance(hour.pop),
         if (hour.precipitation > 0)
-          '${format.hourlyPrecipitation(hour.precipitation).replaceFirst('<', 'less than ')} '
+          '${_spokenAmount(format, hour.precipitation)} '
               '${format.spokenPrecipitationUnit}',
       ],
       _Detail.wind => [
         '${format.windSpeed(hour.windSpeed)} ${format.spokenSpeedUnit}',
-        describeWindDirection(hour.windDegrees),
+        format.texts.windDirection(hour.windDegrees),
       ],
-      _Detail.humidity => ['${hour.humidity.round()}% humidity'],
+      _Detail.humidity => [
+        format.texts.humidityOf(format.percent(hour.humidity)),
+      ],
     },
   ];
+
+  static String _spokenAmount(WeatherFormat format, double mm) {
+    final amount = format.hourlyPrecipitation(mm);
+    return amount.startsWith('<')
+        ? format.texts.lessThan(amount.substring(1))
+        : amount;
+  }
 
   Widget _button(BuildContext context, _Detail detail) {
     final colors = context.colors;
@@ -186,7 +203,7 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
         selected: selected,
         child: OutlinedButton.icon(
           onPressed: () => setState(() => _selected = detail),
-          label: Text(detail.label),
+          label: Text(detail.name(context.texts)),
           icon:
               detail == _Detail.wind
                   ? Transform.rotate(angle: math.pi / 4, child: icon)
@@ -247,7 +264,7 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
           borderRadius: BorderRadius.circular((5 + amount * 1.5).clamp(5, 10)),
         ),
       ),
-      _label(context, formatChance(hour.pop), strong: true),
+      _label(context, format.chance(hour.pop), strong: true),
     ];
   }
 
@@ -278,7 +295,7 @@ class _HourDetailsState extends ConsumerState<HourDetails> {
   ) {
     final fraction = (hour.humidity / 100).clamp(0.0, 1.0);
     return [
-      _label(context, '${hour.humidity.round()}%', strong: true),
+      _label(context, format.percent(hour.humidity), strong: true),
       Container(
         width: 32,
         height: 82 * fraction,

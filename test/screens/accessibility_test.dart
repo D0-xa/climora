@@ -32,9 +32,9 @@ void main() {
     await tester.pumpClimora(world, size: tall);
 
     for (final label in [
-      'London, England, GB, Now, 12°, Clouds, feels like 12°, high 20°, low 5°',
-      'Now, 10°, Clouds, 40% chance of precipitation',
-      '16:00, 12°, Clouds, 40% chance of precipitation',
+      'London, England, GB, Now, 12°, Broken clouds, feels like 12°, high 20°, low 5°',
+      'Now, 10°, Broken clouds, 40% chance of precipitation',
+      '16:00, 12°, Broken clouds, 40% chance of precipitation',
       'Wind, 18 kilometres per hour, Light, From northeast',
       'Humidity, 80%, Dew point 9°',
       'UV index, 1, Low',
@@ -49,7 +49,7 @@ void main() {
     expect(find.bySemanticsLabel('Dew point 9°'), findsNothing);
 
     final friday = find.bySemanticsLabel(
-      'Friday 25 December, Clouds, high 21°, low 6°, '
+      'Friday 25 December, Broken clouds, high 21°, low 6°, '
       '40% chance of precipitation',
     );
     expect(

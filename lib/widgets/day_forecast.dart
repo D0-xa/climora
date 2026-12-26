@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:climora/format/names.dart';
 import 'package:climora/format/weather_format.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/screens/forecast_screen.dart';
 import 'package:climora/state/settings.dart';
@@ -28,7 +30,7 @@ class DayForecast extends ConsumerWidget {
     const inner = Radius.circular(5);
 
     return Section(
-      title: '${days.length}-day forecast',
+      title: context.texts.dayForecast(days.length),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final columns = _Columns.fit(
@@ -89,11 +91,11 @@ List<String> describeDay(
   WeatherFormat format, {
   required DateTime now,
 }) => [
-  formatDay(day.date, DayStyle.long, now: now),
-  day.sky.description,
-  'high ${format.temperature(day.max)}',
-  'low ${format.temperature(day.min)}',
-  if (day.pop >= 0.1) spokenChance(day.pop),
+  format.day(day.date, DayStyle.long, now: now),
+  format.texts.sky(day.sky),
+  format.texts.inSentence(format.texts.highOf(format.temperature(day.max))),
+  format.texts.inSentence(format.texts.lowOf(format.temperature(day.min))),
+  if (day.pop >= 0.1) format.spokenChance(day.pop),
 ];
 
 /// Where things go in a row. Shared by all rows, so the icons line up.
@@ -120,7 +122,7 @@ class _Columns {
         .map((t) => textWidth(context, t, text.merge(style)))
         .reduce(math.max);
 
-    final chance = widest(['100%'], _DayRow.chanceStyle);
+    final chance = widest([format.percent(100)], _DayRow.chanceStyle);
     final temperatures = widest([
       for (final day in days)
         '${format.temperature(day.max)}/${format.temperature(day.min)}',
@@ -137,7 +139,7 @@ class _Columns {
       (DayStyle.short, most),
     ]) {
       final needed =
-          _gap + widest(days.map((d) => formatDay(d.date, style, now: now)));
+          _gap + widest(days.map((d) => format.day(d.date, style, now: now)));
       if (needed <= limit) {
         return _Columns(
           dayStyle: style,
@@ -187,11 +189,11 @@ class _DayRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = Text(formatDay(day.date, columns.dayStyle, now: now));
+    final date = Text(format.day(day.date, columns.dayStyle, now: now));
     final chance = SizedBox(
       width: columns.chance,
       child: Text(
-        day.pop < 0.1 ? '' : formatChance(day.pop),
+        day.pop < 0.1 ? '' : format.chance(day.pop),
         textAlign: TextAlign.end,
         maxLines: 1,
         style: chanceStyle.copyWith(color: context.colors.rain),

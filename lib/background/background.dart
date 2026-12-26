@@ -9,6 +9,7 @@ import 'package:climora/data/device_location.dart';
 import 'package:climora/data/notifications.dart';
 import 'package:climora/data/open_weather_api.dart';
 import 'package:climora/data/watch_files.dart';
+import 'package:climora/l10n/l10n.dart';
 
 import 'weather_check.dart';
 
@@ -41,6 +42,7 @@ void runInBackground() {
     final client = http.Client();
     try {
       await dotenv.load();
+      await loadDates();
       await WeatherCheck(
         api: OpenWeatherApi(
           proxy: Uri.parse(dotenv.env['PROXY_URL']!),

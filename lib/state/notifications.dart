@@ -15,7 +15,11 @@ final notificationChoicesProvider =
 
 class NotificationChoicesNotifier extends Notifier<NotificationChoices> {
   @override
-  NotificationChoices build() => ref.watch(settingsStoreProvider).notifications;
+  NotificationChoices build() {
+    // The language and the clock are the background check's too.
+    ref.listen(formatProvider, (_, _) => sync());
+    return ref.watch(settingsStoreProvider).notifications;
+  }
 
   bool get _isOn => state.alerts || state.rain;
 
@@ -36,9 +40,11 @@ class NotificationChoicesNotifier extends Notifier<NotificationChoices> {
     final saved = ref.read(weatherRepositoryProvider).saved();
     final now = ref.read(nowProvider)();
     final forecast = saved.forecast;
+    final format = ref.read(formatProvider);
     final watch = Watch(
       choices: state,
-      twentyFourHour: ref.read(formatProvider).twentyFourHour,
+      twentyFourHour: format.twentyFourHour,
+      language: format.texts.localeName,
       savedAt: forecast?.fetchedAt ?? now,
       place: ref.read(settingsStoreProvider).forecast?.city,
       picked: saved.picked != null,

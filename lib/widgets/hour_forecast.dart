@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:climora/format/weather_format.dart';
+import 'package:climora/format/names.dart';
+import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/forecast.dart';
 import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
@@ -39,7 +40,7 @@ class HourForecast extends ConsumerWidget {
     final colors = context.colors;
 
     return Section(
-      title: 'Hourly forecast',
+      title: context.texts.hourlyForecast,
       child: WeatherCard(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: HourlyStrip(
@@ -54,8 +55,8 @@ class HourForecast extends ConsumerWidget {
               label: [
                 format.hour(hour.time, now: now),
                 format.temperature(hour.temp),
-                hour.sky.description,
-                if (hour.pop >= 0.1) spokenChance(hour.pop),
+                format.texts.sky(hour.sky),
+                if (hour.pop >= 0.1) format.spokenChance(hour.pop),
               ],
               child: Column(
                 children: [
@@ -70,7 +71,7 @@ class HourForecast extends ConsumerWidget {
                     maintainAnimation: true,
                     maintainState: true,
                     child: Text(
-                      formatChance(hour.pop),
+                      format.chance(hour.pop),
                       style: TextStyle(color: colors.rain, fontSize: 12),
                     ),
                   ),
