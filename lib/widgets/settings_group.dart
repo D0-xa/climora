@@ -43,18 +43,10 @@ class SettingsPage extends StatelessWidget {
 /// Each is a Material, not a coloured Container: list tiles paint their ripples
 /// on the nearest Material, so a Container would hide them.
 class SettingsGroup extends StatelessWidget {
-  const SettingsGroup({
-    required this.title,
-    required this.children,
-    this.wrap,
-    super.key,
-  });
+  const SettingsGroup({required this.title, required this.children, super.key});
 
   final String title;
   final List<Widget> children;
-
-  /// Something to put around a whole row, by its index.
-  final Widget Function(int index, Widget row)? wrap;
 
   @override
   Widget build(BuildContext context) {
@@ -67,17 +59,14 @@ class SettingsGroup extends StatelessWidget {
         spacing: 2,
         children: [
           for (final (i, child) in children.indexed)
-            (wrap ?? (_, row) => row)(
-              i,
-              Material(
-                color: context.colors.dialogTile,
-                clipBehavior: Clip.antiAlias,
-                borderRadius: BorderRadius.vertical(
-                  top: i == 0 ? outer : inner,
-                  bottom: i == children.length - 1 ? outer : inner,
-                ),
-                child: child,
+            Material(
+              color: context.colors.dialogTile,
+              clipBehavior: Clip.antiAlias,
+              borderRadius: BorderRadius.vertical(
+                top: i == 0 ? outer : inner,
+                bottom: i == children.length - 1 ? outer : inner,
               ),
+              child: child,
             ),
         ],
       ),
