@@ -30,5 +30,20 @@ List<String> describeAir(AirQuality air) => [
   adviceFor(air.level),
 ];
 
+/// A slice of the wheel, for screen readers.
+String describeSlice(AirQuality air, AirLevel level) {
+  final count = air.pollutantsAt(level).length;
+  final progress = air.progressAt(level);
+  if (progress == null) return '${level.label}, nothing in the air';
+  return [
+    level.label,
+    count == 1 ? '1 pollutant' : '$count pollutants',
+    // Nothing comes after the last level.
+    if (level != AirLevel.values.last)
+      '${(progress * 100).round()}% of the way to '
+          '${AirLevel.values[level.index + 1].label.toLowerCase()}',
+  ].join(', ');
+}
+
 String formatAmount(double amount) =>
     '${amount < 10 ? amount.toStringAsFixed(1) : amount.round()} µg/m³';

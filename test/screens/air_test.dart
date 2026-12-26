@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/widgets/air_card.dart';
+import 'package:climora/widgets/air_wheel.dart';
 import 'package:climora/widgets/condition_cards.dart';
 
 import '../support/fake_weather.dart';
@@ -88,5 +89,61 @@ void main() {
     expect(top('Dust (PM10)'), lessThan(top('Ozone (O₃)')));
     expect(find.text('Poor • 55 µg/m³'), findsOneWidget);
     expect(find.text('Good • 582 µg/m³'), findsOneWidget);
+  });
+
+  testWidgets('tapping a slice brings its pollutants forward', (tester) async {
+    world.weather.air =
+        (_) =>
+            airJson(level: 3, amounts: [19.5, 78.5, 57.6, 2.15, 0.7, 157.79]);
+    await tester.pumpClimora(world, size: const Size(411, 2400));
+    await tester.tap(find.byType(AirCard));
+    await tester.pumpAndSettle();
+
+    double sizeOf(String text) =>
+        tester
+            .widget<AnimatedScale>(
+              find.ancestor(
+                of: find.text(text),
+                matching: find.byType(AnimatedScale),
+              ),
+            )
+            .scale;
+    const all = [
+      'Dust (PM10)',
+      'Fine dust (PM2.5)',
+      'Ozone (O₃)',
+      'Nitrogen dioxide (NO₂)',
+      'Carbon monoxide (CO)',
+      'Sulphur dioxide (SO₂)',
+    ];
+    List<String> forward() => all.where((t) => sizeOf(t) > 1).toList();
+    // Nothing is selected at first.
+    expect(all.map(sizeOf), everyElement(1));
+
+    final middle = tester.getCenter(find.byType(AirWheel));
+    Future<void> tap(Offset from) async {
+      await tester.tapAt(middle + from);
+      await tester.pumpAndSettle();
+    }
+
+    // The slices go clockwise, and the first one points up.
+    await tap(const Offset(0, -90));
+    expect(find.text('What is in the air • Good'), findsOneWidget);
+    expect(forward(), all.sublist(2));
+    await tap(const Offset(85, -28));
+    expect(find.text('What is in the air • Fair'), findsOneWidget);
+    expect(forward(), ['Fine dust (PM2.5)']);
+    await tap(const Offset(-53, 73));
+    expect(find.text('Nothing in the air is poor'), findsOneWidget);
+    expect(forward(), isEmpty);
+
+    // The same slice again, or the middle, lets go.
+    for (final last in const [Offset(53, 73), Offset.zero]) {
+      await tap(const Offset(53, 73));
+      expect(forward(), ['Dust (PM10)']);
+      await tap(last);
+      expect(find.text('What is in the air'), findsOneWidget);
+      expect(all.map(sizeOf), everyElement(1));
+    }
   });
 }

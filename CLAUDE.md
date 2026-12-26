@@ -88,6 +88,8 @@ All requests use metric units, and `WeatherFormat` converts, so changing units n
 
 It is optional: if it fails, or takes over 2 seconds longer than the weather, its card is left out. Read it with `Forecast.airFrom(now)`, which starts at the current hour. The level is on OpenWeather's own scale from 1 to 5, so always show its word with the number. `adviceFor` follows the British government's advice; don't make it more reassuring than its source.
 
+On the page, a slice of `AirWheel` is as full as its worst pollutant is through that level (`progressAt`), so fuller always means dirtier. OpenWeather gives the last level no end; it counts as full at twice where it starts. `air_icons.dart` draws the icons in code, on a 24 by 24 grid.
+
 `AirScale` plays its shake once per level, when it is first on screen. `ShardKick` is the motion as a function of time, so change its numbers there.
 
 ### Time
