@@ -98,7 +98,9 @@ On the page, a slice of `AirWheel` is as full as its worst pollutant is through 
 
 ### Day and night
 
-`daylightProvider` decides between the light and the dark theme, from the sun times of the place on screen. The phone's dark mode and the user have no say in it. `Forecast.isNightAt` uses the sun times of every day in the forecast, so the theme changes on time without a refresh or a connection. While another place loads, the old one's theme stays. Without any forecast, the phone's clock decides.
+`daylightProvider` decides between the light and the dark theme, from the sun times of the place on screen. The user has no say in it. `Forecast.isNightAt` uses the sun times of every day in the forecast, so the theme changes on time without a refresh or a connection. While another place loads, the old one's theme stays. Without any forecast, it follows the phone.
+
+`setLaunchTheme` has Android 12 and later keep the mode for the next launch screen, which is drawn before the app runs. Android then also reports that mode as the phone's, so it is given up again when there is no forecast.
 
 OpenWeather's `d` and `n` icon codes are from when it was fetched, and wrong where the sun stays up or down all day (McMurdo and Tromsø on 2026-12-26). So give `WeatherIcon` its `night` where the time is known.
 
