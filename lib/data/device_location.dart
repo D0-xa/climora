@@ -30,10 +30,13 @@ typedef LocationReading =
 class DeviceLocation {
   const DeviceLocation();
 
-  static const _settings = LocationSettings(
+  /// By default Android only accepts a position from the last 5 seconds. It
+  /// updates an approximate one every 10 minutes, so that would rarely be in time.
+  static final _settings = AndroidSettings(
     accuracy: LocationAccuracy.medium,
     distanceFilter: 100,
-    timeLimit: Duration(seconds: 15),
+    maxUpdateAge: _recent,
+    timeLimit: const Duration(seconds: 15),
   );
 
   /// How old a position the phone already has may be to use it straight away.
@@ -93,9 +96,25 @@ class DeviceLocation {
     }
   }
 
+  /// Android and Google's location service each remember a position. Google's can
+  /// have none for the app, such as just after an approximate location was
+  /// allowed, while Android's is minutes old.
   Future<Position?> _lastKnown() async {
+    final google = await _remembered(byAndroid: false);
+    if (google != null &&
+        DateTime.now().difference(google.timestamp) < _recent) {
+      return google;
+    }
+    final android = await _remembered(byAndroid: true);
+    if (google == null || android == null) return google ?? android;
+    return android.timestamp.isAfter(google.timestamp) ? android : google;
+  }
+
+  Future<Position?> _remembered({required bool byAndroid}) async {
     try {
-      return await Geolocator.getLastKnownPosition();
+      return await Geolocator.getLastKnownPosition(
+        forceAndroidLocationManager: byAndroid,
+      );
     } on PermissionDeniedException {
       rethrow;
     } on Exception catch (e) {
