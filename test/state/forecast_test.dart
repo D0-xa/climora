@@ -225,6 +225,88 @@ void main() {
     });
   });
 
+  group('makes no needless requests', () {
+    test('when going back to a place within 10 minutes', () async {
+      await start();
+      await notifier().show(_paris);
+      expect(oneCalls(), 2);
+      world.weather.requests.clear();
+
+      await notifier().showDeviceLocation();
+      expect(state().forecast!.city.name, 'London');
+      expect(state().city, isNull);
+      await notifier().show(_paris);
+      expect(state().forecast!.city, _paris);
+      expect(state().city, _paris);
+      expect(world.weather.requests, isEmpty);
+
+      world.now = testNow.add(const Duration(minutes: 11));
+      await notifier().showDeviceLocation();
+      expect(state().forecast!.fetchedAt, world.now);
+      expect(oneCalls(), 1);
+    });
+
+    test('when the user moved on before the answer', () async {
+      await start();
+      unawaited(notifier().show(_paris));
+      await notifier().showDeviceLocation();
+      await pumpEventQueue();
+      expect(state().forecast!.city.name, 'London');
+      expect(oneCalls(), 2);
+      await notifier().show(_paris);
+      expect(state().forecast!.city, _paris);
+      expect(oneCalls(), 2);
+    });
+
+    test('when refreshing during an update', () async {
+      await start();
+      world.now = testNow.add(const Duration(minutes: 20));
+      world.weather
+        ..requests.clear()
+        ..delay = const Duration(milliseconds: 50);
+      unawaited(notifier().refreshOnReturn());
+      await pumpEventQueue();
+      expect(state().isUpdating, isTrue);
+      await Future.wait([notifier().refresh(), notifier().refresh()]);
+      expect(state().forecast!.fetchedAt, world.now);
+      expect(oneCalls(), 1);
+    });
+
+    test('after a failure to go back to the device', () async {
+      await start();
+      await notifier().show(_paris);
+      world
+        ..now = testNow.add(const Duration(minutes: 20))
+        ..weather.requests.clear()
+        ..weather.oneCall = (_) => http.Response('{}', 500);
+      await notifier().showDeviceLocation();
+      await pumpEventQueue();
+      expect(state().failure, WeatherFailure.server);
+      expect(state().forecast!.city, _paris);
+      expect(oneCalls(), 1);
+    });
+
+    test('for the name of a place without one', () async {
+      world.weather.reverse = (_) => <Object>[];
+      await start();
+      world.now = testNow.add(const Duration(minutes: 20));
+      await notifier().refresh();
+      expect(oneCalls(), 2);
+      expect(world.weather.paths.where((p) => p.contains('reverse')), [
+        '/geo/1.0/reverse',
+      ]);
+    });
+  });
+
+  test('a picked city next to the device is not mistaken for it', () async {
+    const near = City(name: 'Soho', lat: 51.51, lon: -0.13, country: 'GB');
+    await start();
+    await notifier().show(near);
+    await notifier().show(_paris);
+    await notifier().showDeviceLocation();
+    expect(state().forecast!.city.name, 'London');
+  });
+
   test('refreshing keeps showing the picked city', () async {
     await start();
     await notifier().show(_paris);

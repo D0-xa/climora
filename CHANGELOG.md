@@ -95,6 +95,12 @@ All notable changes to Climora are listed here. The format follows
 
 ### Fixed
 
+- The app no longer loads weather it already has, such as when you go back to a city
+  within 10 minutes, pull to refresh during an update, or open the search list.
+- When loading failed on the way back to your location, everything was requested
+  twice.
+- The explanation of "Follow my location" names Android's option as your phone does,
+  also if the app is in another language.
 - Closing the search list no longer looks up the city you were already on.
 - With only an approximate location shared, finding it often took 15 seconds and
   then failed. The app now starts with the position the phone already has. If that

@@ -593,7 +593,13 @@ void main() {
 
       await openSearch(tester);
       expect(find.text('Paris'), findsOneWidget);
-      expect(find.text('18° • Light rain'), findsNWidgets(3));
+      expect(find.text('18° • Light rain'), findsNWidgets(2));
+      // The main screen's weather is the device's too.
+      expect(find.text('12° • Broken clouds'), findsOneWidget);
+      expect(
+        world.weather.paths.where((path) => path == '/data/2.5/weather'),
+        hasLength(2),
+      );
     });
 
     testWidgets('one city failing leaves the rest usable', (tester) async {
@@ -606,7 +612,7 @@ void main() {
       await tester.pumpClimora(world);
       await openSearch(tester);
       expect(find.text('Weather unavailable'), findsOneWidget);
-      expect(find.text('18° • Light rain'), findsNWidgets(2));
+      expect(find.text('18° • Light rain'), findsOneWidget);
     });
 
     testWidgets('undo brings a removed city back into the open list', (

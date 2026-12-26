@@ -61,7 +61,8 @@ State is managed with Riverpod 3, without code generation. There are no mutable 
 - **There is one `LocationSearch`,** which a `GlobalKey` moves between the two layouts. Creating a second one breaks the list that is still closing.
 - **Location may be approximate,** so it can jump about 2 km without the device moving. `City.isNear` allows for that. Android also slows down requests for a new approximate position, often past the 15-second limit, so `DeviceLocation` uses the last known one when it is under 10 minutes old. It asks both Google's service and Android itself, because Google's can have none for the app while Android does.
 - **A location is only "current" for 10 minutes** after the phone measured it (`isLocationCurrentProvider`). Then the search list offers the button again.
-- **Saved cities load only while the search list is open,** one `cityWeatherProvider` per city, kept for 10 minutes.
+- **Weather is never loaded twice.** `ForecastNotifier` remembers every place it loaded, for as long as that is fresh, so going back makes no request. `WeatherRepository` joins equal requests that are underway, and looks up the name of a place once. `test/state` counts the requests, so add a test there with anything new that makes them.
+- **Saved cities load only while the search list is open,** one `cityWeatherProvider` per city, kept for 10 minutes. It uses the main screen's weather if it can.
 - **Search waits 300 ms.** Each keystroke replaces `citySearchProvider`, which cancels the previous wait.
 - **Riverpod's automatic retry is turned off** in `main.dart`, because retries count towards the API quota. Tests must pass the same `retry`.
 
@@ -139,7 +140,7 @@ English, French, German, Portuguese (Brazil) and Spanish. `textsProvider` holds 
 - **Every new text goes into all five `.arb` files.** `test/l10n/translations_test.dart` fails otherwise, and `test/screens/languages_test.dart` checks that every screen fits in each language.
 - **Models have no words in them.** `names.dart` turns enums, conditions, cities and advice into text, and `WeatherFormat` everything with a number, date or unit. Dates need `loadDates` first.
 - **The descriptions of the weather are our own,** by OpenWeather's condition number, so they work offline and in every language. In English they are OpenWeather's words. An unknown number shows OpenWeather's text.
-- **Weather and air quality words follow the official services** (Météo-France and ATMO, DWD and UBA, AEMET and MITECO, INMET and MMA), and quoted Android buttons follow Android's own translations.
+- **Weather and air quality words follow the official services** (Météo-France and ATMO, DWD and UBA, AEMET and MITECO, INMET and MMA), and quoted Android buttons follow Android's own translations. `DeviceLocation.alwaysOption` asks the phone what "Allow all the time" is called there, because its language can differ from the app's.
 - **Not translated:** alerts, which are the agency's words; `day.summary`, which is only shown in English; and OpenWeather's credit, because the licence sets its wording. The kind of feedback is translated on screen, but sent in English.
 - **`City.name` is always OpenWeather's usual name,** which is what tells places apart. Show `texts.city(city)`, which uses `City.names`. Those are null for a city saved by a version without them, and `addNames` then looks them up once.
 - Import localization delegates from `material_ui`, not from `flutter_localizations` or `AppText.localizationsDelegates`.
