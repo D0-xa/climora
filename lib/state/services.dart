@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:climora/data/device_info.dart';
 import 'package:climora/data/device_location.dart';
 import 'package:climora/data/feedback_api.dart';
+import 'package:climora/data/launch_theme.dart';
 import 'package:climora/data/open_weather_api.dart';
 import 'package:climora/data/settings_store.dart';
 import 'package:climora/data/weather_repository.dart';
@@ -38,6 +39,9 @@ final feedbackApiProvider = Provider((ref) {
 });
 
 final appInfoProvider = FutureProvider((ref) => readAppInfo());
+
+/// Has the next launch screen match the app.
+final launchThemeProvider = Provider((ref) => setLaunchTheme);
 
 /// Opens a web page in the browser, or an address in the email app. False if the
 /// phone has no app for it.

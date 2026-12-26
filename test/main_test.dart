@@ -82,12 +82,26 @@ void main() {
     expect(isDark(tester), isTrue);
   });
 
-  testWidgets('without a place it goes by the time on the phone', (
-    tester,
-  ) async {
+  testWidgets('without a place it follows the phone', (tester) async {
     world.weather.offline = true;
-    world.now = DateTime.utc(2026, 12, 24, 22);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await tester.pumpClimora(world);
     expect(isDark(tester), isTrue);
+    expect(world.launchThemes, [null]);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(isDark(tester), isFalse);
+    expect(world.launchThemes.last, isNull);
+  });
+
+  testWidgets('the next launch screen matches the app', (tester) async {
+    await tester.pumpClimora(world);
+    expect(world.launchThemes.last, isFalse);
+
+    world.now = DateTime.utc(2026, 12, 24, 16);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(world.launchThemes.last, isTrue);
   });
 }

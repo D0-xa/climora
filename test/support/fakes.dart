@@ -79,6 +79,9 @@ class FakeWorld {
       () => http.Response('{"ok":true}', 200);
   final links = <Uri>[];
 
+  /// What the launch screens were set to, oldest first. Null follows the phone.
+  final launchThemes = <bool?>[];
+
   /// Whether the phone has an app for links.
   bool canOpenLinks = true;
   DateTime now = testNow;
@@ -99,6 +102,9 @@ class FakeWorld {
     ),
     appInfoProvider.overrideWith(
       (ref) async => (version: '1.2.3 (4)', system: 'Android 17'),
+    ),
+    launchThemeProvider.overrideWithValue(
+      (isNight) async => launchThemes.add(isNight),
     ),
     openLinkProvider.overrideWithValue((link) async {
       links.add(link);

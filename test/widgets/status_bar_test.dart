@@ -89,9 +89,8 @@ void main() {
   }
 
   testWidgets('icons stand out when nothing could be loaded', (tester) async {
-    world
-      ..weather.offline = true
-      ..now = DateTime.utc(2026, 12, 24, 22);
+    world.weather.offline = true;
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await start(tester, Brightness.dark);
     expect(icons(), Brightness.light);
   });

@@ -39,20 +39,29 @@ class DaylightNotifier extends Notifier<Daylight> with WidgetsBindingObserver {
       timer.cancel();
       WidgetsBinding.instance.removeObserver(this);
     });
-    return (isNight: _isNight, isLive: false);
+    _matchLaunch();
+    return (isNight: _isNight ?? _isPhoneDark, isLive: false);
   }
 
-  bool get _isNight {
-    final now = ref.read(nowProvider)();
+  /// Null without a place.
+  bool? get _isNight {
     final forecast = ref.read(forecastProvider).forecast;
-    // Without a place, all there is to go by is the time on the phone.
-    if (forecast == null) return now.hour < 6 || now.hour >= 18;
-    return forecast.isNightAt(forecast.clock.local(now));
+    return forecast?.isNightAt(forecast.clock.local(ref.read(nowProvider)()));
   }
+
+  static bool get _isPhoneDark =>
+      WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+      Brightness.dark;
+
+  /// Without a place it goes back to following the phone. Until then, Android
+  /// reports the mode of the app as the phone's.
+  void _matchLaunch() => unawaited(ref.read(launchThemeProvider)(_isNight));
 
   void _update({required bool isLive}) {
-    final isNight = _isNight;
-    if (isNight != state.isNight) state = (isNight: isNight, isLive: isLive);
+    final isNight = _isNight ?? _isPhoneDark;
+    if (isNight == state.isNight) return;
+    state = (isNight: isNight, isLive: isLive);
+    _matchLaunch();
   }
 
   /// The timer stands still while the phone sleeps.
@@ -60,4 +69,7 @@ class DaylightNotifier extends Notifier<Daylight> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _update(isLive: false);
   }
+
+  @override
+  void didChangePlatformBrightness() => _update(isLive: false);
 }
