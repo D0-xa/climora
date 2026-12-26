@@ -8,6 +8,9 @@ All notable changes to Climora are listed here. The format follows
 
 ### Added
 
+- New weather fades in instead of jumping onto the screen. Cards that come or go
+  make room gradually, and the page stays where you have scrolled to. "Updating…"
+  shows when newer weather is on its way.
 - Air quality now, with what is behind it and advice. Tap it for the next 24 hours
   and the amount of each pollutant.
 - A card that says when rain or snow starts or stops within the next hour, in

@@ -8,9 +8,9 @@ import 'package:climora/models/forecast.dart';
 import 'package:climora/screens/forecast_screen.dart';
 import 'package:climora/state/settings.dart';
 import 'package:climora/theme/climora_colors.dart';
-import 'package:climora/theme/weather_art.dart';
 
 import 'layout.dart';
+import 'weather_icon.dart';
 
 /// One row per day. Tapping one opens it.
 class DayForecast extends ConsumerWidget {
@@ -197,11 +197,7 @@ class _DayRow extends StatelessWidget {
         style: chanceStyle.copyWith(color: context.colors.rain),
       ),
     );
-    final icon = Image.asset(
-      weatherIcon(day.sky.icon),
-      width: iconSize,
-      height: iconSize,
-    );
+    final icon = WeatherIcon(day.sky.icon, size: iconSize);
     final temperatures = Expanded(
       child: HighLow(
         max: format.temperature(day.max),

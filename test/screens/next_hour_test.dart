@@ -69,6 +69,7 @@ void main() {
     }
     world.now = testNow.add(const Duration(minutes: 51));
     await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
     expect(find.byType(NextHourCard), findsNothing);
   });
 

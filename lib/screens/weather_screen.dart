@@ -28,7 +28,9 @@ import 'package:climora/widgets/next_hour_card.dart';
 import 'package:climora/widgets/open_weather_credit.dart';
 import 'package:climora/widgets/problem_view.dart';
 import 'package:climora/widgets/quiet_retry.dart';
+import 'package:climora/widgets/soft_change.dart';
 import 'package:climora/widgets/status_bar.dart';
+import 'package:climora/widgets/unfold.dart';
 
 /// The main screen: the weather, or why there is none.
 class WeatherScreen extends ConsumerStatefulWidget {
@@ -179,10 +181,22 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     final state = ref.watch(forecastProvider);
     return QuietRetry(
       active: state.failure == WeatherFailure.offline,
-      child: switch (state.forecast) {
-        final forecast? when !state.isLoading => _weather(forecast),
-        _ => _noWeather(state),
-      },
+      child: SoftChange(
+        // What kind of page it is. New weather on the same page fades by card.
+        value: switch (state) {
+          ForecastState(forecast: _?, isLoading: false) => 'weather',
+          ForecastState(isLoading: true) => 'loading',
+          _ => 'problem',
+        },
+        duration: const Duration(milliseconds: 350),
+        child: switch (state.forecast) {
+          final forecast? when !state.isLoading => _weather(
+            forecast,
+            isUpdating: state.isUpdating,
+          ),
+          _ => _noWeather(state),
+        },
+      ),
     );
   }
 
@@ -214,10 +228,27 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     ),
   );
 
-  Widget _weather(Forecast forecast) {
-    final background = skyColor(forecast.current.sky.id, dark: context.isDark);
+  Widget _weather(Forecast forecast, {required bool isUpdating}) {
     final now = ref.watch(nowProvider)();
 
+    return TweenAnimationBuilder(
+      tween: ColorTween(
+        end: skyColor(forecast.current.sky.id, dark: context.isDark),
+      ),
+      duration: SoftChange.refreshDuration,
+      curve: SoftChange.curve,
+      builder: (context, color, child) => _page(color!, child!),
+      child: _WeatherPage(
+        forecast,
+        search: _search,
+        now: forecast.clock.local(now),
+        age: now.difference(forecast.fetchedAt),
+        isUpdating: isUpdating,
+      ),
+    );
+  }
+
+  Widget _page(Color background, Widget child) {
     return Scaffold(
       backgroundColor: background,
       // Only the search list over it uses the keyboard, and fits itself around it.
@@ -227,12 +258,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         child: RefreshIndicator.adaptive(
           color: context.colors.accent,
           onRefresh: _onPull,
-          child: _WeatherPage(
-            forecast,
-            search: _search,
-            now: forecast.clock.local(now),
-            age: now.difference(forecast.fetchedAt),
-          ),
+          child: child,
         ),
       ),
     );
@@ -245,6 +271,7 @@ class _WeatherPage extends StatelessWidget {
     required this.search,
     required this.now,
     required this.age,
+    required this.isUpdating,
   });
 
   final Forecast forecast;
@@ -253,6 +280,11 @@ class _WeatherPage extends StatelessWidget {
   /// The local time at the forecast's location.
   final DateTime now;
   final Duration age;
+  final bool isUpdating;
+
+  /// New weather fades in on each card by itself, because cards can move.
+  Widget _soft(Widget card) =>
+      SoftChange(value: forecast.fetchedAt, child: card);
 
   @override
   Widget build(BuildContext context) {
@@ -267,37 +299,67 @@ class _WeatherPage extends StatelessWidget {
       primary: true,
       child: Column(
         children: [
-          CurrentWeatherHeader(forecast, search: search, age: age),
+          SoftChange(
+            value: (forecast.fetchedAt, isUpdating),
+            child: CurrentWeatherHeader(
+              forecast,
+              search: search,
+              age: age,
+              isUpdating: isUpdating,
+            ),
+          ),
           SafeArea(
             top: false,
             minimum: const EdgeInsets.only(top: 12, bottom: 24),
             child: PaneLayout(
               first: [
-                if (alerts.isNotEmpty) AlertCard(alerts: alerts, now: now),
-                if (nextHour != null) NextHourCard(nextHour),
-                HourForecast(hours: today.hours, now: now),
-                DayForecast(days: forecast.days, now: now),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Unfold(
+                      gap: sectionGap,
+                      child:
+                          alerts.isEmpty
+                              ? null
+                              : _soft(AlertCard(alerts: alerts, now: now)),
+                    ),
+                    Unfold(
+                      gap: sectionGap,
+                      child:
+                          nextHour == null
+                              ? null
+                              : _soft(NextHourCard(nextHour)),
+                    ),
+                    _soft(HourForecast(hours: today.hours, now: now)),
+                  ],
+                ),
+                _soft(DayForecast(days: forecast.days, now: now)),
               ],
               second: [
                 Section(
                   title: 'Current conditions',
                   child: Column(
-                    spacing: cardGap,
                     children: [
-                      CardGrid(
-                        children: [
-                          WindCard(conditions),
-                          HumidityCard(conditions),
-                          UvCard(conditions),
-                          PressureCard(conditions),
-                        ],
+                      _soft(
+                        CardGrid(
+                          children: [
+                            WindCard(conditions),
+                            HumidityCard(conditions),
+                            UvCard(conditions),
+                            PressureCard(conditions),
+                          ],
+                        ),
                       ),
-                      if (air != null) AirCard(air),
-                      SunCard(conditions, now: now),
+                      const SizedBox(height: cardGap),
+                      Unfold(
+                        gap: cardGap,
+                        child: air == null ? null : _soft(AirCard(air)),
+                      ),
+                      _soft(SunCard(conditions, now: now)),
                     ],
                   ),
                 ),
-                HourDetails(day: today, now: now),
+                _soft(HourDetails(day: today, now: now)),
                 const Center(child: OpenWeatherCredit()),
               ],
             ),

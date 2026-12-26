@@ -17,6 +17,7 @@ class ForecastState {
     this.forecast,
     this.city,
     this.isLoading = false,
+    this.isUpdating = false,
     this.next,
     this.failure,
     this.needsLocation = false,
@@ -31,6 +32,9 @@ class ForecastState {
 
   /// Whether to show that something is loading. A pull to refresh has its own way.
   final bool isLoading;
+
+  /// Whether newer weather for the place on screen is on its way.
+  final bool isUpdating;
 
   /// The city that is loading, if it is not the device's.
   final City? next;
@@ -235,6 +239,15 @@ class ForecastNotifier extends Notifier<ForecastState> {
                 shown.city.isNear(position.lat, position.lon)
             ? shown.city
             : null;
+
+    // Not for quiet retries, which would say so every few seconds.
+    if (shown != null && !state.isLoading && state.failure == null) {
+      state = ForecastState(
+        forecast: shown,
+        city: before.city,
+        isUpdating: true,
+      );
+    }
 
     final repository = ref.read(weatherRepositoryProvider);
     try {
