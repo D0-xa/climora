@@ -16,9 +16,13 @@ class _FakeGeolocator extends GeolocatorPlatform {
   Position? known;
   Object? knownError;
 
+  /// What Android itself remembers, apart from Google's location service.
+  Position? knownByAndroid;
+
   /// Null when a new position takes too long.
   Position? current;
   int requests = 0;
+  LocationSettings? settings;
 
   @override
   Future<LocationPermission> checkPermission() async => permission;
@@ -39,6 +43,7 @@ class _FakeGeolocator extends GeolocatorPlatform {
     if (permission == LocationPermission.denied) {
       throw const PermissionDeniedException('denied');
     }
+    if (forceLocationManager) return knownByAndroid;
     if (knownError case final error?) throw error;
     return known;
   }
@@ -48,6 +53,7 @@ class _FakeGeolocator extends GeolocatorPlatform {
     LocationSettings? locationSettings,
   }) async {
     requests++;
+    settings = locationSettings;
     return current ?? (throw TimeoutException('too slow'));
   }
 }
@@ -115,6 +121,30 @@ void main() {
 
     phone.known = null;
     expect(await read(), nowhere);
+  });
+
+  test('uses what Android remembers when Google has nothing better', () async {
+    phone.knownByAndroid = _position(8, age: const Duration(minutes: 6));
+    expect(await read(ask: true), at(8, minutesAgo: 6));
+
+    phone.known = _position(6, age: const Duration(hours: 3));
+    expect(await read(ask: true), at(8, minutesAgo: 6));
+    expect(phone.requests, 0);
+
+    // The newest wins, whoever has it.
+    phone
+      ..known = _position(6, age: const Duration(minutes: 20))
+      ..knownByAndroid = _position(8, age: const Duration(minutes: 40));
+    expect(await read(), at(6, minutesAgo: 20));
+  });
+
+  test('accepts a position that is minutes old as a new one', () async {
+    phone.current = _position(7);
+    await read();
+    expect(
+      phone.settings!.toJson()['maxUpdateAge'],
+      const Duration(minutes: 10).inMilliseconds,
+    );
   });
 
   test('a problem with the last position does not stop a new one', () async {
