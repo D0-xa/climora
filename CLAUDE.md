@@ -133,6 +133,10 @@ OpenWeather's `d` and `n` icon codes are from when it was fetched, and wrong whe
 
 `MyApp` fades the whole app with `SoftChange`, slower if the sun sets while someone is looking. `Stars` never stop moving, like `Snowfall`: both are a `SkyMotion`. In tests, `nightJson` gives a place where it is dark.
 
+### App icon
+
+A cloud that is also a C, drawn as vectors: `ic_launcher_background`, `_foreground` and `_monochrome` (Android's themed icons) in `res/drawable` have the sun, and in `res/drawable-night` the moon. Whether the home screen uses the night ones is up to the phone, so the sun has to look good in both modes. In the themed one only transparency counts, because Android sets the colour. The pictures in `mipmap-*`, for the Play Store and in the iOS `AppIcon` are copies of the one with the sun.
+
 ### Languages
 
 English, French, German, Portuguese (Brazil) and Spanish. `textsProvider` holds the texts in the language of the app: the one chosen in the settings, or else the first of the phone's languages that it has, or English. Widgets use `context.texts`.

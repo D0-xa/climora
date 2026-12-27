@@ -41,6 +41,8 @@ All notable changes to Climora are listed here. The format follows
 
 ### Changed
 
+- A new app icon: a cloud that is also a C, with the sun, or with the moon in dark
+  mode on phones that support it. It also has a version for Android's themed icons.
 - The app gets its weather through a small server of its own, so the OpenWeather key
   is no longer inside the app, and OpenWeather can't see your IP address.
 - The app is light by day and dark by night in the city on screen, instead of
