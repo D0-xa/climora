@@ -1,13 +1,29 @@
-<!-- Android only uses the shape, and colours it itself: a sun behind a cloud. -->
+<!-- Android only uses the shape, and colours it itself: the cloud of the app icon,
+     with a smaller sun and bolder rays, because this is shown very small. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M15.5,4.5 a5,5 0 0 1 4.6,7 a5.6,5.6 0 0 0 -2.4,-1 a6.8,6.8 0 0 0 -6.6,-3.6 a5,5 0 0 1 4.4,-2.4z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M10.5,8.5 a5.5,5.5 0 0 1 5.4,4.2 a3.7,3.7 0 0 1 0.6,7.3 L6,20 a4,4 0 0 1 -0.8,-7.9 a5.5,5.5 0 0 1 5.3,-3.6z" />
+    <group
+        android:scaleX="0.418"
+        android:scaleY="0.418"
+        android:translateX="-11"
+        android:translateY="-9.28">
+        <path
+            android:pathData="M68.79,38.90A15,15 0 0 0 41.50,47.89A10.8,10.8 0 0 0 43.5,69.3H69.5"
+            android:strokeWidth="8"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M79.2,54.2L80.4,54.2M77.03,59.43L77.88,60.28M71.8,61.6L71.8,62.8M66.57,59.43L65.72,60.28M64.4,54.2L63.2,54.2M66.57,48.97L65.72,48.12M71.8,46.8L71.8,45.6M77.03,48.97L77.88,48.12"
+            android:strokeWidth="1.9"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M67.1,54.2a4.7,4.7 0 1 1 9.4,0a4.7,4.7 0 1 1 -9.4,0z" />
+    </group>
 </vector>
