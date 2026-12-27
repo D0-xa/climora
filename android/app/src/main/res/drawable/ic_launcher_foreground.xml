@@ -1,0 +1,29 @@
+<!-- A cloud that is also a C, with the sun. drawable-night has the moon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="0.6"
+        android:translateY="3">
+        <path
+            android:pathData="M68.79,38.90A15,15 0 0 0 41.50,47.89A10.8,10.8 0 0 0 43.5,69.3H69.5"
+            android:strokeWidth="8"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M78.9,54.2L79.5,54.2M76.82,59.22L77.24,59.64M71.8,61.3L71.8,61.9M66.78,59.22L66.36,59.64M64.7,54.2L64.1,54.2M66.78,49.18L66.36,48.76M71.8,47.1L71.8,46.5M76.82,49.18L77.24,48.76"
+            android:strokeWidth="1.1"
+            android:strokeColor="#FFB52B"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFAB1F"
+            android:pathData="M66.3,54.2a5.5,5.5 0 1 1 11,0a5.5,5.5 0 1 1 -11,0z" />
+        <path
+            android:fillColor="#FFC93C"
+            android:pathData="M75.22,49.9A5.5,5.5 0 0 1 67.5,57.62A5.5,5.5 0 0 1 75.22,49.9z" />
+    </group>
+</vector>
