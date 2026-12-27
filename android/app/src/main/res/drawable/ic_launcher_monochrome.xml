@@ -1,5 +1,5 @@
 <!-- For themed icons. Android colours it and keeps how see-through each part is,
-     so the sun looks like frosted glass. -->
+     so the cloud fades towards the sun, which looks like frosted glass. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -12,9 +12,21 @@
         <path
             android:pathData="M68.79,38.90A15,15 0 0 0 41.50,47.89A10.8,10.8 0 0 0 43.5,69.3H69.5"
             android:strokeWidth="8"
-            android:strokeColor="#FFFFFF"
             android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="33"
+                    android:startY="0"
+                    android:endX="74"
+                    android:endY="0">
+                    <item android:offset="0" android:color="#FFFFFFFF" />
+                    <item android:offset="0.35" android:color="#FFFFFFFF" />
+                    <item android:offset="1" android:color="#66FFFFFF" />
+                </gradient>
+            </aapt:attr>
+        </path>
         <path
             android:pathData="M78.9,54.2L79.5,54.2M76.82,59.22L77.24,59.64M71.8,61.3L71.8,61.9M66.78,59.22L66.36,59.64M64.7,54.2L64.1,54.2M66.78,49.18L66.36,48.76M71.8,47.1L71.8,46.5M76.82,49.18L77.24,48.76"
             android:strokeWidth="1.1"
