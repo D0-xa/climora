@@ -15,10 +15,12 @@ import 'package:climora/state/settings.dart';
 import 'package:climora/theme/app_theme.dart';
 import 'package:climora/theme/climora_colors.dart';
 import 'package:climora/widgets/soft_change.dart';
-import 'package:climora/widgets/status_bar.dart';
+import 'package:climora/widgets/system_bars.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The default from Android 15 on. Android 10 to 14 can do it too.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   if (!kIsWeb) Hive.init((await getApplicationDocumentsDirectory()).path);
   final box = await Hive.openBox<dynamic>(SettingsStore.boxName);
   await dotenv.load();
@@ -60,12 +62,14 @@ class MyApp extends ConsumerWidget {
       // [SoftChange] fades instead, also between the pictures.
       themeAnimationStyle: AnimationStyle.noAnimation,
       builder:
-          (context, child) => StatusBarStyle(
+          (context, child) => SystemBarStyle(
             child: SoftChange(
               value: context.isDark,
               // Night falls slowly for anyone who happens to be looking.
               duration:
-                  isLive ? const Duration(seconds: 2) : SoftChange.refreshDuration,
+                  isLive
+                      ? const Duration(seconds: 2)
+                      : SoftChange.refreshDuration,
               child: child!,
             ),
           ),

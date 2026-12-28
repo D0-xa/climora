@@ -17,6 +17,7 @@ import 'package:climora/widgets/day_forecast.dart' show describeDay;
 import 'package:climora/widgets/hour_details.dart';
 import 'package:climora/widgets/hour_forecast.dart';
 import 'package:climora/widgets/layout.dart';
+import 'package:climora/widgets/system_bars.dart';
 import 'package:climora/widgets/weather_icon.dart';
 
 /// One tab for each day of the forecast on the main screen.
@@ -155,11 +156,15 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen>
         onHorizontalDragStart: (_) => _dragged = 0,
         onHorizontalDragUpdate: (details) => _dragged += details.primaryDelta!,
         onHorizontalDragEnd: _onSwipe,
-        child: _DayPage(
-          forecast,
-          day: days[_index],
-          now: now,
-          isToday: _index == 0,
+        child: SystemBarBackdrop(
+          color: background,
+          hasAppBar: true,
+          child: _DayPage(
+            forecast,
+            day: days[_index],
+            now: now,
+            isToday: _index == 0,
+          ),
         ),
       ),
     );
@@ -394,7 +399,10 @@ class _DayPage extends ConsumerWidget {
               child: CardGrid(
                 children: [
                   WindCard(conditions, title: context.texts.maxWind),
-                  HumidityCard(conditions, title: context.texts.averageHumidity),
+                  HumidityCard(
+                    conditions,
+                    title: context.texts.averageHumidity,
+                  ),
                   UvCard(conditions, title: context.texts.maxUvIndex),
                   SunCard(
                     conditions,
