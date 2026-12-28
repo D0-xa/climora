@@ -5,38 +5,50 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:climora/theme/climora_colors.dart';
 
-/// Keeps the clock and status icons readable against the theme's backgrounds.
+/// Keeps the clock, the status icons and the navigation buttons readable against
+/// the theme's backgrounds.
 ///
 /// Wraps the whole app, so the style is right again after leaving a screen
 /// whose app bar sets its own.
-class StatusBarStyle extends StatelessWidget {
-  const StatusBarStyle({required this.child, super.key});
+class SystemBarStyle extends StatelessWidget {
+  const SystemBarStyle({required this.child, super.key});
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final dark = context.isDark;
+    final icons = dark ? Brightness.light : Brightness.dark;
+    // Android 9 and older keep the app above a bar of their own, which is black
+    // unless it is told otherwise.
+    final insets = MediaQuery.viewPaddingOf(context);
+    final isBehind = insets.bottom + insets.left + insets.right > 0;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         systemStatusBarContrastEnforced: false,
-        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        statusBarIconBrightness: icons,
         // What is behind the icons, which is how iOS asks for the same thing.
         statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: isBehind ? Colors.transparent : null,
+        systemNavigationBarIconBrightness: isBehind ? icons : null,
+        // Android's own is a flat strip behind the buttons.
+        systemNavigationBarContrastEnforced: false,
       ),
       child: child,
     );
   }
 }
 
-/// Fades a haze in behind the status bar once [child] is scrolled, so content
-/// dissolves before it reaches the clock. At the top, pictures reach the edge.
-class StatusBarBackdrop extends StatefulWidget {
-  const StatusBarBackdrop({
+/// Fades a haze in behind the status bar and the navigation bar while there is
+/// more of [child] in that direction, so content dissolves before it reaches the
+/// clock or the buttons. At the top, pictures reach the edge.
+class SystemBarBackdrop extends StatefulWidget {
+  const SystemBarBackdrop({
     required this.color,
     required this.child,
+    this.hasAppBar = false,
     super.key,
   });
 
@@ -46,27 +58,33 @@ class StatusBarBackdrop extends StatefulWidget {
   /// inside it, are ignored.
   final Widget child;
 
+  /// An app bar already covers what is behind the status bar.
+  final bool hasAppBar;
+
   @override
-  State<StatusBarBackdrop> createState() => _StatusBarBackdropState();
+  State<SystemBarBackdrop> createState() => _SystemBarBackdropState();
 }
 
-class _StatusBarBackdropState extends State<StatusBarBackdrop>
-    with SingleTickerProviderStateMixin {
-  /// How far to scroll before the haze is at full strength.
+class _SystemBarBackdropState extends State<SystemBarBackdrop>
+    with TickerProviderStateMixin {
+  /// How far from the end of the page the haze is at full strength.
   static const _fadeDistance = 16.0;
 
-  /// Set from the scroll position, so it never runs by itself.
-  late final _strength = AnimationController(vsync: this);
+  /// Set from the scroll position, so they never run by themselves.
+  late final _top = AnimationController(vsync: this);
+  late final _bottom = AnimationController(vsync: this);
 
   @override
   void dispose() {
-    _strength.dispose();
+    _top.dispose();
+    _bottom.dispose();
     super.dispose();
   }
 
   bool _update(ScrollMetrics metrics, int depth) {
     if (depth == 0 && metrics.axis == Axis.vertical) {
-      _strength.value = metrics.pixels / _fadeDistance;
+      _top.value = metrics.extentBefore / _fadeDistance;
+      _bottom.value = metrics.extentAfter / _fadeDistance;
     }
     return false;
   }
@@ -83,34 +101,48 @@ class _StatusBarBackdropState extends State<StatusBarBackdrop>
           child: widget.child,
         ),
       ),
+      if (!widget.hasAppBar)
+        Positioned(top: 0, left: 0, right: 0, child: _haze(_top)),
       Positioned(
-        top: 0,
+        bottom: 0,
         left: 0,
         right: 0,
-        child: IgnorePointer(
-          child: AnimatedBuilder(
-            animation: _strength,
-            builder:
-                (context, _) => StatusBarHaze(
-                  color: widget.color,
-                  strength: _strength.value,
-                ),
-          ),
-        ),
+        child: _haze(_bottom, atBottom: true),
       ),
     ],
   );
+
+  Widget _haze(Animation<double> strength, {bool atBottom = false}) =>
+      IgnorePointer(
+        child: AnimatedBuilder(
+          animation: strength,
+          builder:
+              (context, _) => SystemBarHaze(
+                color: widget.color,
+                strength: strength.value,
+                atBottom: atBottom,
+              ),
+        ),
+      );
 }
 
-/// A blur and a tint that are strongest at the top edge of the screen, and gone
-/// a little below the status bar.
-class StatusBarHaze extends StatelessWidget {
-  const StatusBarHaze({required this.color, required this.strength, super.key});
+/// A blur and a tint that are strongest at the edge of the screen, and gone a
+/// little past the system's bar there.
+class SystemBarHaze extends StatelessWidget {
+  const SystemBarHaze({
+    required this.color,
+    required this.strength,
+    this.atBottom = false,
+    super.key,
+  });
 
   final Color color;
 
   /// From 0, which costs nothing to draw, to 1.
   final double strength;
+
+  /// Behind the navigation bar, not the status bar.
+  final bool atBottom;
 
   /// A blur can't vary within one filter, so it steps down in bands, thin enough
   /// not to notice. The first is thicker, because the tint hides most of it.
@@ -119,13 +151,14 @@ class StatusBarHaze extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusBar = MediaQuery.paddingOf(context).top;
-    if (strength == 0 || statusBar == 0) return const SizedBox.shrink();
+    final padding = MediaQuery.paddingOf(context);
+    final bar = atBottom ? padding.bottom : padding.top;
+    if (strength == 0 || bar == 0) return const SizedBox.shrink();
 
     // Bands that don't start on a whole pixel would leave seams.
     final pixels = MediaQuery.devicePixelRatioOf(context);
     final parts = _firstBand + _blurs.length - 1;
-    final part = (statusBar * 1.4 / parts * pixels).round() / pixels;
+    final part = (bar * 1.4 / parts * pixels).round() / pixels;
 
     // Not an Opacity widget: a filter inside one can't see what is behind it.
     return BackdropGroup(
@@ -133,8 +166,8 @@ class StatusBarHaze extends StatelessWidget {
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            begin: atBottom ? Alignment.bottomCenter : Alignment.topCenter,
+            end: atBottom ? Alignment.topCenter : Alignment.bottomCenter,
             colors: [
               for (final alpha in const [0.94, 0.86, 0.62, 0.26, 0.0])
                 color.withValues(alpha: alpha * strength),
@@ -143,6 +176,8 @@ class StatusBarHaze extends StatelessWidget {
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          verticalDirection:
+              atBottom ? VerticalDirection.up : VerticalDirection.down,
           children: [
             for (final (i, blur) in _blurs.indexed)
               ClipRect(

@@ -32,7 +32,7 @@ import 'package:climora/widgets/open_weather_credit.dart';
 import 'package:climora/widgets/problem_view.dart';
 import 'package:climora/widgets/quiet_retry.dart';
 import 'package:climora/widgets/soft_change.dart';
-import 'package:climora/widgets/status_bar.dart';
+import 'package:climora/widgets/system_bars.dart';
 import 'package:climora/widgets/unfold.dart';
 
 import 'alerts_screen.dart';
@@ -302,7 +302,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       backgroundColor: background,
       // Only the search list over it uses the keyboard, and fits itself around it.
       resizeToAvoidBottomInset: false,
-      body: StatusBarBackdrop(
+      body: SystemBarBackdrop(
         color: background,
         child: RefreshIndicator.adaptive(
           color: context.colors.accent,

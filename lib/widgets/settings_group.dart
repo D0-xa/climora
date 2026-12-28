@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:climora/theme/climora_colors.dart';
 
 import 'layout.dart';
+import 'system_bars.dart';
 
 /// A page of settings: a centred column that scrolls.
 class SettingsPage extends StatelessWidget {
@@ -19,17 +20,21 @@ class SettingsPage extends StatelessWidget {
       scrolledUnderElevation: 2,
       title: Text(title),
     ),
-    body: SingleChildScrollView(
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: sectionGap,
-              children: children,
+    body: SystemBarBackdrop(
+      color: context.colors.dialog,
+      hasAppBar: true,
+      child: SingleChildScrollView(
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: sectionGap,
+                children: children,
+              ),
             ),
           ),
         ),
