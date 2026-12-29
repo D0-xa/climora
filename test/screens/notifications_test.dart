@@ -51,7 +51,11 @@ void main() {
     });
 
     testWidgets('tell the background check what to do', (tester) async {
-      world.weather.oneCall = (_) => oneCallJson(alerts: [alert]);
+      world.weather.oneCall =
+          (_) => oneCallJson(
+            alerts: [alert],
+            minutes: [for (var i = 0; i < 60; i++) i < 25 ? 1 : 0],
+          );
       await openSettings(tester);
       await tap(tester, row(alerts));
       expect(isOn(tester, alerts), isTrue);
@@ -62,6 +66,10 @@ void main() {
       expect(watch.picked, isFalse);
       // It is on the main screen already.
       expect(watch.seen, ['Wind|Met Office']);
+      expect(
+        watch.wetUntil!.difference(watch.savedAt),
+        const Duration(minutes: 25),
+      );
       expect(world.store.notifications.alerts, isTrue);
 
       await tap(tester, row(alerts));

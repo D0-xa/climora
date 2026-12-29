@@ -182,7 +182,7 @@ extension Names on AppText {
   /// Set [roughly] where the minutes don't count down.
   String nextHour(NextHour next, {bool roughly = false}) {
     final NextHour(:startsIn, :stopsIn, :returnsIn, :minutes) = next;
-    final what = _precipitation(next);
+    final what = rainOrSnow(next);
 
     if (startsIn > 0) {
       return roughly
@@ -200,7 +200,8 @@ extension Names on AppText {
         : stoppingInAndBack(what, stopsIn, returnsIn);
   }
 
-  String _precipitation(NextHour next) {
+  /// Such as "Light rain".
+  String rainOrSnow(NextHour next) {
     // The usual limits for rain, in mm per hour.
     final (rain, snow, both) = switch (next.peak) {
       < 2.5 => (lightRain, lightSnow, lightRainAndSnow),
