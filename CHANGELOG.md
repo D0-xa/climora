@@ -12,8 +12,9 @@ All notable changes to Climora are listed here. The format follows
   the phone, or you can choose a language in the settings. That includes
   notifications, dates, numbers and the names of cities, also of those you saved.
 - Notifications for new weather alerts, and for rain or snow that starts within the
-  hour. Both are off until you turn them on in the settings. They can follow your
-  location while the app is closed, if you allow it. Android only.
+  hour or has just started. Both are off until you turn them on in the settings.
+  They can follow your location while the app is closed, if you allow it. Android
+  only.
 - New weather fades in instead of jumping onto the screen. Cards that come or go
   make room gradually, and the page stays where you have scrolled to. "Updating…"
   shows when newer weather is on its way, and a message says when it is there.

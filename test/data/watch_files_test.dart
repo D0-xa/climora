@@ -16,15 +16,19 @@ void main() {
   });
   tearDown(() => folder.delete(recursive: true));
 
-  test('reads what a version without languages left', () async {
+  test('reads what an older version left', () async {
     final watch = Watch(
       choices: (alerts: true, rain: false, follow: false),
       twentyFourHour: true,
       language: 'fr',
       savedAt: DateTime(2026, 12, 24),
     );
-    final json = watch.toJson()..remove('language');
+    final json =
+        watch.toJson()
+          ..remove('language')
+          ..remove('wetUntil');
     expect(Watch.fromJson(json).language, 'en');
+    expect(Watch.fromJson(json).wetUntil, isNull);
   });
 
   test('keeps everything', () async {
@@ -38,6 +42,7 @@ void main() {
       place: city,
       picked: true,
       seen: const ['Dust|NiMet'],
+      wetUntil: time,
     );
     final memory = WatchMemory(
       place: city,

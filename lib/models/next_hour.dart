@@ -38,6 +38,10 @@ class NextHour {
 
   static const _fewest = 10;
 
+  /// When it should be over, or how far the minutes reach. They count from [now].
+  DateTime endAfter(DateTime now) =>
+      now.add(Duration(minutes: stopsIn ?? minutes.length));
+
   /// A shorter pause isn't worth calling the end of the rain.
   static const _shortestBreak = 5;
 

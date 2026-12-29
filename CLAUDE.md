@@ -83,7 +83,8 @@ Android only. `scheduleChecks` has WorkManager run `WeatherCheck` about every 30
 - **The check must never open the Hive box,** because two isolates can't share one. The app leaves what it needs in `Watch` (`NotificationChoicesNotifier.sync`), and the check keeps its own `WatchMemory`. Each file has one writer.
 - **One Call requests are shared by everyone** (1,000 a day), so the check makes them at most once an hour for alerts. For rain it asks the ordinary hourly forecast first, which is on another plan. Keep it that way.
 - **It is about the place the app opens with,** or where the phone is with "Follow my location". That needs `ACCESS_BACKGROUND_LOCATION`, which Google Play reviews. Explain it before asking.
-- **An alert is known by `WeatherAlert.id`** (event and sender), because agencies keep changing the text and times. One that the app has shown is not announced.
+- **An alert is known by `WeatherAlert.id`** (event and sender), because agencies keep changing the text and times. One that the app has shown is not announced, and neither is a new version of one.
+- **Rain is only known once it was announced, or the app has shown it** (`wetUntil` in both files). Rain that a check merely saw, such as at night, is still news. So is rain that is already falling, because checks come too rarely to always catch it before it starts.
 - **A switch is only on if the phone's settings allow it too** (`notificationAccessProvider`).
 - **Tapping one** goes through `WeatherScreen._onNotification`, which waits for the weather there before opening the alerts.
 - **To run the check now,** turn all its switches off and one on again: a new schedule starts with a check. `adb shell cmd jobscheduler run` doesn't work, because WorkManager won't run it early. In a debug build, `adb shell run-as com.emmanuel.climora cat files/watch_memory.json` shows when it last ran and what it found.

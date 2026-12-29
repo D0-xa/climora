@@ -34,6 +34,7 @@ void main() {
     bool picked = false,
     City? place = _london,
     List<String> seen = const [],
+    DateTime? wetUntil,
     String language = 'en',
   }) =>
       files.watch = Watch(
@@ -44,6 +45,7 @@ void main() {
         place: place,
         picked: picked,
         seen: seen,
+        wetUntil: wetUntil,
       );
 
   /// Runs the check this long after the last one.
@@ -176,11 +178,69 @@ void main() {
       expect(titles(), hasLength(2));
     });
 
-    test('is not announced once it is raining', () async {
+    test('is announced late if no check came before it', () async {
       watch(rain: true);
       forecast(minutes: rainIn(0));
       await check();
+      expect(notifications.shown.single.title, 'Light rain • London');
+      expect(notifications.shown.single.body, 'Until 14:40');
+
+      // It goes on, which is no news.
+      forecast(minutes: rainIn(0, lasting: 60));
+      await check(halfHour);
+      await check(hour);
+      expect(titles(), hasLength(1));
+
+      await check(const Duration(hours: 3));
+      expect(
+        notifications.shown.last.body,
+        'Light rain for at least the next hour',
+      );
+    });
+
+    test('is not announced when it is nearly over', () async {
+      watch(rain: true);
+      forecast(minutes: rainIn(0, lasting: 9));
+      await check();
       expect(titles(), isEmpty);
+    });
+
+    test('that the app has shown is not news, but later rain is', () async {
+      watch(rain: true, wetUntil: testNow.add(halfHour));
+      forecast(minutes: rainIn(0));
+      await check();
+      await check(hour);
+      expect(titles(), isEmpty);
+      await check(const Duration(hours: 2));
+      expect(titles(), hasLength(1));
+    });
+
+    test('that the app has shown elsewhere is news here', () async {
+      location
+        ..alwaysAllowed = true
+        ..reading = (position: (lat: 9.06, lon: 7.49), problem: null);
+      weather.reverse = (_) => [placeJson('Abuja', country: 'NG')];
+      watch(rain: true, follow: true, wetUntil: testNow.add(hour * 3));
+      forecast(minutes: rainIn(0));
+      await check(hour);
+      expect(titles(), ['Light rain • Abuja']);
+    });
+
+    test('at night or while it is off is still news later', () async {
+      forecast(minutes: rainIn(0, lasting: 60));
+      watch(alerts: true);
+      await check();
+      watch(alerts: true, rain: true);
+      await check(hour);
+      expect(titles(), ['Light rain • London']);
+
+      files.memory = const WatchMemory();
+      now = DateTime.utc(2026, 12, 25, 5, 30);
+      await check();
+      await check(hour);
+      expect(titles(), hasLength(1));
+      await check(hour);
+      expect(titles(), hasLength(2));
     });
 
     test('waits until the morning', () async {

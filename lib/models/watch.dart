@@ -25,6 +25,7 @@ class Watch {
     this.place,
     this.picked = false,
     this.seen = const [],
+    this.wetUntil,
   });
 
   factory Watch.fromJson(Map<String, dynamic> json) => Watch(
@@ -40,6 +41,7 @@ class Watch {
     place: _city(json['place']),
     picked: json['picked'] as bool,
     seen: (json['seen'] as List).cast(),
+    wetUntil: _time(json['wetUntil']),
   );
 
   final NotificationChoices choices;
@@ -60,6 +62,9 @@ class Watch {
   /// The alerts that the app has shown, by [WeatherAlert.id].
   final List<String> seen;
 
+  /// When the rain or snow that the app has shown should be over.
+  final DateTime? wetUntil;
+
   Map<String, Object?> toJson() => {
     'alerts': choices.alerts,
     'rain': choices.rain,
@@ -70,6 +75,7 @@ class Watch {
     'place': place?.toMap(),
     'picked': picked,
     'seen': seen,
+    'wetUntil': wetUntil?.millisecondsSinceEpoch,
   };
 }
 
@@ -104,7 +110,7 @@ class WatchMemory {
   /// The alerts at the last check, by [WeatherAlert.id].
   final List<String> alerts;
 
-  /// When the rain or snow that the user knows about should be over.
+  /// When the rain or snow that was last announced should be over.
   final DateTime? wetUntil;
 
   Map<String, Object?> toJson() => {

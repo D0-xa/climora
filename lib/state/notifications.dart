@@ -41,11 +41,12 @@ class NotificationChoicesNotifier extends Notifier<NotificationChoices> {
     final now = ref.read(nowProvider)();
     final forecast = saved.forecast;
     final format = ref.read(formatProvider);
+    final fetchedAt = forecast?.fetchedAt ?? now;
     final watch = Watch(
       choices: state,
       twentyFourHour: format.twentyFourHour,
       language: format.texts.localeName,
-      savedAt: forecast?.fetchedAt ?? now,
+      savedAt: fetchedAt,
       place: ref.read(settingsStoreProvider).forecast?.city,
       picked: saved.picked != null,
       seen: [
@@ -53,6 +54,7 @@ class NotificationChoicesNotifier extends Notifier<NotificationChoices> {
             in forecast?.alertsAt(forecast.clock.local(now)) ?? const [])
           alert.id,
       ],
+      wetUntil: forecast?.nextHourAt(Duration.zero)?.endAfter(fetchedAt),
     );
     await _quietly(() async {
       await ref.read(watchFilesProvider).saveWatch(watch);
