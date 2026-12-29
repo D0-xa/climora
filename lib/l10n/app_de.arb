@@ -121,7 +121,7 @@
   "inTheAirAt": "Was in der Luft ist • {level}",
   "nothingInTheAirAt": "Kein Schadstoff auf der Stufe „{level}“",
   "airGood": "Gut",
-  "airFair": "Akzeptabel",
+  "airFair": "Befriedigend",
   "airModerate": "Mäßig",
   "airPoor": "Schlecht",
   "airVeryPoor": "Sehr schlecht",
