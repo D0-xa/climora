@@ -195,7 +195,7 @@
   "licences": "Licencias",
   "version": "Versión",
   "notifications": "Notificaciones",
-  "newAlertsHint": "Nuevos avisos de los servicios meteorológicos nacionales",
+  "newAlertsHint": "Nuevos avisos de los servicios meteorológicos nacionales, también de noche",
   "rainSoon": "Lluvia o nieve en breve",
   "rainSoonHint": "En menos de una hora, en lugares con pronóstico por minutos. No entre las {start} y las {end}",
   "followLocation": "Seguir mi ubicación",
