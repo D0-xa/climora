@@ -76,6 +76,19 @@ void main() {
       expect(world.checksAreOn, isFalse);
     });
 
+    testWidgets('let the check look at once without any weather', (
+      tester,
+    ) async {
+      world.weather.offline = true;
+      await openSettings(tester);
+      await tap(tester, row(alerts));
+      final watch = world.watchFiles.watch!;
+      expect(
+        watch.savedAt.isBefore(testNow.subtract(const Duration(days: 1))),
+        isTrue,
+      );
+    });
+
     testWidgets('stay off without permission, and say where to give it', (
       tester,
     ) async {
