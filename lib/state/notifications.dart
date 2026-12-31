@@ -41,7 +41,9 @@ class NotificationChoicesNotifier extends Notifier<NotificationChoices> {
     final now = ref.read(nowProvider)();
     final forecast = saved.forecast;
     final format = ref.read(formatProvider);
-    final fetchedAt = forecast?.fetchedAt ?? now;
+    // Without weather, long ago, so that the check doesn't wait for its turn.
+    final fetchedAt =
+        forecast?.fetchedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
     final watch = Watch(
       choices: state,
       twentyFourHour: format.twentyFourHour,

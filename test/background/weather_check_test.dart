@@ -34,6 +34,7 @@ void main() {
     bool picked = false,
     City? place = _london,
     List<String> seen = const [],
+    DateTime? savedAt,
     DateTime? wetUntil,
     String language = 'en',
   }) =>
@@ -41,7 +42,7 @@ void main() {
         choices: (alerts: alerts, rain: rain, follow: follow),
         twentyFourHour: true,
         language: language,
-        savedAt: now,
+        savedAt: savedAt ?? now.subtract(const Duration(hours: 1)),
         place: place,
         picked: picked,
         seen: seen,
@@ -153,6 +154,21 @@ void main() {
       expect(oneCalls(), 3);
       expect(weather.paths.toSet(), {'/data/3.0/onecall'});
     });
+
+    test('are not fetched again right after the app did', () async {
+      watch(alerts: true, savedAt: now);
+      forecast(alerts: [alert('Wind')]);
+      await check(halfHour);
+      expect(weather.requests, isEmpty);
+      await check(halfHour);
+      expect(titles(), ['Wind • London']);
+
+      // The phone's clock was wrong when the app loaded them.
+      files.memory = const WatchMemory();
+      watch(alerts: true, savedAt: now.add(const Duration(days: 1)));
+      await check();
+      expect(oneCalls(), 2);
+    });
   });
 
   group('rain', () {
@@ -262,11 +278,29 @@ void main() {
       expect(titles(), ['Light rain starting in about 12 min • London']);
     });
 
-    test('costs no One Call request while the hours look dry', () async {
-      watch(rain: true);
+    test('is looked for once an hour while the hours look dry', () async {
+      watch(rain: true, savedAt: now);
       weather.hourly = (_) => hourlyJson(hour: {'pop': 0.1});
-      await check();
+      await check(halfHour);
       expect(weather.paths, ['/data/2.5/forecast/hourly']);
+
+      forecast(minutes: rainIn(0, lasting: 0));
+      await check(halfHour);
+      await check(halfHour);
+      expect(oneCalls(), 1);
+      expect(titles(), isEmpty);
+      forecast(minutes: rainIn(0));
+      await check(halfHour);
+      expect(oneCalls(), 2);
+      expect(titles(), ['Light rain • London']);
+    });
+
+    test('is looked for sooner when the hours say so', () async {
+      watch(rain: true, savedAt: now);
+      weather.hourly = (_) => hourlyJson(hour: {'pop': 0.2});
+      forecast(minutes: rainIn(25));
+      await check(halfHour);
+      expect(titles(), ['Light rain starting in about 25 min • London']);
     });
 
     test('is not looked for again where there are no minutes', () async {
@@ -274,6 +308,7 @@ void main() {
       forecast();
       await check();
       await check(halfHour);
+      await check(hour);
       expect(oneCalls(), 1);
       await check(const Duration(hours: 24));
       expect(oneCalls(), 2);
@@ -312,7 +347,13 @@ void main() {
     });
 
     test('checks where it is now, and looks up the name once', () async {
-      watch(alerts: true, follow: true, seen: const ['Dust|Met Office']);
+      // Loaded just before the first check, but for London.
+      watch(
+        alerts: true,
+        follow: true,
+        savedAt: now.add(halfHour),
+        seen: const ['Dust|Met Office'],
+      );
       await check(hour);
       await check(hour);
       expect(titles(), ['Dust • Abuja']);
@@ -322,7 +363,7 @@ void main() {
 
     test('stays with the app if that found the phone later', () async {
       location.age = const Duration(hours: 2);
-      watch(alerts: true, follow: true);
+      watch(alerts: true, follow: true, savedAt: now);
       await check(hour);
       expect(titles(), ['Dust • London']);
     });
