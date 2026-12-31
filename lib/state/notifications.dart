@@ -38,18 +38,19 @@ class NotificationChoicesNotifier extends Notifier<NotificationChoices> {
   Future<void> sync() async {
     if (!_isOn) return;
     final saved = ref.read(weatherRepositoryProvider).saved();
+    final stored = ref.read(settingsStoreProvider).forecast;
     final now = ref.read(nowProvider)();
     final forecast = saved.forecast;
     final format = ref.read(formatProvider);
     // Without weather, long ago, so that the check doesn't wait for its turn.
     final fetchedAt =
-        forecast?.fetchedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        stored?.fetchedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
     final watch = Watch(
       choices: state,
       twentyFourHour: format.twentyFourHour,
       language: format.texts.localeName,
       savedAt: fetchedAt,
-      place: ref.read(settingsStoreProvider).forecast?.city,
+      place: stored?.city,
       picked: saved.picked != null,
       seen: [
         for (final alert

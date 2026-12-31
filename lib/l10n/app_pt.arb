@@ -215,6 +215,7 @@
   "rainChannelHint": "Quando começa na próxima hora",
   "rainFrom": "A partir de cerca de {start}",
   "rainFromUntil": "De cerca de {start} até {end}",
+  "rainAgainFrom": "De novo a partir de cerca de {start}",
   "feedbackBug": "Erro",
   "feedbackWrongWeather": "Previsão incorreta",
   "feedbackDesign": "Design",
