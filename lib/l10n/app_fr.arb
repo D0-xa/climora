@@ -195,7 +195,7 @@
   "licences": "Licences",
   "version": "Version",
   "notifications": "Notifications",
-  "newAlertsHint": "Nouveaux avis des services météo nationaux",
+  "newAlertsHint": "Nouveaux avis des services météo nationaux, même la nuit",
   "rainSoon": "Pluie ou neige imminente",
   "rainSoonHint": "Dans l'heure, là où une prévision par minute existe. Pas entre {start} et {end}",
   "followLocation": "Suivre ma position",

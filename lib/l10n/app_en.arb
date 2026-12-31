@@ -491,7 +491,7 @@
   "licences": "Licences",
   "version": "Version",
   "notifications": "Notifications",
-  "newAlertsHint": "New warnings from national weather agencies",
+  "newAlertsHint": "New warnings from national weather agencies, also at night",
   "rainSoon": "Rain or snow soon",
   "rainSoonHint": "Within the hour, in places with a forecast for every minute. Not between {start} and {end}",
   "@rainSoonHint": {
