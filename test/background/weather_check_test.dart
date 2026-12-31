@@ -221,6 +221,60 @@ void main() {
       expect(titles(), isEmpty);
     });
 
+    test('that comes back is mentioned too', () async {
+      watch(rain: true);
+      forecast(
+        minutes: [
+          for (var i = 0; i < 60; i++) i < 20 || i >= 28 && i < 50 ? 1 : 0,
+        ],
+      );
+      await check();
+      final shown = notifications.shown.single;
+      expect(shown.title, 'Light rain • London');
+      expect(shown.body, 'Until 14:40\nAgain from about 14:48');
+      expect(files.memory.wetUntil, now.add(const Duration(minutes: 50)));
+    });
+
+    test(
+      'that comes back is announced if this shower is nearly over',
+      () async {
+        watch(rain: true);
+        forecast(
+          minutes: [
+            for (var i = 0; i < 60; i++)
+              if (i < 5) 1 else if (i >= 15) 8 else 0,
+          ],
+        );
+        await check();
+        final shown = notifications.shown.single;
+        expect(shown.title, 'Heavy rain starting in about 15 min • London');
+        expect(shown.body, 'From about 14:35');
+      },
+    );
+
+    test('is not known for days because the clock was wrong', () async {
+      final wrong = testNow.add(const Duration(days: 1));
+      watch(rain: true, savedAt: wrong, wetUntil: wrong);
+      files.memory = WatchMemory(place: _london, wetUntil: wrong);
+      forecast(minutes: rainIn(0));
+      await check();
+      expect(titles(), ['Light rain • London']);
+    });
+
+    test('that a check kept quiet about at night is news at seven', () async {
+      now = DateTime.utc(2026, 12, 25, 6, 50);
+      watch(alerts: true, rain: true);
+      weather.hourly = (_) => hourlyJson(hour: {'pop': 0.1});
+      forecast(minutes: rainIn(0, lasting: 60));
+      await check();
+      expect(titles(), isEmpty);
+      await check(halfHour);
+      expect(titles(), ['Light rain • London']);
+      // Only the first check of the morning looks early.
+      await check(halfHour);
+      expect(oneCalls(), 2);
+    });
+
     test('that the app has shown is not news, but later rain is', () async {
       watch(rain: true, wetUntil: testNow.add(halfHour));
       forecast(minutes: rainIn(0));

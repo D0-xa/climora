@@ -215,6 +215,7 @@
   "rainChannelHint": "Wenn Regen oder Schnee innerhalb einer Stunde beginnt",
   "rainFrom": "Ab etwa {start}",
   "rainFromUntil": "Von etwa {start} bis {end}",
+  "rainAgainFrom": "Wieder ab etwa {start}",
   "feedbackBug": "Fehler",
   "feedbackWrongWeather": "Falsches Wetter",
   "feedbackDesign": "Design",

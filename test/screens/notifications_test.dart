@@ -89,6 +89,26 @@ void main() {
       );
     });
 
+    testWidgets('keep the time of a forecast that is too old to show', (
+      tester,
+    ) async {
+      final old = testNow.subtract(const Duration(hours: 30));
+      await world.store.saveForecast((
+        city: const City(name: 'Paris', lat: 48.9, lon: 2.35),
+        picked: false,
+        oneCall: '{}',
+        hourly: null,
+        air: null,
+        fetchedAt: old,
+      ));
+      world.weather.offline = true;
+      await openSettings(tester);
+      await tap(tester, row(alerts));
+      final watch = world.watchFiles.watch!;
+      expect(watch.place!.name, 'Paris');
+      expect(watch.savedAt.isAtSameMomentAs(old), isTrue);
+    });
+
     testWidgets('stay off without permission, and say where to give it', (
       tester,
     ) async {

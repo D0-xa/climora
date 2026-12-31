@@ -552,6 +552,14 @@
       }
     }
   },
+  "rainAgainFrom": "Again from about {start}",
+  "@rainAgainFrom": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      }
+    }
+  },
   "feedbackBug": "Bug",
   "feedbackWrongWeather": "Wrong weather",
   "feedbackDesign": "Design",

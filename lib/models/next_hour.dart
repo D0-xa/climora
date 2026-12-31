@@ -38,9 +38,19 @@ class NextHour {
 
   static const _fewest = 10;
 
-  /// When it should be over, or how far the minutes reach. They count from [now].
+  /// When it should all be over, also what comes back, or how far the minutes
+  /// reach. They count from [now].
   DateTime endAfter(DateTime now) =>
-      now.add(Duration(minutes: stopsIn ?? minutes.length));
+      now.add(Duration(minutes: minutes.lastIndexWhere(_isWet) + 1));
+
+  /// What comes back after [stopsIn], if anything does.
+  NextHour? get afterBreak {
+    final stop = stopsIn;
+    if (stop == null || returnsIn == null) return null;
+    return of([
+      for (final (i, amount) in minutes.indexed) i < stop ? 0 : amount,
+    ], kind);
+  }
 
   /// A shorter pause isn't worth calling the end of the rain.
   static const _shortestBreak = 5;

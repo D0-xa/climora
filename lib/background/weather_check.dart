@@ -11,6 +11,7 @@ import 'package:climora/format/weather_format.dart';
 import 'package:climora/l10n/l10n.dart';
 import 'package:climora/models/city.dart';
 import 'package:climora/models/forecast.dart';
+import 'package:climora/models/next_hour.dart';
 import 'package:climora/models/units.dart';
 import 'package:climora/models/watch.dart';
 import 'package:climora/models/weather_alert.dart';
@@ -38,6 +39,10 @@ class WeatherCheck {
   /// What is already falling isn't worth a notification if it is over sooner.
   static const _fewestMinutesLeft = 10;
 
+  /// How far the minutes reach. Rain that is known for longer comes from a time
+  /// when the phone's clock was wrong.
+  static const _longestKnown = Duration(minutes: 61);
+
   /// Low, because the minutes then tell for sure.
   static const _rainIsPossible = 0.2;
 
@@ -54,9 +59,7 @@ class WeatherCheck {
     if (watch == null) return;
 
     final now = this.now();
-    // By the phone's clock: it is about when its owner sleeps.
-    final isNight = now.hour >= 22 || now.hour < 7;
-    final wantsRain = watch.choices.rain && !isNight;
+    final wantsRain = watch.choices.rain && !_isNight(now);
     if (!watch.choices.alerts && !wantsRain) return;
     if (!await notifications.areAllowed()) return;
 
@@ -72,13 +75,17 @@ class WeatherCheck {
               : WatchMemory(place: place);
       if (memory != before) await files.saveMemory(memory);
 
-      final wetUntil = _knownRain(watch, memory, place);
-      final isDue =
-          !_isWithin(_lookEvery, memory.checkedAt, now) &&
-          !(_isHome(watch, place) && _isWithin(_lookEvery, watch.savedAt, now));
+      final wetUntil = _knownRain(watch, memory, place, now);
+      final checkedAt = memory.checkedAt;
+      final appJustLooked =
+          _isHome(watch, place) && _isWithin(_lookEvery, watch.savedAt, now);
+      final isDue = !appJustLooked && !_isWithin(_lookEvery, checkedAt, now);
+      // A check at night kept quiet about rain, so the morning looks again.
+      final rainIsDue =
+          isDue || !appJustLooked && checkedAt != null && _isNight(checkedAt);
       if (isDue && watch.choices.alerts ||
           wantsRain &&
-              await _mayRain(place, memory, wetUntil, now, isDue: isDue)) {
+              await _mayRain(place, memory, wetUntil, now, isDue: rainIsDue)) {
         await _check(watch, memory, place, now, wantsRain: wantsRain);
       }
     } on WeatherException catch (e) {
@@ -86,6 +93,9 @@ class WeatherCheck {
       debugPrint('$e');
     }
   }
+
+  /// By the phone's clock: it is about when its owner sleeps.
+  static bool _isNight(DateTime time) => time.hour >= 22 || time.hour < 7;
 
   /// False for a [time] in the future, after the phone's clock was changed.
   static bool _isWithin(Duration age, DateTime? time, DateTime now) =>
@@ -190,7 +200,7 @@ class WeatherCheck {
         wantsRain
             ? await _checkRain(
               watch,
-              _knownRain(watch, memory, place),
+              _knownRain(watch, memory, place, now),
               forecast,
               format,
             )
@@ -208,11 +218,21 @@ class WeatherCheck {
   }
 
   /// Until when the user knows about rain, from a notification or the app.
-  static DateTime? _knownRain(Watch watch, WatchMemory memory, City place) {
-    final announced = memory.wetUntil;
-    final shown = _isHome(watch, place) ? watch.wetUntil : null;
-    if (announced == null || shown == null) return announced ?? shown;
-    return shown.isAfter(announced) ? shown : announced;
+  static DateTime? _knownRain(
+    Watch watch,
+    WatchMemory memory,
+    City place,
+    DateTime now,
+  ) {
+    DateTime? latest;
+    for (final time in [
+      memory.wetUntil,
+      if (_isHome(watch, place)) watch.wetUntil,
+    ]) {
+      if (time == null || time.isAfter(now.add(_longestKnown))) continue;
+      if (latest == null || time.isAfter(latest)) latest = time;
+    }
+    return latest;
   }
 
   static Set<String> _knownAlerts(Watch watch, WatchMemory memory, City place) {
@@ -267,25 +287,28 @@ class WeatherCheck {
     Forecast forecast,
     WeatherFormat format,
   ) async {
-    final next = forecast.nextHourAt(Duration.zero);
+    var next = forecast.nextHourAt(Duration.zero);
     if (next == null) return null;
 
     final now = forecast.fetchedAt;
+    final end = next.endAfter(now);
     final start = now.add(Duration(minutes: next.startsIn));
-    final stop = next.endAfter(now);
     final isKnown =
         wetUntil != null && !start.isAfter(wetUntil.add(_dryBetweenShowers));
-    if (isKnown) return stop.isAfter(wetUntil) ? stop : null;
+    if (isKnown) return end.isAfter(wetUntil) ? end : null;
 
     // Checks come too rarely to always catch rain before it starts.
-    final isFalling = next.startsIn == 0;
-    if (isFalling && stop.difference(now).inMinutes < _fewestMinutesLeft) {
-      return null;
+    if (next.startsIn == 0 &&
+        (next.stopsIn ?? next.minutes.length) < _fewestMinutesLeft) {
+      next = next.afterBreak;
+      if (next == null) return null;
     }
 
+    String timeIn(int minutes) =>
+        format.time(forecast.clock.local(now.add(Duration(minutes: minutes))));
     final texts = format.texts;
-    final from = format.time(forecast.clock.local(start));
-    final until = format.time(forecast.clock.local(stop));
+    final NextHour(:startsIn, :stopsIn, :returnsIn) = next;
+    final isFalling = startsIn == 0;
     final title =
         isFalling
             ? texts.rainOrSnow(next)
@@ -293,20 +316,23 @@ class WeatherCheck {
     await notifications.show(
       id: _rainId,
       title: '$title • ${texts.city(forecast.city)}',
-      body: switch ((isFalling, next.stopsIn)) {
-        (true, null) => texts.nextHour(next),
-        (true, _) => texts.untilTime(until),
-        (false, null) => texts.rainFrom(from),
-        (false, _) => texts.rainFromUntil(from, until),
-      },
+      body: [
+        switch (stopsIn) {
+          null when isFalling => texts.nextHour(next),
+          null => texts.rainFrom(timeIn(startsIn)),
+          _ when isFalling => texts.untilTime(timeIn(stopsIn)),
+          _ => texts.rainFromUntil(timeIn(startsIn), timeIn(stopsIn)),
+        },
+        if (returnsIn != null) texts.rainAgainFrom(timeIn(returnsIn)),
+      ].join('\n'),
       target: NotificationTarget(
         channel: NotificationChannel.rain,
         place: forecast.city,
         picked: watch.picked,
       ),
       channel: texts.channel(NotificationChannel.rain),
-      lifetime: stop.difference(now),
+      lifetime: end.difference(now),
     );
-    return stop;
+    return end;
   }
 }
